@@ -1,0 +1,34 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:recipe_shapeless": {
+    "description": {
+      "identifier": "larsons_medieval:raw_bronze_blend_from_raw"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "ingredients": [
+      {
+        "item": "minecraft:raw_copper"
+      },
+      {
+        "item": "minecraft:raw_copper"
+      },
+      {
+        "item": "minecraft:raw_iron"
+      }
+    ],
+    "unlock": [
+      {
+        "item": "minecraft:raw_copper"
+      },
+      {
+        "item": "minecraft:raw_iron"
+      }
+    ],
+    "result": {
+      "item": "larsons_medieval:raw_bronze_blend",
+      "count": 3
+    }
+  }
+}

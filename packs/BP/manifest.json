@@ -1,0 +1,80 @@
+{
+  "format_version": 3,
+  "header": {
+    "name": "pack.name",
+    "description": "pack.description",
+    "uuid": "8b4c9e12-5a71-4d3e-9f28-1c6a0e4b7d91",
+    "version": "1.0.0",
+    "min_engine_version": "1.26.70"
+  },
+  "modules": [
+    {
+      "description": "Larson's Medieval Mod data definitions",
+      "type": "data",
+      "uuid": "3e7f1a48-92c4-4b65-a1d0-7f83e2c94b56",
+      "version": "1.0.0"
+    },
+    {
+      "description": "Larson's Medieval Mod script systems",
+      "type": "script",
+      "language": "javascript",
+      "entry": "scripts/main.js",
+      "uuid": "c49a6d20-1e83-4f19-8b52-6a0d3e7c9f14",
+      "version": "1.0.0"
+    }
+  ],
+  "dependencies": [
+    {
+      "uuid": "5d2a8b74-6c19-4e80-9a35-2f1c4b8e6d03",
+      "version": "1.0.0"
+    },
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.7.0"
+    },
+    {
+      "module_name": "@minecraft/server-ui",
+      "version": "2.0.0"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      "Larleeloo"
+    ],
+    "license": "MIT",
+    "product_type": "addon"
+  },
+  "settings": [
+    {
+      "type": "label",
+      "text": "§6Larson's Medieval Mod — World Settings"
+    },
+    {
+      "type": "slider",
+      "name": "larsons_medieval:days_per_season",
+      "text": "Days per Season",
+      "min": 3,
+      "max": 28,
+      "step": 1,
+      "default": 7
+    },
+    {
+      "type": "toggle",
+      "name": "larsons_medieval:show_season_hud",
+      "text": "Show Season HUD on Action Bar",
+      "default": false
+    },
+    {
+      "type": "toggle",
+      "name": "larsons_medieval:show_combat_feedback",
+      "text": "Show Dynamic Weapon Scaling Readout",
+      "default": true
+    },
+    {
+      "type": "toggle",
+      "name": "larsons_medieval:enable_structure_gen",
+      "text": "Generate Medieval Structures in Overworld",
+      "default": true
+    }
+  ]
+}

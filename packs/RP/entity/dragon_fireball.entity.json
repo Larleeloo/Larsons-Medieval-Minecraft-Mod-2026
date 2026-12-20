@@ -1,0 +1,28 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "larsons_medieval:dragon_fireball",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/larsons_medieval/entity/dragon_fireball"
+      },
+      "geometry": {
+        "default": "geometry.larsons_medieval.projectile_orb"
+      },
+      "animations": {
+        "spin": "animation.larsons_medieval.orb.spin"
+      },
+      "scripts": {
+        "animate": [
+          "spin"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.larsons_medieval.emissive"
+      ]
+    }
+  }
+}

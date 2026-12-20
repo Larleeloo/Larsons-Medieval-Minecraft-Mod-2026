@@ -1,0 +1,36 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "larsons_medieval:wayfinder_compass_craft"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      " B ",
+      "BSB",
+      " R "
+    ],
+    "key": {
+      "B": {
+        "item": "larsons_medieval:bronze_ingot"
+      },
+      "S": {
+        "item": "larsons_medieval:sapphire"
+      },
+      "R": {
+        "item": "minecraft:redstone"
+      }
+    },
+    "unlock": [
+      {
+        "item": "larsons_medieval:bronze_ingot"
+      }
+    ],
+    "result": {
+      "item": "larsons_medieval:wayfinder_compass",
+      "count": 1
+    }
+  }
+}

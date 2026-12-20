@@ -1,0 +1,56 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:item": {
+    "description": {
+      "identifier": "larsons_medieval:diamond_halberd",
+      "menu_category": {
+        "category": "equipment",
+        "group": "minecraft:itemGroup.name.sword"
+      }
+    },
+    "components": {
+      "minecraft:icon": "larsons_medieval:diamond_halberd",
+      "minecraft:max_stack_size": 1,
+      "minecraft:hand_equipped": true,
+      "minecraft:rarity": "uncommon",
+      "minecraft:damage": 8,
+      "minecraft:durability": {
+        "max_durability": 1561
+      },
+      "minecraft:enchantable": {
+        "slot": "sword",
+        "value": 10
+      },
+      "minecraft:swing_duration": {
+        "value": 0.42
+      },
+      "minecraft:piercing_weapon": {
+        "reach": {
+          "min": 0.0,
+          "max": 4.5
+        },
+        "creative_reach": {
+          "min": 0.0,
+          "max": 5.5
+        },
+        "hitbox_margin": 0.25
+      },
+      "minecraft:repairable": {
+        "repair_items": [
+          {
+            "items": [
+              "minecraft:diamond"
+            ],
+            "repair_amount": "q.max_durability * 0.25"
+          }
+        ]
+      },
+      "minecraft:tags": {
+        "tags": [
+          "larsons_medieval:weapon_halberd",
+          "larsons_medieval:mat_diamond"
+        ]
+      }
+    }
+  }
+}

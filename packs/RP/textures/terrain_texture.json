@@ -1,0 +1,140 @@
+{
+  "resource_pack_name": "larsons_medieval_rp",
+  "texture_name": "atlas.terrain",
+  "padding": 8,
+  "num_mip_levels": 4,
+  "texture_data": {
+    "larsons_medieval:ruby_ore": {
+      "textures": "textures/larsons_medieval/blocks/ruby_ore"
+    },
+    "larsons_medieval:deepslate_ruby_ore": {
+      "textures": "textures/larsons_medieval/blocks/deepslate_ruby_ore"
+    },
+    "larsons_medieval:sapphire_ore": {
+      "textures": "textures/larsons_medieval/blocks/sapphire_ore"
+    },
+    "larsons_medieval:deepslate_sapphire_ore": {
+      "textures": "textures/larsons_medieval/blocks/deepslate_sapphire_ore"
+    },
+    "larsons_medieval:ruby_block": {
+      "textures": "textures/larsons_medieval/blocks/ruby_block"
+    },
+    "larsons_medieval:sapphire_block": {
+      "textures": "textures/larsons_medieval/blocks/sapphire_block"
+    },
+    "larsons_medieval:bronze_block": {
+      "textures": "textures/larsons_medieval/blocks/bronze_block"
+    },
+    "larsons_medieval:quartz_crystal_block": {
+      "textures": "textures/larsons_medieval/blocks/quartz_crystal_block"
+    },
+    "larsons_medieval:citrine_block": {
+      "textures": "textures/larsons_medieval/blocks/citrine_block"
+    },
+    "larsons_medieval:citrine_lantern": {
+      "textures": "textures/larsons_medieval/blocks/citrine_lantern"
+    },
+    "larsons_medieval:budding_quartz": {
+      "textures": "textures/larsons_medieval/blocks/budding_quartz"
+    },
+    "larsons_medieval:budding_citrine": {
+      "textures": "textures/larsons_medieval/blocks/budding_citrine"
+    },
+    "larsons_medieval:small_quartz_bud": {
+      "textures": "textures/larsons_medieval/blocks/small_quartz_bud"
+    },
+    "larsons_medieval:medium_quartz_bud": {
+      "textures": "textures/larsons_medieval/blocks/medium_quartz_bud"
+    },
+    "larsons_medieval:large_quartz_bud": {
+      "textures": "textures/larsons_medieval/blocks/large_quartz_bud"
+    },
+    "larsons_medieval:quartz_cluster": {
+      "textures": "textures/larsons_medieval/blocks/quartz_cluster"
+    },
+    "larsons_medieval:small_citrine_bud": {
+      "textures": "textures/larsons_medieval/blocks/small_citrine_bud"
+    },
+    "larsons_medieval:medium_citrine_bud": {
+      "textures": "textures/larsons_medieval/blocks/medium_citrine_bud"
+    },
+    "larsons_medieval:large_citrine_bud": {
+      "textures": "textures/larsons_medieval/blocks/large_citrine_bud"
+    },
+    "larsons_medieval:citrine_cluster": {
+      "textures": "textures/larsons_medieval/blocks/citrine_cluster"
+    },
+    "larsons_medieval:strawberry_crop_0": {
+      "textures": "textures/larsons_medieval/blocks/strawberry_crop_0"
+    },
+    "larsons_medieval:strawberry_crop_1": {
+      "textures": "textures/larsons_medieval/blocks/strawberry_crop_1"
+    },
+    "larsons_medieval:strawberry_crop_2": {
+      "textures": "textures/larsons_medieval/blocks/strawberry_crop_2"
+    },
+    "larsons_medieval:strawberry_crop_3": {
+      "textures": "textures/larsons_medieval/blocks/strawberry_crop_3"
+    },
+    "larsons_medieval:strawberry_crop_4": {
+      "textures": "textures/larsons_medieval/blocks/strawberry_crop_4"
+    },
+    "larsons_medieval:strawberry_crop_5": {
+      "textures": "textures/larsons_medieval/blocks/strawberry_crop_5"
+    },
+    "larsons_medieval:corn_crop_0": {
+      "textures": "textures/larsons_medieval/blocks/corn_crop_0"
+    },
+    "larsons_medieval:corn_crop_1": {
+      "textures": "textures/larsons_medieval/blocks/corn_crop_1"
+    },
+    "larsons_medieval:corn_crop_2": {
+      "textures": "textures/larsons_medieval/blocks/corn_crop_2"
+    },
+    "larsons_medieval:corn_crop_3": {
+      "textures": "textures/larsons_medieval/blocks/corn_crop_3"
+    },
+    "larsons_medieval:corn_crop_4": {
+      "textures": "textures/larsons_medieval/blocks/corn_crop_4"
+    },
+    "larsons_medieval:corn_crop_5": {
+      "textures": "textures/larsons_medieval/blocks/corn_crop_5"
+    },
+    "larsons_medieval:turnip_crop_0": {
+      "textures": "textures/larsons_medieval/blocks/turnip_crop_0"
+    },
+    "larsons_medieval:turnip_crop_1": {
+      "textures": "textures/larsons_medieval/blocks/turnip_crop_1"
+    },
+    "larsons_medieval:turnip_crop_2": {
+      "textures": "textures/larsons_medieval/blocks/turnip_crop_2"
+    },
+    "larsons_medieval:turnip_crop_3": {
+      "textures": "textures/larsons_medieval/blocks/turnip_crop_3"
+    },
+    "larsons_medieval:turnip_crop_4": {
+      "textures": "textures/larsons_medieval/blocks/turnip_crop_4"
+    },
+    "larsons_medieval:turnip_crop_5": {
+      "textures": "textures/larsons_medieval/blocks/turnip_crop_5"
+    },
+    "larsons_medieval:frostberry_crop_0": {
+      "textures": "textures/larsons_medieval/blocks/frostberry_crop_0"
+    },
+    "larsons_medieval:frostberry_crop_1": {
+      "textures": "textures/larsons_medieval/blocks/frostberry_crop_1"
+    },
+    "larsons_medieval:frostberry_crop_2": {
+      "textures": "textures/larsons_medieval/blocks/frostberry_crop_2"
+    },
+    "larsons_medieval:frostberry_crop_3": {
+      "textures": "textures/larsons_medieval/blocks/frostberry_crop_3"
+    },
+    "larsons_medieval:frostberry_crop_4": {
+      "textures": "textures/larsons_medieval/blocks/frostberry_crop_4"
+    },
+    "larsons_medieval:frostberry_crop_5": {
+      "textures": "textures/larsons_medieval/blocks/frostberry_crop_5"
+    }
+  }
+}

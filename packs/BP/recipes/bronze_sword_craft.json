@@ -1,0 +1,33 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "larsons_medieval:bronze_sword_craft"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "#",
+      "#",
+      "S"
+    ],
+    "key": {
+      "#": {
+        "item": "larsons_medieval:bronze_ingot"
+      },
+      "S": {
+        "item": "minecraft:stick"
+      }
+    },
+    "unlock": [
+      {
+        "item": "larsons_medieval:bronze_ingot"
+      }
+    ],
+    "result": {
+      "item": "larsons_medieval:bronze_sword",
+      "count": 1
+    }
+  }
+}

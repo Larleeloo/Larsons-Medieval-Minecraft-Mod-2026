@@ -1,0 +1,835 @@
+#!/usr/bin/env python3
+"""
+Comprehensive validator for Larson's Medieval Mod (Minecraft Bedrock 26.70 / 1.26.70).
+
+Checks:
+  1. JSON syntax across every BP/RP file
+  2. Manifest v3 structure, SemVer strings, UUID uniqueness, BP->RP dependencies, pack icons
+  3. Block 1.26.70 strict schema (no tag:*, no seconds_to_destroy, float ambient_occlusion,
+     collision_box min/max, placement_filter, geometry/texture/loot resolution)
+  4. Item & Attachable resolution (icons, textures, armor layers, onConsume dependencies)
+  5. Entity 1.26.50-1.26.70 strict schema (ranged_attack, random_hover, projectile, fire_immune,
+     RP client entity geometry/texture/animation/render_controller resolution, spawn rules)
+  6. Features & Feature Rules (filename-identifier match, target blocks, rule links)
+  7. Recipes & Loot Tables (all larsons_medieval:* IDs exist, survival unlock arrays)
+  8. Full binary little-endian NBT round-trip verification of all .mcstructure files
+  9. JavaScript syntax check via `node --check`, import check, custom component cross-check
+ 10. Localization completeness (en_US.lang) & Pillow PNG verification across all textures
+"""
+
+import json
+import re
+import struct
+import subprocess
+import sys
+from pathlib import Path
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent.parent
+BP = ROOT / "packs" / "BP"
+RP = ROOT / "packs" / "RP"
+NS = "larsons_medieval"
+
+ERRORS = []
+WARNINGS = []
+
+
+def err(msg: str):
+    ERRORS.append(msg)
+
+
+def warn(msg: str):
+    WARNINGS.append(msg)
+
+
+def load_json(path: Path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception as e:
+        err(f"Invalid JSON in {path.relative_to(ROOT)}: {e}")
+        return None
+
+
+def is_semver(val) -> bool:
+    return isinstance(val, str) and bool(re.match(r"^\d+\.\d+\.\d+$", val))
+
+
+def is_uuid(val) -> bool:
+    return isinstance(val, str) and bool(
+        re.match(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", val)
+    )
+
+
+# ---------------------------------------------------------------------------
+# Little-endian Bedrock NBT Reader for .mcstructure verification
+# ---------------------------------------------------------------------------
+class NBTReader:
+    def __init__(self, data: bytes):
+        self.data = data
+        self.pos = 0
+
+    def read(self, n: int) -> bytes:
+        if self.pos + n > len(self.data):
+            raise ValueError(f"Unexpected EOF at offset {self.pos}, needed {n} bytes")
+        out = self.data[self.pos : self.pos + n]
+        self.pos += n
+        return out
+
+    def read_u8(self):
+        return struct.unpack("<B", self.read(1))[0]
+
+    def read_i8(self):
+        return struct.unpack("<b", self.read(1))[0]
+
+    def read_i16(self):
+        return struct.unpack("<h", self.read(2))[0]
+
+    def read_u16(self):
+        return struct.unpack("<H", self.read(2))[0]
+
+    def read_i32(self):
+        return struct.unpack("<i", self.read(4))[0]
+
+    def read_i64(self):
+        return struct.unpack("<q", self.read(8))[0]
+
+    def read_f32(self):
+        return struct.unpack("<f", self.read(4))[0]
+
+    def read_f64(self):
+        return struct.unpack("<d", self.read(8))[0]
+
+    def read_string(self):
+        length = self.read_u16()
+        return self.read(length).decode("utf-8")
+
+    def read_payload(self, tag_type: int):
+        if tag_type == 1:
+            return self.read_i8()
+        if tag_type == 2:
+            return self.read_i16()
+        if tag_type == 3:
+            return self.read_i32()
+        if tag_type == 4:
+            return self.read_i64()
+        if tag_type == 5:
+            return self.read_f32()
+        if tag_type == 6:
+            return self.read_f64()
+        if tag_type == 7:
+            n = self.read_i32()
+            return list(self.read(n))
+        if tag_type == 8:
+            return self.read_string()
+        if tag_type == 9:
+            elem_type = self.read_u8()
+            n = self.read_i32()
+            if n < 0:
+                raise ValueError(f"Negative list length: {n}")
+            return [self.read_payload(elem_type) for _ in range(n)]
+        if tag_type == 10:
+            obj = {}
+            while True:
+                t = self.read_u8()
+                if t == 0:
+                    break
+                name = self.read_string()
+                obj[name] = self.read_payload(t)
+            return obj
+        if tag_type == 11:
+            n = self.read_i32()
+            return [self.read_i32() for _ in range(n)]
+        if tag_type == 12:
+            n = self.read_i32()
+            return [self.read_i64() for _ in range(n)]
+        raise ValueError(f"Unknown NBT tag type: {tag_type} at offset {self.pos}")
+
+    def parse_root(self):
+        t = self.read_u8()
+        if t != 10:
+            raise ValueError(f"Root tag must be TAG_Compound (10), got {t}")
+        _name = self.read_string()
+        payload = self.read_payload(10)
+        if self.pos != len(self.data):
+            raise ValueError(f"Trailing bytes after NBT root: {len(self.data) - self.pos}")
+        return payload
+
+
+# ---------------------------------------------------------------------------
+# 1. Validate ALL JSON files
+# ---------------------------------------------------------------------------
+def check_all_json():
+    count = 0
+    for base in (BP, RP):
+        for p in sorted(base.rglob("*.json")):
+            count += 1
+            load_json(p)
+    print(f"[1/10] Checked JSON syntax across {count} files.")
+
+
+# ---------------------------------------------------------------------------
+# 2. Validate Manifests & Pack Icons
+# ---------------------------------------------------------------------------
+def check_manifests():
+    bp_m = load_json(BP / "manifest.json")
+    rp_m = load_json(RP / "manifest.json")
+    if not bp_m or not rp_m:
+        return
+
+    uuids = set()
+    for label, m in [("BP", bp_m), ("RP", rp_m)]:
+        if m.get("format_version") != 3:
+            err(f"{label} manifest format_version must be 3, got {m.get('format_version')}")
+        hdr = m.get("header", {})
+        if not is_uuid(hdr.get("uuid")):
+            err(f"{label} header UUID invalid: {hdr.get('uuid')}")
+        elif hdr["uuid"] in uuids:
+            err(f"Duplicate UUID detected: {hdr['uuid']}")
+        else:
+            uuids.add(hdr["uuid"])
+
+        if not is_semver(hdr.get("version")):
+            err(f"{label} header version must be SemVer string in v3: {hdr.get('version')}")
+        if not is_semver(hdr.get("min_engine_version")):
+            err(f"{label} min_engine_version must be SemVer string in v3: {hdr.get('min_engine_version')}")
+
+        meta = m.get("metadata", {})
+        if not meta.get("authors"):
+            err(f"{label} manifest v3 requires metadata.authors")
+
+        for mod in m.get("modules", []):
+            if not is_uuid(mod.get("uuid")):
+                err(f"{label} module UUID invalid: {mod.get('uuid')}")
+            elif mod["uuid"] in uuids:
+                err(f"Duplicate module UUID: {mod['uuid']}")
+            else:
+                uuids.add(mod["uuid"])
+            if not is_semver(mod.get("version")):
+                err(f"{label} module version must be SemVer string: {mod.get('version')}")
+            if mod.get("type") == "script":
+                entry = mod.get("entry")
+                if not entry or not (BP / entry).exists():
+                    err(f"BP script entry missing: {entry}")
+
+    # Check BP dependencies -> RP UUID & stable script APIs
+    deps = bp_m.get("dependencies", [])
+    rp_uuid = rp_m["header"]["uuid"]
+    rp_ver = rp_m["header"]["version"]
+    found_rp = False
+    for d in deps:
+        if d.get("uuid") == rp_uuid:
+            found_rp = True
+            if d.get("version") != rp_ver:
+                err(f"BP dependency RP version mismatch: {d.get('version')} != {rp_ver}")
+        if "module_name" in d:
+            ver = str(d.get("version", ""))
+            if "beta" in ver:
+                err(f"Beta Script API dependency requires experimental toggle: {d}")
+    if not found_rp:
+        err("BP manifest missing dependency on RP header UUID")
+
+    # Pack icons & texts
+    for label, base in [("BP", BP), ("RP", RP)]:
+        icon = base / "pack_icon.png"
+        if not icon.exists():
+            err(f"Missing {label}/pack_icon.png")
+        else:
+            with Image.open(icon) as im:
+                if im.size != (128, 128):
+                    warn(f"{label}/pack_icon.png is {im.size}, expected (128, 128)")
+        for req in ["texts/languages.json", "texts/en_US.lang"]:
+            if not (base / req).exists():
+                err(f"Missing {label}/{req}")
+        lang_txt = (base / "texts/en_US.lang").read_text(encoding="utf-8")
+        if "pack.name=" not in lang_txt or "pack.description=" not in lang_txt:
+            err(f"{label}/texts/en_US.lang missing pack.name or pack.description")
+
+    print("[2/10] Checked BP & RP v3 manifests, UUIDs, dependencies, and pack icons.")
+
+
+# ---------------------------------------------------------------------------
+# 3. Validate Blocks (1.26.70 Strict Schema)
+# ---------------------------------------------------------------------------
+def check_blocks():
+    terrain_json = load_json(RP / "textures" / "terrain_texture.json") or {}
+    terrain_data = terrain_json.get("texture_data", {})
+
+    # Collect custom block geometries
+    block_geos = set()
+    for gpath in (RP / "models" / "blocks").glob("*.geo.json"):
+        g = load_json(gpath)
+        if g:
+            for entry in g.get("minecraft:geometry", []):
+                ident = entry.get("description", {}).get("identifier")
+                if ident:
+                    block_geos.add(ident)
+
+    block_ids = set()
+    block_custom_components = set()
+
+    def audit_comp_dict(path: Path, comps: dict):
+        for k, v in comps.items():
+            if k.startswith("tag:"):
+                err(f"{path.name}: Removed 1.26.20+ legacy block tag syntax '{k}' (use minecraft:tags array)")
+            if k == "minecraft:custom_components":
+                err(f"{path.name}: Legacy v1 minecraft:custom_components array found (use direct keys in 1.26.70)")
+            if k.startswith(f"{NS}:"):
+                block_custom_components.add(k)
+            if k == "minecraft:destructible_by_mining" and isinstance(v, dict):
+                if "seconds_to_destroy" in v:
+                    err(f"{path.name}: Removed 1.26.70 field 'seconds_to_destroy' (must be 'base_time_to_destroy')")
+            if k == "minecraft:collision_box":
+                if isinstance(v, dict) and ("origin" in v or "size" in v):
+                    err(f"{path.name}: Removed 1.26.70 collision_box origin/size (must use min/max)")
+                if isinstance(v, list):
+                    for box in v:
+                        if not isinstance(box, dict) or "min" not in box or "max" not in box:
+                            err(f"{path.name}: Invalid collision_box array entry: {box}")
+            if k == "minecraft:material_instances" and isinstance(v, dict):
+                for face, mat in v.items():
+                    if isinstance(mat, dict):
+                        if "ambient_occlusion" in mat and isinstance(mat["ambient_occlusion"], bool):
+                            err(f"{path.name}: ambient_occlusion must be float, not bool")
+                        tex = mat.get("texture")
+                        if tex and tex not in terrain_data:
+                            err(f"{path.name}: texture '{tex}' missing from terrain_texture.json")
+            if k == "minecraft:placement_filter" and isinstance(v, dict):
+                for cond in v.get("conditions", []):
+                    for face in cond.get("allowed_faces", []):
+                        if face in ("all", "side"):
+                            err(f"{path.name}: Invalid allowed_faces '{face}' in placement_filter")
+            if k in ("minecraft:light_emission", "minecraft:light_dampening"):
+                if not isinstance(v, int) or not (0 <= v <= 15):
+                    err(f"{path.name}: {k} must be int 0..15, got {v}")
+            if k == "minecraft:geometry":
+                gid = v if isinstance(v, str) else (v.get("identifier") if isinstance(v, dict) else None)
+                if gid and gid != "minecraft:geometry.full_block" and gid not in block_geos:
+                    err(f"{path.name}: geometry '{gid}' not found in RP/models/blocks/")
+            if k == "minecraft:loot" and isinstance(v, str):
+                if not (BP / v).exists():
+                    err(f"{path.name}: missing block loot table '{v}'")
+
+    for bpath in sorted((BP / "blocks").glob("*.json")):
+        b = load_json(bpath)
+        if not b:
+            continue
+        if b.get("format_version") != "1.26.70":
+            err(f"{bpath.name}: expected format_version 1.26.70, got {b.get('format_version')}")
+        blk = b.get("minecraft:block", {})
+        ident = blk.get("description", {}).get("identifier")
+        if not ident or not ident.startswith(f"{NS}:"):
+            err(f"{bpath.name}: invalid block identifier {ident}")
+        else:
+            block_ids.add(ident)
+        audit_comp_dict(bpath, blk.get("components", {}))
+        for perm in blk.get("permutations", []):
+            audit_comp_dict(bpath, perm.get("components", {}))
+
+    # Validate every terrain_texture PNG path exists
+    for key, val in terrain_data.items():
+        tpath = val.get("textures")
+        if isinstance(tpath, str):
+            png = RP / (tpath + ".png")
+            if not png.exists():
+                err(f"terrain_texture.json '{key}' references missing PNG: {tpath}.png")
+
+    print(f"[3/10] Checked {len(block_ids)} custom blocks (1.26.70 schema) & {len(terrain_data)} terrain textures.")
+    return block_ids, block_custom_components
+
+
+# ---------------------------------------------------------------------------
+# 4. Validate Items & Attachables
+# ---------------------------------------------------------------------------
+def check_items(block_ids: set):
+    item_tex_json = load_json(RP / "textures" / "item_texture.json") or {}
+    item_tex_data = item_tex_json.get("texture_data", {})
+
+    item_ids = set()
+    item_custom_components = set()
+    wearable_ids = set()
+
+    for ipath in sorted((BP / "items").glob("*.json")):
+        it = load_json(ipath)
+        if not it:
+            continue
+        if it.get("format_version") != "1.26.70":
+            err(f"{ipath.name}: expected format_version 1.26.70, got {it.get('format_version')}")
+        item_obj = it.get("minecraft:item", {})
+        ident = item_obj.get("description", {}).get("identifier")
+        if not ident or not ident.startswith(f"{NS}:"):
+            err(f"{ipath.name}: invalid item identifier {ident}")
+        else:
+            item_ids.add(ident)
+
+        comps = item_obj.get("components", {})
+        if "minecraft:custom_components" in comps:
+            err(f"{ipath.name}: legacy v1 minecraft:custom_components found")
+
+        icon = comps.get("minecraft:icon")
+        icon_key = icon if isinstance(icon, str) else (icon.get("textures", {}).get("default") if isinstance(icon, dict) else None)
+        if not icon_key or icon_key not in item_tex_data:
+            err(f"{ipath.name}: icon '{icon_key}' missing from item_texture.json")
+
+        for k in comps:
+            if k.startswith(f"{NS}:"):
+                item_custom_components.add(k)
+
+        # onConsume requires BOTH minecraft:food AND minecraft:use_modifiers
+        if f"{NS}:seasonal_food_buff" in comps:
+            if "minecraft:food" not in comps or "minecraft:use_modifiers" not in comps:
+                err(f"{ipath.name}: onConsume custom component requires both minecraft:food and minecraft:use_modifiers")
+
+        if "minecraft:block_placer" in comps:
+            target_blk = comps["minecraft:block_placer"].get("block")
+            if target_blk and target_blk.startswith(f"{NS}:") and target_blk not in block_ids:
+                err(f"{ipath.name}: block_placer targets missing custom block {target_blk}")
+
+        if "minecraft:wearable" in comps:
+            wearable_ids.add(ident)
+
+    # Validate item_texture PNGs exist
+    for key, val in item_tex_data.items():
+        tpath = val.get("textures")
+        if isinstance(tpath, str):
+            png = RP / (tpath + ".png")
+            if not png.exists():
+                err(f"item_texture.json '{key}' references missing PNG: {tpath}.png")
+
+    # Validate attachables cover every wearable armor item
+    attachable_ids = set()
+    for apath in sorted((RP / "attachables").glob("*.json")):
+        att = load_json(apath)
+        if not att:
+            continue
+        desc = att.get("minecraft:attachable", {}).get("description", {})
+        ident = desc.get("identifier")
+        if ident:
+            attachable_ids.add(ident)
+        tex_default = desc.get("textures", {}).get("default")
+        if tex_default:
+            png = RP / (tex_default + ".png")
+            if not png.exists():
+                err(f"Attachable {apath.name}: missing armor texture {tex_default}.png")
+            else:
+                with Image.open(png) as im:
+                    if im.size != (64, 32):
+                        err(f"Attachable {apath.name}: armor layer {tex_default}.png is {im.size}, expected (64, 32)")
+
+    for wid in sorted(wearable_ids):
+        if wid not in attachable_ids:
+            err(f"Wearable armor item {wid} missing RP attachable")
+
+    print(f"[4/10] Checked {len(item_ids)} custom items, {len(item_tex_data)} item textures, and {len(attachable_ids)} armor attachables.")
+    return item_ids, item_custom_components
+
+
+# ---------------------------------------------------------------------------
+# 5. Validate Entities, RP Client Entities, Models, Animations, Render Controllers, Spawn Rules
+# ---------------------------------------------------------------------------
+def check_entities():
+    entity_geos = set()
+    for gpath in (RP / "models" / "entity").glob("*.geo.json"):
+        g = load_json(gpath)
+        if g:
+            for entry in g.get("minecraft:geometry", []):
+                ident = entry.get("description", {}).get("identifier")
+                if ident:
+                    entity_geos.add(ident)
+
+    anim_keys = set()
+    for apath in (RP / "animations").glob("*.json"):
+        a = load_json(apath)
+        if a:
+            anim_keys.update(a.get("animations", {}).keys())
+
+    rc_keys = set()
+    for rpath in (RP / "render_controllers").glob("*.json"):
+        r = load_json(rpath)
+        if r:
+            rc_keys.update(r.get("render_controllers", {}).keys())
+
+    bp_entities = {}
+    for epath in sorted((BP / "entities").glob("*.json")):
+        e = load_json(epath)
+        if not e:
+            continue
+        if e.get("format_version") != "1.26.70":
+            err(f"{epath.name}: expected format_version 1.26.70, got {e.get('format_version')}")
+        ent = e.get("minecraft:entity", {})
+        desc = ent.get("description", {})
+        ident = desc.get("identifier")
+        if desc.get("is_experimental") is True:
+            err(f"{epath.name}: is_experimental must be false")
+        bp_entities[ident] = (epath, desc, ent.get("components", {}))
+
+    spawnable_entities = set()
+    for ident, (epath, desc, comps) in bp_entities.items():
+        if desc.get("is_spawnable"):
+            spawnable_entities.add(ident)
+
+        # Strict 1.26.50+ entity rules
+        if "minecraft:fire_immune" in comps and not isinstance(comps["minecraft:fire_immune"], dict):
+            err(f"{epath.name}: minecraft:fire_immune must be an object {{}}, not {type(comps['minecraft:fire_immune']).__name__}")
+
+        nat = comps.get("minecraft:behavior.nearest_attackable_target")
+        if isinstance(nat, dict) and isinstance(nat.get("attack_interval"), (int, float)):
+            err(f"{epath.name}: nearest_attackable_target forbids scalar attack_interval in 1.26.50+")
+
+        ra = comps.get("minecraft:behavior.ranged_attack")
+        if isinstance(ra, dict):
+            if "attack_radius" in ra or "attack_radius_min" in ra:
+                err(f"{epath.name}: ranged_attack uses removed attack_radius/attack_radius_min (use attack_range)")
+            if not isinstance(ra.get("attack_range"), dict):
+                err(f"{epath.name}: ranged_attack.attack_range must be {{min, max}} object")
+            if not isinstance(ra.get("attack_interval"), dict):
+                err(f"{epath.name}: ranged_attack.attack_interval must be {{min, max}} object")
+            if ra.get("in_range_movement_mode") not in ("hold_position", "follow_target", None):
+                err(f"{epath.name}: invalid ranged_attack.in_range_movement_mode")
+
+        rh = comps.get("minecraft:behavior.random_hover")
+        if isinstance(rh, dict) and "hover_height" in rh:
+            hh = rh["hover_height"]
+            if not isinstance(hh, dict) or "min" not in hh or "max" not in hh:
+                err(f"{epath.name}: random_hover.hover_height must be {{min, max}} object in 1.26.20+, got {hh}")
+
+        proj = comps.get("minecraft:projectile")
+        if isinstance(proj, dict):
+            if proj.get("anchor") not in ("origin", "eye_height", "middle", None):
+                err(f"{epath.name}: projectile.anchor must be string origin/eye_height/middle in 1.26.50+, got {proj.get('anchor')}")
+            imp = proj.get("on_hit", {}).get("impact_damage", {})
+            if "damage" in imp and not isinstance(imp["damage"], dict):
+                err(f"{epath.name}: projectile impact_damage.damage must be {{min, max}} object in 1.26.50+")
+
+        shooter = comps.get("minecraft:shooter")
+        if isinstance(shooter, dict):
+            sdef = shooter.get("def")
+            if sdef and sdef.startswith(f"{NS}:") and sdef not in bp_entities:
+                err(f"{epath.name}: shooter.def references unknown entity {sdef}")
+
+        for tbl_comp in ("minecraft:loot", "minecraft:equipment"):
+            if tbl_comp in comps:
+                tpath = comps[tbl_comp].get("table")
+                if tpath and not (BP / tpath).exists():
+                    err(f"{epath.name}: {tbl_comp} table missing: {tpath}")
+
+    # RP client entities
+    rp_entities = set()
+    for epath in sorted((RP / "entity").glob("*.entity.json")):
+        e = load_json(epath)
+        if not e:
+            continue
+        desc = e.get("minecraft:client_entity", {}).get("description", {})
+        ident = desc.get("identifier")
+        rp_entities.add(ident)
+        for g in desc.get("geometry", {}).values():
+            if g not in entity_geos:
+                err(f"RP {epath.name}: geometry '{g}' not found in RP/models/entity/")
+        for t in desc.get("textures", {}).values():
+            if not (RP / (t + ".png")).exists():
+                err(f"RP {epath.name}: texture '{t}.png' missing")
+        for a in desc.get("animations", {}).values():
+            if a not in anim_keys:
+                err(f"RP {epath.name}: animation '{a}' not found in RP/animations/")
+        for rc in desc.get("render_controllers", []):
+            rc_name = rc if isinstance(rc, str) else list(rc.keys())[0]
+            if rc_name not in rc_keys:
+                err(f"RP {epath.name}: render_controller '{rc_name}' not found in RP/render_controllers/")
+
+    for ident in bp_entities:
+        if ident not in rp_entities:
+            err(f"BP entity {ident} missing RP client entity definition")
+
+    # Spawn rules
+    sr_count = 0
+    for srpath in sorted((BP / "spawn_rules").glob("*.json")):
+        sr = load_json(srpath)
+        if not sr:
+            continue
+        sr_count += 1
+        ident = sr.get("minecraft:spawn_rules", {}).get("description", {}).get("identifier")
+        if ident not in bp_entities:
+            err(f"Spawn rule {srpath.name} references unknown entity {ident}")
+
+    print(
+        f"[5/10] Checked {len(bp_entities)} BP/RP entities (1.26.70 strict), "
+        f"{len(entity_geos)} models, {len(anim_keys)} animations, {sr_count} spawn rules."
+    )
+    return set(bp_entities.keys()), spawnable_entities
+
+
+# ---------------------------------------------------------------------------
+# 6. Validate Features & Feature Rules
+# ---------------------------------------------------------------------------
+def check_features(block_ids: set):
+    feature_ids = set()
+    for fpath in sorted((BP / "features").glob("*.json")):
+        f = load_json(fpath)
+        if not f:
+            continue
+        ftype = [k for k in f if k != "format_version"][0]
+        ident = f[ftype].get("description", {}).get("identifier", "")
+        feature_ids.add(ident)
+        suffix = ident.split(":", 1)[1] if ":" in ident else ident
+        if fpath.stem != suffix:
+            err(f"Feature filename '{fpath.name}' must match identifier suffix '{suffix}.json'")
+
+        # Check all custom block refs inside feature JSON
+        raw = json.dumps(f)
+        for match in re.findall(rf"{NS}:[a-z0-9_]+", raw):
+            if match == ident:
+                continue
+            if match not in block_ids:
+                err(f"Feature {fpath.name} references unknown block '{match}'")
+
+    rule_count = 0
+    for rpath in sorted((BP / "feature_rules").glob("*.json")):
+        r = load_json(rpath)
+        if not r:
+            continue
+        rule_count += 1
+        desc = r.get("minecraft:feature_rules", {}).get("description", {})
+        pf = desc.get("places_feature")
+        if pf not in feature_ids:
+            err(f"Feature rule {rpath.name} places unknown feature '{pf}'")
+
+    print(f"[6/10] Checked {len(feature_ids)} features & {rule_count} feature rules.")
+
+
+# ---------------------------------------------------------------------------
+# 7. Validate Recipes & Loot Tables
+# ---------------------------------------------------------------------------
+def check_recipes_and_loot(block_ids: set, item_ids: set):
+    valid_custom = block_ids | item_ids
+    recipe_count = 0
+    for rpath in sorted((BP / "recipes").glob("*.json")):
+        r = load_json(rpath)
+        if not r:
+            continue
+        recipe_count += 1
+        rtype = [k for k in r if k != "format_version"][0]
+        body = r[rtype]
+        ident = body.get("description", {}).get("identifier", "")
+        if rtype in ("minecraft:recipe_shaped", "minecraft:recipe_shapeless"):
+            if "unlock" not in body or not body["unlock"]:
+                err(f"Recipe {rpath.name} missing survival 'unlock' array")
+
+        raw = json.dumps(body)
+        for match in re.findall(rf"{NS}:[a-z0-9_]+", raw):
+            if match == ident:
+                continue
+            if match not in valid_custom:
+                err(f"Recipe {rpath.name} references unknown item/block '{match}'")
+
+    loot_count = 0
+    for lpath in sorted((BP / "loot_tables").rglob("*.json")):
+        lt = load_json(lpath)
+        if not lt:
+            continue
+        loot_count += 1
+        if "pools" not in lt:
+            err(f"Loot table {lpath.relative_to(BP)} missing 'pools'")
+        for pool in lt.get("pools", []):
+            for entry in pool.get("entries", []):
+                if entry.get("type") == "item":
+                    nm = entry.get("name", "")
+                    if nm.startswith(f"{NS}:") and nm not in valid_custom:
+                        err(f"Loot table {lpath.relative_to(BP)} references unknown item/block '{nm}'")
+
+    print(f"[7/10] Checked {recipe_count} recipes & {loot_count} loot tables.")
+
+
+# ---------------------------------------------------------------------------
+# 8. Round-Trip Binary NBT Validation of all .mcstructure files
+# ---------------------------------------------------------------------------
+def check_structures(block_ids: set):
+    struct_dir = BP / "structures" / NS
+    struct_names = set()
+    total_chests = 0
+
+    for spath in sorted(struct_dir.glob("*.mcstructure")):
+        struct_names.add(spath.stem)
+        data = spath.read_bytes()
+        try:
+            root = NBTReader(data).parse_root()
+        except Exception as e:
+            err(f"Corrupt NBT in {spath.name}: {e}")
+            continue
+
+        if root.get("format_version") != 1:
+            err(f"{spath.name}: format_version must be 1, got {root.get('format_version')}")
+        size = root.get("size")
+        if not isinstance(size, list) or len(size) != 3 or any(s <= 0 for s in size):
+            err(f"{spath.name}: invalid size {size}")
+            continue
+        sx, sy, sz = size
+        vol = sx * sy * sz
+
+        st = root.get("structure", {})
+        indices = st.get("block_indices", [])
+        if len(indices) != 2 or len(indices[0]) != vol or len(indices[1]) != vol:
+            err(f"{spath.name}: block_indices shape mismatch (expected 2 x {vol})")
+            continue
+
+        palette_default = st.get("palette", {}).get("default", {})
+        block_palette = palette_default.get("block_palette", [])
+        n_pal = len(block_palette)
+        for layer_i, layer in enumerate(indices):
+            for idx in layer:
+                if idx != -1 and not (0 <= idx < n_pal):
+                    err(f"{spath.name}: out-of-range palette index {idx} in layer {layer_i} (palette size {n_pal})")
+                    break
+
+        for entry in block_palette:
+            bname = entry.get("name", "")
+            if bname.startswith(f"{NS}:") and bname not in block_ids:
+                err(f"{spath.name}: palette references unknown custom block '{bname}'")
+
+        bpd = palette_default.get("block_position_data", {})
+        for idx_str, rec in bpd.items():
+            bed = rec.get("block_entity_data", {})
+            lt = bed.get("LootTable")
+            if lt:
+                total_chests += 1
+                if not (BP / lt).exists():
+                    err(f"{spath.name}: chest references missing LootTable '{lt}'")
+
+    print(f"[8/10] Verified {len(struct_names)} binary NBT .mcstructure files ({total_chests} loot chests).")
+    return struct_names
+
+
+# ---------------------------------------------------------------------------
+# 9. JavaScript Syntax, Imports, and Custom Component Cross-Check
+# ---------------------------------------------------------------------------
+def check_scripts(block_custom_components: set, item_custom_components: set, struct_names: set):
+    scripts_dir = BP / "scripts"
+    js_files = sorted(scripts_dir.glob("*.js"))
+    registered_block_comps = set()
+    registered_item_comps = set()
+    allowed_external = {"@minecraft/server", "@minecraft/server-ui"}
+
+    for js in js_files:
+        # 1. Node.js syntax check (Node 22 natively parses ESM .js with --check or --input-type=module)
+        code = js.read_text(encoding="utf-8")
+        proc = subprocess.run(
+            ["node", "--input-type=module", "--check"],
+            input=code,
+            text=True,
+            capture_output=True,
+        )
+        if proc.returncode != 0:
+            err(f"JS syntax error in {js.name}:\n{proc.stderr.strip()}")
+
+        # 2. Check imports
+        for imp in re.findall(r'from\s+["\']([^"\']+)["\']', code):
+            if imp.startswith("./") or imp.startswith("../"):
+                target = (js.parent / imp).resolve()
+                if not target.exists():
+                    err(f"{js.name}: broken relative import '{imp}'")
+            elif imp not in allowed_external:
+                err(f"{js.name}: unexpected external import '{imp}'")
+
+        # 3. Collect registered custom components
+        for m in re.findall(r'blockComponentRegistry\.registerCustomComponent\s*\(\s*`?\$\{NS\}:([a-z0-9_]+)`?', code):
+            registered_block_comps.add(f"{NS}:{m}")
+        for m in re.findall(rf'blockComponentRegistry\.registerCustomComponent\s*\(\s*["\']({NS}:[a-z0-9_]+)["\']', code):
+            registered_block_comps.add(m)
+        for m in re.findall(r'itemComponentRegistry\.registerCustomComponent\s*\(\s*`?\$\{NS\}:([a-z0-9_]+)`?', code):
+            registered_item_comps.add(f"{NS}:{m}")
+        for m in re.findall(rf'itemComponentRegistry\.registerCustomComponent\s*\(\s*["\']({NS}:[a-z0-9_]+)["\']', code):
+            registered_item_comps.add(m)
+
+    # Cross-check JSON custom components vs JS registrations
+    for cc in sorted(block_custom_components):
+        if cc not in registered_block_comps:
+            err(f"Block custom component '{cc}' used in JSON is NOT registered in BP/scripts/")
+    for cc in sorted(item_custom_components):
+        if cc not in registered_item_comps:
+            err(f"Item custom component '{cc}' used in JSON is NOT registered in BP/scripts/")
+
+    # Cross-check structure placements in structures.js
+    s_code = (scripts_dir / "structures.js").read_text(encoding="utf-8")
+    for sref in re.findall(r'safePlace\(\s*`\$\{NS\}:([a-z0-9_]+)`', s_code):
+        if sref not in struct_names:
+            err(f"structures.js places missing structure '{NS}:{sref}'")
+    for sref in re.findall(r'id:\s*`\$\{NS\}:([a-z0-9_]+)`', s_code):
+        if sref not in struct_names and sref not in ("orc", "wizard", "overworld_dragon"):
+            err(f"structures.js references unknown structure/entity '{NS}:{sref}'")
+
+    print(
+        f"[9/10] Verified {len(js_files)} JS modules with Node.js, "
+        f"{len(registered_block_comps)} block components, {len(registered_item_comps)} item components."
+    )
+
+
+# ---------------------------------------------------------------------------
+# 10. Localization & PNG Integrity
+# ---------------------------------------------------------------------------
+def check_lang_and_pngs(block_ids: set, item_ids: set, entity_ids: set, spawnable_entities: set):
+    lang_path = RP / "texts" / "en_US.lang"
+    lang_keys = set()
+    for line in lang_path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if "=" in line:
+            lang_keys.add(line.split("=", 1)[0].strip())
+
+    for bid in sorted(block_ids):
+        if f"tile.{bid}.name" not in lang_keys:
+            err(f"Missing localization key: tile.{bid}.name")
+    for iid in sorted(item_ids):
+        if f"item.{iid}" not in lang_keys:
+            err(f"Missing localization key: item.{iid}")
+    for eid in sorted(entity_ids):
+        if f"entity.{eid}.name" not in lang_keys:
+            err(f"Missing localization key: entity.{eid}.name")
+    for eid in sorted(spawnable_entities):
+        if f"item.spawn_egg.entity.{eid}.name" not in lang_keys:
+            err(f"Missing localization key: item.spawn_egg.entity.{eid}.name")
+
+    png_count = 0
+    for base in (BP, RP):
+        for p in sorted(base.rglob("*.png")):
+            png_count += 1
+            try:
+                with Image.open(p) as im:
+                    im.verify()
+                with Image.open(p) as im:
+                    w, h = im.size
+                    if w <= 0 or h <= 0:
+                        err(f"Zero-sized PNG: {p.relative_to(ROOT)}")
+            except Exception as e:
+                err(f"Corrupt PNG {p.relative_to(ROOT)}: {e}")
+
+    print(f"[10/10] Verified {len(lang_keys)} en_US.lang keys & {png_count} PNG textures.")
+
+
+def main():
+    check_all_json()
+    check_manifests()
+    block_ids, block_ccs = check_blocks()
+    item_ids, item_ccs = check_items(block_ids)
+    entity_ids, spawnable_entities = check_entities()
+    check_features(block_ids)
+    check_recipes_and_loot(block_ids, item_ids)
+    struct_names = check_structures(block_ids)
+    check_scripts(block_ccs, item_ccs, struct_names)
+    check_lang_and_pngs(block_ids, item_ids, entity_ids, spawnable_entities)
+
+    print("\n" + "=" * 64)
+    if WARNINGS:
+        print(f"WARNINGS ({len(WARNINGS)}):")
+        for w in WARNINGS:
+            print(f"  [WARN] {w}")
+    if ERRORS:
+        print(f"VALIDATION FAILED — {len(ERRORS)} ERROR(S):")
+        for e in ERRORS:
+            print(f"  [ERR]  {e}")
+        sys.exit(1)
+    else:
+        print("VALIDATION PASSED — 0 ERRORS, 0 WARNINGS!" if not WARNINGS else f"VALIDATION PASSED — 0 ERRORS, {len(WARNINGS)} WARNING(S).")
+        sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()

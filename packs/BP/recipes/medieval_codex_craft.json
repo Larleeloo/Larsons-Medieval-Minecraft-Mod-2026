@@ -1,0 +1,28 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:recipe_shapeless": {
+    "description": {
+      "identifier": "larsons_medieval:medieval_codex_craft"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "ingredients": [
+      {
+        "item": "minecraft:book"
+      },
+      {
+        "item": "minecraft:leather"
+      }
+    ],
+    "unlock": [
+      {
+        "item": "minecraft:book"
+      }
+    ],
+    "result": {
+      "item": "larsons_medieval:medieval_codex",
+      "count": 1
+    }
+  }
+}

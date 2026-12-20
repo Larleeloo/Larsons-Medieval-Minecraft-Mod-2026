@@ -1,0 +1,33 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:item": {
+    "description": {
+      "identifier": "larsons_medieval:turnip_stew",
+      "menu_category": {
+        "category": "equipment",
+        "group": "minecraft:itemGroup.name.miscFood"
+      }
+    },
+    "components": {
+      "minecraft:icon": "larsons_medieval:turnip_stew",
+      "minecraft:max_stack_size": 16,
+      "minecraft:rarity": "uncommon",
+      "minecraft:food": {
+        "nutrition": 10,
+        "saturation_modifier": 0.9,
+        "using_converts_to": "minecraft:bowl"
+      },
+      "minecraft:use_modifiers": {
+        "use_duration": 1.8,
+        "movement_modifier": 0.35
+      },
+      "minecraft:use_animation": "eat",
+      "minecraft:compostable": {
+        "composting_chance": 65
+      },
+      "larsons_medieval:seasonal_food_buff": {
+        "buff": "autumn_warmth"
+      }
+    }
+  }
+}

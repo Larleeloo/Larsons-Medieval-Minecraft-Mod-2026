@@ -1,0 +1,30 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "larsons_medieval:bronze_chestplate_craft"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "# #",
+      "###",
+      "###"
+    ],
+    "key": {
+      "#": {
+        "item": "larsons_medieval:bronze_ingot"
+      }
+    },
+    "unlock": [
+      {
+        "item": "larsons_medieval:bronze_ingot"
+      }
+    ],
+    "result": {
+      "item": "larsons_medieval:bronze_chestplate",
+      "count": 1
+    }
+  }
+}

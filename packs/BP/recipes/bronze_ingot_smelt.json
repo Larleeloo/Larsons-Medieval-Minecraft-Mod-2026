@@ -1,0 +1,14 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:recipe_furnace": {
+    "description": {
+      "identifier": "larsons_medieval:bronze_ingot_smelt"
+    },
+    "tags": [
+      "furnace",
+      "blast_furnace"
+    ],
+    "input": "larsons_medieval:raw_bronze_blend",
+    "output": "larsons_medieval:bronze_ingot"
+  }
+}

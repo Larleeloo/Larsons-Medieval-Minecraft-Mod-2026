@@ -1,0 +1,58 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:block": {
+    "description": {
+      "identifier": "larsons_medieval:budding_quartz",
+      "menu_category": {
+        "category": "nature",
+        "group": "minecraft:itemGroup.name.stone"
+      }
+    },
+    "components": {
+      "minecraft:geometry": "minecraft:geometry.full_block",
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "larsons_medieval:budding_quartz",
+          "render_method": "opaque",
+          "ambient_occlusion": 1.0,
+          "face_dimming": true
+        }
+      },
+      "minecraft:destructible_by_mining": {
+        "base_time_to_destroy": 4.5,
+        "item_specific_speeds": [
+          {
+            "destroy_speed": 1.8,
+            "item": {
+              "tags": "q.all_tags('minecraft:is_tool', 'minecraft:is_pickaxe')"
+            }
+          }
+        ]
+      },
+      "minecraft:destructible_by_explosion": {
+        "explosion_resistance": 1.5
+      },
+      "minecraft:tags": [
+        "minecraft:is_pickaxe_item_destructible",
+        "minecraft:stone_tier_destructible"
+      ],
+      "minecraft:map_color": "#dfd9cf",
+      "minecraft:sound": {
+        "sound": "amethyst_block"
+      },
+      "minecraft:light_emission": 3,
+      "minecraft:loot": "loot_tables/larsons_medieval/blocks/empty.json",
+      "minecraft:movable": {
+        "movement_type": "popped"
+      },
+      "larsons_medieval:crystal_budding": {
+        "stages": [
+          "larsons_medieval:small_quartz_bud",
+          "larsons_medieval:medium_quartz_bud",
+          "larsons_medieval:large_quartz_bud",
+          "larsons_medieval:quartz_cluster"
+        ]
+      }
+    }
+  }
+}

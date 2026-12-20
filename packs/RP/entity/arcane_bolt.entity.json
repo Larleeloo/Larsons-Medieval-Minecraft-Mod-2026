@@ -1,0 +1,28 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "larsons_medieval:arcane_bolt",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/larsons_medieval/entity/arcane_bolt"
+      },
+      "geometry": {
+        "default": "geometry.larsons_medieval.projectile_orb"
+      },
+      "animations": {
+        "spin": "animation.larsons_medieval.orb.spin"
+      },
+      "scripts": {
+        "animate": [
+          "spin"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.larsons_medieval.emissive"
+      ]
+    }
+  }
+}

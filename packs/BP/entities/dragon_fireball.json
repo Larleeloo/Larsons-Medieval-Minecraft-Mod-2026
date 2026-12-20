@@ -1,0 +1,66 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "larsons_medieval:dragon_fireball",
+      "is_spawnable": false,
+      "is_summonable": true,
+      "is_experimental": false
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": [
+          "projectile"
+        ]
+      },
+      "minecraft:collision_box": {
+        "width": 0.45,
+        "height": 0.45
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "deals_damage": "no"
+          }
+        ]
+      },
+      "minecraft:projectile": {
+        "on_hit": {
+          "impact_damage": {
+            "damage": {
+              "min": 7,
+              "max": 10
+            },
+            "knockback": true
+          },
+          "remove_on_hit": {}
+        },
+        "power": 1.45,
+        "gravity": 0.015,
+        "inertia": 1.0,
+        "anchor": "eye_height",
+        "offset": [
+          0,
+          -0.2,
+          0
+        ],
+        "catch_fire": true,
+        "on_fire_time": 4,
+        "reflect_on_hurt": true,
+        "lifetime": {
+          "min": 8.0,
+          "max": 10.0
+        },
+        "particle": "flame"
+      },
+      "minecraft:physics": {
+        "has_gravity": false,
+        "has_collision": true
+      },
+      "minecraft:pushable": {
+        "is_pushable": false,
+        "is_pushable_by_piston": false
+      }
+    }
+  }
+}

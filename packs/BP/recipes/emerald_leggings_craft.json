@@ -1,0 +1,30 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "larsons_medieval:emerald_leggings_craft"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "###",
+      "# #",
+      "# #"
+    ],
+    "key": {
+      "#": {
+        "item": "minecraft:emerald"
+      }
+    },
+    "unlock": [
+      {
+        "item": "minecraft:emerald"
+      }
+    ],
+    "result": {
+      "item": "larsons_medieval:emerald_leggings",
+      "count": 1
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:recipe_shapeless": {
+    "description": {
+      "identifier": "larsons_medieval:ruby_block_unpack"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "ingredients": [
+      {
+        "item": "larsons_medieval:ruby_block"
+      }
+    ],
+    "unlock": [
+      {
+        "item": "larsons_medieval:ruby_block"
+      }
+    ],
+    "result": {
+      "item": "larsons_medieval:ruby",
+      "count": 9
+    }
+  }
+}

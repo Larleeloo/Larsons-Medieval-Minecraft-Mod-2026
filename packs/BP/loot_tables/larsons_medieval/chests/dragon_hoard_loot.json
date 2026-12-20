@@ -1,0 +1,172 @@
+{
+  "pools": [
+    {
+      "rolls": {
+        "min": 5,
+        "max": 8
+      },
+      "entries": [
+        {
+          "type": "item",
+          "name": "minecraft:gold_ingot",
+          "weight": 8,
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 6,
+                "max": 16
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:emerald",
+          "weight": 8,
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 4,
+                "max": 12
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "larsons_medieval:ruby",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 2,
+                "max": 6
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "larsons_medieval:sapphire",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 2,
+                "max": 6
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 2,
+                "max": 5
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "larsons_medieval:dragon_scale",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:golden_apple",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "larsons_medieval:citrine_shard",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 3,
+                "max": 8
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": {
+        "min": 1,
+        "max": 2
+      },
+      "entries": [
+        {
+          "type": "item",
+          "name": "larsons_medieval:ruby_greatsword",
+          "weight": 4
+        },
+        {
+          "type": "item",
+          "name": "larsons_medieval:sapphire_halberd",
+          "weight": 4
+        },
+        {
+          "type": "item",
+          "name": "larsons_medieval:ruby_chestplate",
+          "weight": 3
+        },
+        {
+          "type": "item",
+          "name": "larsons_medieval:sapphire_chestplate",
+          "weight": 3
+        },
+        {
+          "type": "item",
+          "name": "larsons_medieval:ruby_warhammer",
+          "weight": 3
+        },
+        {
+          "type": "item",
+          "name": "larsons_medieval:ruby_staff",
+          "weight": 3
+        },
+        {
+          "type": "item",
+          "name": "larsons_medieval:sapphire_staff",
+          "weight": 3
+        },
+        {
+          "type": "item",
+          "name": "larsons_medieval:dragonbane_greatsword",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

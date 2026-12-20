@@ -1,0 +1,285 @@
+{
+  "resource_pack_name": "larsons_medieval_rp",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "larsons_medieval:ruby": {
+      "textures": "textures/larsons_medieval/items/ruby"
+    },
+    "larsons_medieval:sapphire": {
+      "textures": "textures/larsons_medieval/items/sapphire"
+    },
+    "larsons_medieval:raw_bronze_blend": {
+      "textures": "textures/larsons_medieval/items/raw_bronze_blend"
+    },
+    "larsons_medieval:bronze_ingot": {
+      "textures": "textures/larsons_medieval/items/bronze_ingot"
+    },
+    "larsons_medieval:quartz_crystal": {
+      "textures": "textures/larsons_medieval/items/quartz_crystal"
+    },
+    "larsons_medieval:citrine_shard": {
+      "textures": "textures/larsons_medieval/items/citrine_shard"
+    },
+    "larsons_medieval:dragon_scale": {
+      "textures": "textures/larsons_medieval/items/dragon_scale"
+    },
+    "larsons_medieval:boar_tusk": {
+      "textures": "textures/larsons_medieval/items/boar_tusk"
+    },
+    "larsons_medieval:bronze_helmet": {
+      "textures": "textures/larsons_medieval/items/bronze_helmet"
+    },
+    "larsons_medieval:bronze_chestplate": {
+      "textures": "textures/larsons_medieval/items/bronze_chestplate"
+    },
+    "larsons_medieval:bronze_leggings": {
+      "textures": "textures/larsons_medieval/items/bronze_leggings"
+    },
+    "larsons_medieval:bronze_boots": {
+      "textures": "textures/larsons_medieval/items/bronze_boots"
+    },
+    "larsons_medieval:emerald_helmet": {
+      "textures": "textures/larsons_medieval/items/emerald_helmet"
+    },
+    "larsons_medieval:emerald_chestplate": {
+      "textures": "textures/larsons_medieval/items/emerald_chestplate"
+    },
+    "larsons_medieval:emerald_leggings": {
+      "textures": "textures/larsons_medieval/items/emerald_leggings"
+    },
+    "larsons_medieval:emerald_boots": {
+      "textures": "textures/larsons_medieval/items/emerald_boots"
+    },
+    "larsons_medieval:ruby_helmet": {
+      "textures": "textures/larsons_medieval/items/ruby_helmet"
+    },
+    "larsons_medieval:ruby_chestplate": {
+      "textures": "textures/larsons_medieval/items/ruby_chestplate"
+    },
+    "larsons_medieval:ruby_leggings": {
+      "textures": "textures/larsons_medieval/items/ruby_leggings"
+    },
+    "larsons_medieval:ruby_boots": {
+      "textures": "textures/larsons_medieval/items/ruby_boots"
+    },
+    "larsons_medieval:sapphire_helmet": {
+      "textures": "textures/larsons_medieval/items/sapphire_helmet"
+    },
+    "larsons_medieval:sapphire_chestplate": {
+      "textures": "textures/larsons_medieval/items/sapphire_chestplate"
+    },
+    "larsons_medieval:sapphire_leggings": {
+      "textures": "textures/larsons_medieval/items/sapphire_leggings"
+    },
+    "larsons_medieval:sapphire_boots": {
+      "textures": "textures/larsons_medieval/items/sapphire_boots"
+    },
+    "larsons_medieval:bronze_pickaxe": {
+      "textures": "textures/larsons_medieval/items/bronze_pickaxe"
+    },
+    "larsons_medieval:bronze_axe": {
+      "textures": "textures/larsons_medieval/items/bronze_axe"
+    },
+    "larsons_medieval:bronze_shovel": {
+      "textures": "textures/larsons_medieval/items/bronze_shovel"
+    },
+    "larsons_medieval:bronze_hoe": {
+      "textures": "textures/larsons_medieval/items/bronze_hoe"
+    },
+    "larsons_medieval:emerald_pickaxe": {
+      "textures": "textures/larsons_medieval/items/emerald_pickaxe"
+    },
+    "larsons_medieval:emerald_axe": {
+      "textures": "textures/larsons_medieval/items/emerald_axe"
+    },
+    "larsons_medieval:emerald_shovel": {
+      "textures": "textures/larsons_medieval/items/emerald_shovel"
+    },
+    "larsons_medieval:emerald_hoe": {
+      "textures": "textures/larsons_medieval/items/emerald_hoe"
+    },
+    "larsons_medieval:ruby_pickaxe": {
+      "textures": "textures/larsons_medieval/items/ruby_pickaxe"
+    },
+    "larsons_medieval:ruby_axe": {
+      "textures": "textures/larsons_medieval/items/ruby_axe"
+    },
+    "larsons_medieval:ruby_shovel": {
+      "textures": "textures/larsons_medieval/items/ruby_shovel"
+    },
+    "larsons_medieval:ruby_hoe": {
+      "textures": "textures/larsons_medieval/items/ruby_hoe"
+    },
+    "larsons_medieval:sapphire_pickaxe": {
+      "textures": "textures/larsons_medieval/items/sapphire_pickaxe"
+    },
+    "larsons_medieval:sapphire_axe": {
+      "textures": "textures/larsons_medieval/items/sapphire_axe"
+    },
+    "larsons_medieval:sapphire_shovel": {
+      "textures": "textures/larsons_medieval/items/sapphire_shovel"
+    },
+    "larsons_medieval:sapphire_hoe": {
+      "textures": "textures/larsons_medieval/items/sapphire_hoe"
+    },
+    "larsons_medieval:bronze_sword": {
+      "textures": "textures/larsons_medieval/items/bronze_sword"
+    },
+    "larsons_medieval:emerald_sword": {
+      "textures": "textures/larsons_medieval/items/emerald_sword"
+    },
+    "larsons_medieval:ruby_sword": {
+      "textures": "textures/larsons_medieval/items/ruby_sword"
+    },
+    "larsons_medieval:sapphire_sword": {
+      "textures": "textures/larsons_medieval/items/sapphire_sword"
+    },
+    "larsons_medieval:iron_battleaxe": {
+      "textures": "textures/larsons_medieval/items/iron_battleaxe"
+    },
+    "larsons_medieval:bronze_battleaxe": {
+      "textures": "textures/larsons_medieval/items/bronze_battleaxe"
+    },
+    "larsons_medieval:emerald_battleaxe": {
+      "textures": "textures/larsons_medieval/items/emerald_battleaxe"
+    },
+    "larsons_medieval:diamond_battleaxe": {
+      "textures": "textures/larsons_medieval/items/diamond_battleaxe"
+    },
+    "larsons_medieval:ruby_battleaxe": {
+      "textures": "textures/larsons_medieval/items/ruby_battleaxe"
+    },
+    "larsons_medieval:sapphire_battleaxe": {
+      "textures": "textures/larsons_medieval/items/sapphire_battleaxe"
+    },
+    "larsons_medieval:iron_warhammer": {
+      "textures": "textures/larsons_medieval/items/iron_warhammer"
+    },
+    "larsons_medieval:bronze_warhammer": {
+      "textures": "textures/larsons_medieval/items/bronze_warhammer"
+    },
+    "larsons_medieval:emerald_warhammer": {
+      "textures": "textures/larsons_medieval/items/emerald_warhammer"
+    },
+    "larsons_medieval:diamond_warhammer": {
+      "textures": "textures/larsons_medieval/items/diamond_warhammer"
+    },
+    "larsons_medieval:ruby_warhammer": {
+      "textures": "textures/larsons_medieval/items/ruby_warhammer"
+    },
+    "larsons_medieval:sapphire_warhammer": {
+      "textures": "textures/larsons_medieval/items/sapphire_warhammer"
+    },
+    "larsons_medieval:iron_halberd": {
+      "textures": "textures/larsons_medieval/items/iron_halberd"
+    },
+    "larsons_medieval:bronze_halberd": {
+      "textures": "textures/larsons_medieval/items/bronze_halberd"
+    },
+    "larsons_medieval:emerald_halberd": {
+      "textures": "textures/larsons_medieval/items/emerald_halberd"
+    },
+    "larsons_medieval:diamond_halberd": {
+      "textures": "textures/larsons_medieval/items/diamond_halberd"
+    },
+    "larsons_medieval:ruby_halberd": {
+      "textures": "textures/larsons_medieval/items/ruby_halberd"
+    },
+    "larsons_medieval:sapphire_halberd": {
+      "textures": "textures/larsons_medieval/items/sapphire_halberd"
+    },
+    "larsons_medieval:iron_dagger": {
+      "textures": "textures/larsons_medieval/items/iron_dagger"
+    },
+    "larsons_medieval:bronze_dagger": {
+      "textures": "textures/larsons_medieval/items/bronze_dagger"
+    },
+    "larsons_medieval:emerald_dagger": {
+      "textures": "textures/larsons_medieval/items/emerald_dagger"
+    },
+    "larsons_medieval:diamond_dagger": {
+      "textures": "textures/larsons_medieval/items/diamond_dagger"
+    },
+    "larsons_medieval:ruby_dagger": {
+      "textures": "textures/larsons_medieval/items/ruby_dagger"
+    },
+    "larsons_medieval:sapphire_dagger": {
+      "textures": "textures/larsons_medieval/items/sapphire_dagger"
+    },
+    "larsons_medieval:iron_greatsword": {
+      "textures": "textures/larsons_medieval/items/iron_greatsword"
+    },
+    "larsons_medieval:bronze_greatsword": {
+      "textures": "textures/larsons_medieval/items/bronze_greatsword"
+    },
+    "larsons_medieval:emerald_greatsword": {
+      "textures": "textures/larsons_medieval/items/emerald_greatsword"
+    },
+    "larsons_medieval:diamond_greatsword": {
+      "textures": "textures/larsons_medieval/items/diamond_greatsword"
+    },
+    "larsons_medieval:ruby_greatsword": {
+      "textures": "textures/larsons_medieval/items/ruby_greatsword"
+    },
+    "larsons_medieval:sapphire_greatsword": {
+      "textures": "textures/larsons_medieval/items/sapphire_greatsword"
+    },
+    "larsons_medieval:dragonbane_greatsword": {
+      "textures": "textures/larsons_medieval/items/dragonbane_greatsword"
+    },
+    "larsons_medieval:citrine_staff": {
+      "textures": "textures/larsons_medieval/items/citrine_staff"
+    },
+    "larsons_medieval:sapphire_staff": {
+      "textures": "textures/larsons_medieval/items/sapphire_staff"
+    },
+    "larsons_medieval:ruby_staff": {
+      "textures": "textures/larsons_medieval/items/ruby_staff"
+    },
+    "larsons_medieval:strawberry_seeds": {
+      "textures": "textures/larsons_medieval/items/strawberry_seeds"
+    },
+    "larsons_medieval:corn_seeds": {
+      "textures": "textures/larsons_medieval/items/corn_seeds"
+    },
+    "larsons_medieval:turnip_seeds": {
+      "textures": "textures/larsons_medieval/items/turnip_seeds"
+    },
+    "larsons_medieval:frostberry_seeds": {
+      "textures": "textures/larsons_medieval/items/frostberry_seeds"
+    },
+    "larsons_medieval:strawberry": {
+      "textures": "textures/larsons_medieval/items/strawberry"
+    },
+    "larsons_medieval:strawberry_pie": {
+      "textures": "textures/larsons_medieval/items/strawberry_pie"
+    },
+    "larsons_medieval:corn": {
+      "textures": "textures/larsons_medieval/items/corn"
+    },
+    "larsons_medieval:roasted_corn": {
+      "textures": "textures/larsons_medieval/items/roasted_corn"
+    },
+    "larsons_medieval:turnip": {
+      "textures": "textures/larsons_medieval/items/turnip"
+    },
+    "larsons_medieval:turnip_stew": {
+      "textures": "textures/larsons_medieval/items/turnip_stew"
+    },
+    "larsons_medieval:frostberry": {
+      "textures": "textures/larsons_medieval/items/frostberry"
+    },
+    "larsons_medieval:frostberry_tart": {
+      "textures": "textures/larsons_medieval/items/frostberry_tart"
+    },
+    "larsons_medieval:medieval_codex": {
+      "textures": "textures/larsons_medieval/items/medieval_codex"
+    },
+    "larsons_medieval:season_sundial": {
+      "textures": "textures/larsons_medieval/items/season_sundial"
+    },
+    "larsons_medieval:wayfinder_compass": {
+      "textures": "textures/larsons_medieval/items/wayfinder_compass"
+    }
+  }
+}

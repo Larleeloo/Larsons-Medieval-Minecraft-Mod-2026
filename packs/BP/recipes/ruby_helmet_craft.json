@@ -1,0 +1,29 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "larsons_medieval:ruby_helmet_craft"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "###",
+      "# #"
+    ],
+    "key": {
+      "#": {
+        "item": "larsons_medieval:ruby"
+      }
+    },
+    "unlock": [
+      {
+        "item": "larsons_medieval:ruby"
+      }
+    ],
+    "result": {
+      "item": "larsons_medieval:ruby_helmet",
+      "count": 1
+    }
+  }
+}

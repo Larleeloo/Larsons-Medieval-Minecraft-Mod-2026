@@ -1,0 +1,27 @@
+{
+  "format_version": "1.20.30",
+  "minecraft:ore_feature": {
+    "description": {
+      "identifier": "larsons_medieval:common_emerald_ore_feature"
+    },
+    "count": 5,
+    "replace_rules": [
+      {
+        "places_block": "minecraft:emerald_ore",
+        "may_replace": [
+          "minecraft:stone",
+          "minecraft:andesite",
+          "minecraft:diorite",
+          "minecraft:granite"
+        ]
+      },
+      {
+        "places_block": "minecraft:deepslate_emerald_ore",
+        "may_replace": [
+          "minecraft:deepslate",
+          "minecraft:tuff"
+        ]
+      }
+    ]
+  }
+}

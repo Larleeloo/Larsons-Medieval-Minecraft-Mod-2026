@@ -1,0 +1,39 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "larsons_medieval:dragonbane_greatsword_craft"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      " D ",
+      "RDS",
+      " B "
+    ],
+    "key": {
+      "D": {
+        "item": "larsons_medieval:dragon_scale"
+      },
+      "R": {
+        "item": "larsons_medieval:ruby"
+      },
+      "S": {
+        "item": "larsons_medieval:sapphire"
+      },
+      "B": {
+        "item": "larsons_medieval:bronze_ingot"
+      }
+    },
+    "unlock": [
+      {
+        "item": "larsons_medieval:dragon_scale"
+      }
+    ],
+    "result": {
+      "item": "larsons_medieval:dragonbane_greatsword",
+      "count": 1
+    }
+  }
+}

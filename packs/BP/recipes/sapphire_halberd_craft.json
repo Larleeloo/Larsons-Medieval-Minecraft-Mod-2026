@@ -1,0 +1,33 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "larsons_medieval:sapphire_halberd_craft"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      " ##",
+      " S#",
+      "S  "
+    ],
+    "key": {
+      "#": {
+        "item": "larsons_medieval:sapphire"
+      },
+      "S": {
+        "item": "minecraft:stick"
+      }
+    },
+    "unlock": [
+      {
+        "item": "larsons_medieval:sapphire"
+      }
+    ],
+    "result": {
+      "item": "larsons_medieval:sapphire_halberd",
+      "count": 1
+    }
+  }
+}

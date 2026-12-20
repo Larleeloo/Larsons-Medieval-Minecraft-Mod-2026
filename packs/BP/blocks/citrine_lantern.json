@@ -1,0 +1,47 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:block": {
+    "description": {
+      "identifier": "larsons_medieval:citrine_lantern",
+      "menu_category": {
+        "category": "items",
+        "group": "minecraft:itemGroup.name.lantern"
+      }
+    },
+    "components": {
+      "minecraft:geometry": "minecraft:geometry.full_block",
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "larsons_medieval:citrine_lantern",
+          "render_method": "opaque",
+          "ambient_occlusion": 1.0,
+          "face_dimming": true
+        }
+      },
+      "minecraft:destructible_by_mining": {
+        "base_time_to_destroy": 5.0,
+        "item_specific_speeds": [
+          {
+            "destroy_speed": 2.0,
+            "item": {
+              "tags": "q.all_tags('minecraft:is_tool', 'minecraft:is_pickaxe')"
+            }
+          }
+        ]
+      },
+      "minecraft:destructible_by_explosion": {
+        "explosion_resistance": 3.5
+      },
+      "minecraft:tags": [
+        "minecraft:is_pickaxe_item_destructible",
+        "minecraft:stone_tier_destructible"
+      ],
+      "minecraft:map_color": "#ffd052",
+      "minecraft:sound": {
+        "sound": "lantern"
+      },
+      "minecraft:light_emission": 15,
+      "minecraft:loot": "loot_tables/larsons_medieval/blocks/citrine_lantern.json"
+    }
+  }
+}

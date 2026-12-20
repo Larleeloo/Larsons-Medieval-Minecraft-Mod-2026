@@ -1,0 +1,25 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:recipe_shapeless": {
+    "description": {
+      "identifier": "larsons_medieval:strawberry_seeds_from_crop"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "ingredients": [
+      {
+        "item": "larsons_medieval:strawberry"
+      }
+    ],
+    "unlock": [
+      {
+        "item": "larsons_medieval:strawberry"
+      }
+    ],
+    "result": {
+      "item": "larsons_medieval:strawberry_seeds",
+      "count": 2
+    }
+  }
+}

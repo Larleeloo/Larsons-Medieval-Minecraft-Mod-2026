@@ -1,0 +1,171 @@
+import { world, system, ItemStack } from "@minecraft/server";
+import { ActionFormData } from "@minecraft/server-ui";
+import { NS, getSeasonInfo } from "./seasons.js";
+import { getNearestStructures } from "./structures.js";
+
+function compassBearing(from, to) {
+  const dx = to.x - from.x;
+  const dz = to.z - from.z;
+  const angle = (Math.atan2(dz, dx) * 180) / Math.PI;
+  // East = 0, South = 90, West = ±180, North = -90
+  const dirs = ["E", "SE", "S", "SW", "W", "NW", "N", "NE"];
+  const idx = Math.round(((angle + 360) % 360) / 45) % 8;
+  return dirs[idx];
+}
+
+function showSundialInfo(player) {
+  const { season, dayInSeason, daysPerSeason, year } = getSeasonInfo();
+  player.sendMessage(
+    `§8[§6Season Sundial§8] ${season.color}${season.icon} ${season.name} §7(Day ${dayInSeason}/${daysPerSeason}, Year ${year})\n` +
+      `§7Thriving Crops: §f${season.crops}\n` +
+      `§7Tip: §oPlace Glass above farmland to build a Medieval Greenhouse for off-season crops!`
+  );
+  try {
+    player.playSound("note.chime", { volume: 0.6, pitch: 1.2 });
+  } catch {
+    // Ignore
+  }
+}
+
+function showWayfinderInfo(player) {
+  if (player.dimension.id !== "minecraft:overworld") {
+    player.sendMessage("§cThe Medieval Wayfinder only resonates in the Overworld.");
+    return;
+  }
+  const nearby = getNearestStructures(player.location);
+  const lines = ["§8=== §6Medieval Wayfinder — Nearest Landmarks §8==="];
+  for (const s of nearby) {
+    const dir = compassBearing(player.location, s);
+    const status = s.generated ? "§a[Discovered]" : "§7[Unexplored]";
+    lines.push(`§e${s.label}§7: §f~${s.dist}m ${dir} §8(X:${s.x}, Z:${s.z}) ${status}`);
+  }
+  player.sendMessage(lines.join("\n"));
+  try {
+    player.playSound("block.bell.hit", { volume: 0.5, pitch: 1.4 });
+  } catch {
+    // Ignore
+  }
+}
+
+async function openCodexMenu(player) {
+  const { season, dayInSeason, daysPerSeason, year } = getSeasonInfo();
+  const form = new ActionFormData()
+    .title("Larson's Medieval Codex")
+    .body(
+      `§6Welcome to Larson's Medieval Mod!§r\n` +
+        `Current Season: ${season.color}${season.icon} ${season.name} §7(Day ${dayInSeason}/${daysPerSeason}, Year ${year})§r\n` +
+        `Choose a chapter below:`
+    )
+    .button("Seasons & Crops")
+    .button("Dynamic Weapons Guide")
+    .button("Ores, Bronze & Geodes")
+    .button("Medieval Mobs & Dragons")
+    .button("Locate Nearest Structures");
+
+  let res;
+  try {
+    res = await form.show(player);
+  } catch {
+    return;
+  }
+  if (res.canceled) return;
+
+  const infoForm = new ActionFormData();
+  if (res.selection === 0) {
+    infoForm
+      .title("Dynamic Seasons & Crops")
+      .body(
+        `§6Current Season: ${season.color}${season.name} §7(Day ${dayInSeason}/${daysPerSeason})§r\n\n` +
+          `§aSpring:§r Strawberries (1.85x), Wheat, Carrots, Potatoes\n` +
+          `§eSummer:§r Golden Corn (1.85x), Melons, Sugar Cane\n` +
+          `§6Autumn:§r Turnips (1.85x), Pumpkins, Beetroots\n` +
+          `§bWinter:§r Frostberries (1.85x) & hardy Turnips\n\n` +
+          `§7• Break Tall Grass/Ferns or visit Medieval Villages to gather seasonal seeds.\n` +
+          `• Right-click mature crops to harvest & replant.\n` +
+          `• Place Glass overhead to create a Greenhouse for off-season crops!`
+      )
+      .button("Close");
+    await infoForm.show(player);
+  } else if (res.selection === 1) {
+    infoForm
+      .title("Dynamic Weapon Scaling")
+      .body(
+        `§6Every weapon scales dynamically against what you fight:§r\n\n` +
+          `§e• Warhammers:§r +18% per armor piece worn (up to +72%) & +35% vs Skeletons/Golems!\n` +
+          `§e• Battleaxes:§r +40% vs Orcs, Wild Boars/Beasts & Illagers.\n` +
+          `§e• Halberds:§r Extended 4.5-block piercing reach + +50% vs Dragons & +35% vs Large foes.\n` +
+          `§e• Daggers:§r Ultra-fast +60% Backstab & +40% vs Wizards/Casters.\n` +
+          `§e• Greatswords:§r +35% vs Bosses & Heavy foes + Sweeping AoE cleave!\n` +
+          `§e• Arcane Staves:§r Right-click to cast elemental bolts + +45% melee vs Undead.\n` +
+          `§e• Material Affinities:§r Ruby scorches Undead, Sapphire breaks Dragon/Mage wards, Emerald slays Orcs, Bronze pierces Beasts & Armor.`
+      )
+      .button("Close");
+    await infoForm.show(player);
+  } else if (res.selection === 2) {
+    infoForm
+      .title("Ores, Bronze & Geodes")
+      .body(
+        `§c• Ruby Ore:§r Found Y -56 to 28. High-tier crimson tools, weapons & Fire-Resistant armor set.\n` +
+          `§9• Sapphire Ore:§r Found Y -48 to 40. High-enchantability azure tools, weapons & Water-Breathing armor set.\n` +
+          `§a• Common Emeralds:§r Emerald Ore now generates across ALL Overworld biomes (Y -48 to 96) and crafts Emerald weapons & armor!\n` +
+          `§6• Bronze Alloy:§r Craft 2 Copper + 1 Iron (ingots or raw) -> Raw Bronze Blend -> smelt into Bronze Ingots! Bronze Armor matches Diamond protection; Bronze Tools match Iron!\n` +
+          `§f• Quartz Geodes & §eCitrine Geodes:§r Generate underground with regenerating Budding Crystal blocks.`
+      )
+      .button("Close");
+    await infoForm.show(player);
+  } else if (res.selection === 3) {
+    infoForm
+      .title("Medieval Mobs & Dragons")
+      .body(
+        `§4• Overworld Dragon:§r 120 HP, NO regen towers! Guards glittering Treasure Hoards loaded with gems, armor & weapons. Drops Dragon Scales for the Dragonbane Greatsword.\n` +
+          `§6• Wild Boars:§r Hostile tusked pigs roaming forests, plains & taigas.\n` +
+          `§2• Orcs:§r Brutal green warriors wielding battleaxes & warhammers; garrison Castles, Keeps & Dungeons.\n` +
+          `§5• Wizards:§r Arcane spellcasters inhabiting Wizard Towers & dark forests.\n` +
+          `§7• Armored Fortress Undead:§r Zombies & Skeletons inside Castles, Keeps, Wizard Towers & Dungeons spawn heavily armored!`
+      )
+      .button("Close");
+    await infoForm.show(player);
+  } else if (res.selection === 4) {
+    showWayfinderInfo(player);
+  }
+}
+
+export function registerUtilityComponents(initEvent) {
+  initEvent.itemComponentRegistry.registerCustomComponent(`${NS}:utility_item`, {
+    onUse({ source }, { params }) {
+      if (!source || source.typeId !== "minecraft:player") return;
+      const action = params?.action;
+      if (action === "codex") {
+        system.run(() => openCodexMenu(source));
+      } else if (action === "sundial") {
+        showSundialInfo(source);
+      } else if (action === "wayfinder") {
+        showWayfinderInfo(source);
+      }
+    },
+  });
+}
+
+export function initCodexStarterGift() {
+  world.afterEvents.playerSpawn.subscribe((ev) => {
+    const player = ev.player;
+    if (!ev.initialSpawn || !player || !player.isValid) return;
+    if (player.getDynamicProperty(`${NS}:got_codex`)) return;
+
+    system.runTimeout(() => {
+      if (!player.isValid) return;
+      try {
+        const inv = player.getComponent("minecraft:inventory")?.container;
+        if (inv) {
+          inv.addItem(new ItemStack(`${NS}:medieval_codex`, 1));
+        }
+        player.setDynamicProperty(`${NS}:got_codex`, true);
+        player.sendMessage(
+          "§6Welcome to Larson's Medieval Mod! §7Use your §eMedieval Codex §7to view Seasons, Weapon Scaling, Ores/Geodes, and locate nearby Castles, Keeps, Wizard Towers, Dungeons, Villages & Dragon Hoards!"
+        );
+      } catch {
+        // Ignore
+      }
+    }, 20);
+  });
+}

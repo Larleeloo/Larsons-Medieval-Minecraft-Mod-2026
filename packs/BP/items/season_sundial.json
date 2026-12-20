@@ -1,0 +1,20 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:item": {
+    "description": {
+      "identifier": "larsons_medieval:season_sundial",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:icon": "larsons_medieval:season_sundial",
+      "minecraft:max_stack_size": 1,
+      "minecraft:rarity": "uncommon",
+      "minecraft:interact_button": "Check Season",
+      "larsons_medieval:utility_item": {
+        "action": "sundial"
+      }
+    }
+  }
+}

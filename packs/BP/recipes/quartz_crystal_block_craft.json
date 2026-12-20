@@ -1,0 +1,29 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "larsons_medieval:quartz_crystal_block_craft"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "##",
+      "##"
+    ],
+    "key": {
+      "#": {
+        "item": "larsons_medieval:quartz_crystal"
+      }
+    },
+    "unlock": [
+      {
+        "item": "larsons_medieval:quartz_crystal"
+      }
+    ],
+    "result": {
+      "item": "larsons_medieval:quartz_crystal_block",
+      "count": 1
+    }
+  }
+}

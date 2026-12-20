@@ -1,0 +1,36 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "larsons_medieval:wizard",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/larsons_medieval/entity/wizard"
+      },
+      "geometry": {
+        "default": "geometry.larsons_medieval.wizard"
+      },
+      "animations": {
+        "walk": "animation.larsons_medieval.humanoid.walk",
+        "cast": "animation.larsons_medieval.wizard.cast"
+      },
+      "scripts": {
+        "animate": [
+          "walk",
+          {
+            "cast": "q.has_target"
+          }
+        ]
+      },
+      "render_controllers": [
+        "controller.render.larsons_medieval.entity"
+      ],
+      "spawn_egg": {
+        "base_color": "#28367a",
+        "overlay_color": "#f0c848"
+      }
+    }
+  }
+}

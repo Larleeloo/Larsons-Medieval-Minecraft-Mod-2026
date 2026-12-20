@@ -1,0 +1,25 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:recipe_shapeless": {
+    "description": {
+      "identifier": "larsons_medieval:turnip_seeds_from_crop"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "ingredients": [
+      {
+        "item": "larsons_medieval:turnip"
+      }
+    ],
+    "unlock": [
+      {
+        "item": "larsons_medieval:turnip"
+      }
+    ],
+    "result": {
+      "item": "larsons_medieval:turnip_seeds",
+      "count": 2
+    }
+  }
+}

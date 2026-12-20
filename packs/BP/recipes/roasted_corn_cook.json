@@ -1,0 +1,16 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:recipe_furnace": {
+    "description": {
+      "identifier": "larsons_medieval:roasted_corn_cook"
+    },
+    "tags": [
+      "furnace",
+      "smoker",
+      "campfire",
+      "soul_campfire"
+    ],
+    "input": "larsons_medieval:corn",
+    "output": "larsons_medieval:roasted_corn"
+  }
+}

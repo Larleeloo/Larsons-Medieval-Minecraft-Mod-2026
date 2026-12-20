@@ -1,0 +1,50 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:item": {
+    "description": {
+      "identifier": "larsons_medieval:dragonbane_greatsword",
+      "menu_category": {
+        "category": "equipment",
+        "group": "minecraft:itemGroup.name.sword"
+      }
+    },
+    "components": {
+      "minecraft:icon": "larsons_medieval:dragonbane_greatsword",
+      "minecraft:max_stack_size": 1,
+      "minecraft:hand_equipped": true,
+      "minecraft:rarity": "epic",
+      "minecraft:glint": true,
+      "minecraft:fire_resistant": {
+        "value": true
+      },
+      "minecraft:damage": 13,
+      "minecraft:durability": {
+        "max_durability": 2400
+      },
+      "minecraft:enchantable": {
+        "slot": "sword",
+        "value": 24
+      },
+      "minecraft:swing_duration": {
+        "value": 0.42
+      },
+      "minecraft:repairable": {
+        "repair_items": [
+          {
+            "items": [
+              "larsons_medieval:dragon_scale"
+            ],
+            "repair_amount": "q.max_durability * 0.35"
+          }
+        ]
+      },
+      "minecraft:tags": {
+        "tags": [
+          "minecraft:is_sword",
+          "larsons_medieval:weapon_greatsword",
+          "larsons_medieval:weapon_dragonbane"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,247 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:block": {
+    "description": {
+      "identifier": "larsons_medieval:corn_crop",
+      "menu_category": {
+        "category": "none",
+        "is_hidden_in_commands": false
+      },
+      "states": {
+        "larsons_medieval:growth": {
+          "values": {
+            "min": 0,
+            "max": 5
+          }
+        }
+      }
+    },
+    "components": {
+      "minecraft:tags": [
+        "minecraft:crop"
+      ],
+      "minecraft:collision_box": false,
+      "minecraft:destruction_particles": {
+        "particle_count": 32
+      },
+      "minecraft:geometry": "geometry.larsons_medieval.crop",
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "larsons_medieval:corn_crop_0",
+          "render_method": "alpha_test_single_sided",
+          "ambient_occlusion": 0.0,
+          "face_dimming": false
+        }
+      },
+      "minecraft:placement_filter": {
+        "conditions": [
+          {
+            "allowed_faces": [
+              "up"
+            ],
+            "block_filter": [
+              "minecraft:farmland"
+            ]
+          }
+        ]
+      },
+      "minecraft:precipitation_interactions": {
+        "precipitation_behavior": "none"
+      },
+      "minecraft:liquid_detection": {
+        "detection_rules": [
+          {
+            "liquid_type": "water",
+            "on_liquid_touches": "popped"
+          }
+        ]
+      },
+      "minecraft:movable": {
+        "movement_type": "popped"
+      },
+      "minecraft:connection_rule": {
+        "accepts_connections_from": "none"
+      },
+      "minecraft:destructible_by_mining": {
+        "base_time_to_destroy": 0.0
+      },
+      "minecraft:light_dampening": 0,
+      "minecraft:sound": {
+        "sound": "grass"
+      },
+      "minecraft:map_color": "#c9a832",
+      "minecraft:loot": "loot_tables/larsons_medieval/blocks/corn_crop_young.json",
+      "larsons_medieval:seasonal_crop": {
+        "growth_state": "larsons_medieval:growth",
+        "max_growth": 5,
+        "preferred_season": "summer",
+        "tolerant_seasons": [
+          "spring",
+          "autumn"
+        ],
+        "dormant_seasons": [
+          "winter"
+        ],
+        "min_light_level": 8
+      }
+    },
+    "permutations": [
+      {
+        "condition": "q.block_state('larsons_medieval:growth') == 0",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "larsons_medieval:corn_crop_0",
+              "render_method": "alpha_test_single_sided",
+              "ambient_occlusion": 0.0,
+              "face_dimming": false
+            }
+          },
+          "minecraft:loot": "loot_tables/larsons_medieval/blocks/corn_crop_young.json",
+          "minecraft:selection_box": {
+            "origin": [
+              -7,
+              0,
+              -7
+            ],
+            "size": [
+              14,
+              3,
+              14
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('larsons_medieval:growth') == 1",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "larsons_medieval:corn_crop_1",
+              "render_method": "alpha_test_single_sided",
+              "ambient_occlusion": 0.0,
+              "face_dimming": false
+            }
+          },
+          "minecraft:loot": "loot_tables/larsons_medieval/blocks/corn_crop_young.json",
+          "minecraft:selection_box": {
+            "origin": [
+              -7,
+              0,
+              -7
+            ],
+            "size": [
+              14,
+              5,
+              14
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('larsons_medieval:growth') == 2",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "larsons_medieval:corn_crop_2",
+              "render_method": "alpha_test_single_sided",
+              "ambient_occlusion": 0.0,
+              "face_dimming": false
+            }
+          },
+          "minecraft:loot": "loot_tables/larsons_medieval/blocks/corn_crop_young.json",
+          "minecraft:selection_box": {
+            "origin": [
+              -7,
+              0,
+              -7
+            ],
+            "size": [
+              14,
+              7,
+              14
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('larsons_medieval:growth') == 3",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "larsons_medieval:corn_crop_3",
+              "render_method": "alpha_test_single_sided",
+              "ambient_occlusion": 0.0,
+              "face_dimming": false
+            }
+          },
+          "minecraft:loot": "loot_tables/larsons_medieval/blocks/corn_crop_young.json",
+          "minecraft:selection_box": {
+            "origin": [
+              -7,
+              0,
+              -7
+            ],
+            "size": [
+              14,
+              10,
+              14
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('larsons_medieval:growth') == 4",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "larsons_medieval:corn_crop_4",
+              "render_method": "alpha_test_single_sided",
+              "ambient_occlusion": 0.0,
+              "face_dimming": false
+            }
+          },
+          "minecraft:loot": "loot_tables/larsons_medieval/blocks/corn_crop_young.json",
+          "minecraft:selection_box": {
+            "origin": [
+              -7,
+              0,
+              -7
+            ],
+            "size": [
+              14,
+              12,
+              14
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('larsons_medieval:growth') == 5",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "larsons_medieval:corn_crop_5",
+              "render_method": "alpha_test_single_sided",
+              "ambient_occlusion": 0.0,
+              "face_dimming": false
+            }
+          },
+          "minecraft:loot": "loot_tables/larsons_medieval/blocks/corn_crop_mature.json",
+          "minecraft:selection_box": {
+            "origin": [
+              -7,
+              0,
+              -7
+            ],
+            "size": [
+              14,
+              15,
+              14
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

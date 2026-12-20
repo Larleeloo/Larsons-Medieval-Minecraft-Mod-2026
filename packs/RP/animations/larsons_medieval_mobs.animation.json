@@ -1,0 +1,201 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.larsons_medieval.dragon.fly": {
+      "loop": true,
+      "bones": {
+        "wing_left": {
+          "rotation": [
+            0,
+            0,
+            "math.sin(q.life_time * 320) * 32"
+          ]
+        },
+        "wing_left_tip": {
+          "rotation": [
+            0,
+            0,
+            "math.sin(q.life_time * 320 - 45) * 24"
+          ]
+        },
+        "wing_right": {
+          "rotation": [
+            0,
+            0,
+            "-math.sin(q.life_time * 320) * 32"
+          ]
+        },
+        "wing_right_tip": {
+          "rotation": [
+            0,
+            0,
+            "-math.sin(q.life_time * 320 - 45) * 24"
+          ]
+        },
+        "tail1": {
+          "rotation": [
+            "math.sin(q.life_time * 180) * 6",
+            "math.cos(q.life_time * 160) * 10",
+            0
+          ]
+        },
+        "tail2": {
+          "rotation": [
+            "math.sin(q.life_time * 180 - 40) * 8",
+            "math.cos(q.life_time * 160 - 40) * 12",
+            0
+          ]
+        },
+        "tail3": {
+          "rotation": [
+            "math.sin(q.life_time * 180 - 80) * 10",
+            "math.cos(q.life_time * 160 - 80) * 14",
+            0
+          ]
+        },
+        "jaw": {
+          "rotation": [
+            "math.abs(math.sin(q.life_time * 120)) * 12",
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.larsons_medieval.dragon.look": {
+      "loop": true,
+      "bones": {
+        "head": {
+          "rotation": [
+            "q.target_x_rotation * 0.6",
+            "q.target_y_rotation * 0.6",
+            0
+          ]
+        }
+      }
+    },
+    "animation.larsons_medieval.boar.walk": {
+      "loop": true,
+      "bones": {
+        "leg0": {
+          "rotation": [
+            "math.cos(q.modified_distance_moved * 38.17) * 55 * q.modified_move_speed",
+            0,
+            0
+          ]
+        },
+        "leg1": {
+          "rotation": [
+            "-math.cos(q.modified_distance_moved * 38.17) * 55 * q.modified_move_speed",
+            0,
+            0
+          ]
+        },
+        "leg2": {
+          "rotation": [
+            "-math.cos(q.modified_distance_moved * 38.17) * 55 * q.modified_move_speed",
+            0,
+            0
+          ]
+        },
+        "leg3": {
+          "rotation": [
+            "math.cos(q.modified_distance_moved * 38.17) * 55 * q.modified_move_speed",
+            0,
+            0
+          ]
+        },
+        "head": {
+          "rotation": [
+            "q.target_x_rotation",
+            "q.target_y_rotation",
+            0
+          ]
+        }
+      }
+    },
+    "animation.larsons_medieval.humanoid.walk": {
+      "loop": true,
+      "bones": {
+        "head": {
+          "rotation": [
+            "q.target_x_rotation",
+            "q.target_y_rotation",
+            0
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            "math.cos(q.modified_distance_moved * 38.17) * 50 * q.modified_move_speed",
+            0,
+            0
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            "-math.cos(q.modified_distance_moved * 38.17) * 50 * q.modified_move_speed",
+            0,
+            0
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            "-math.cos(q.modified_distance_moved * 38.17) * 40 * q.modified_move_speed",
+            0,
+            0
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "math.cos(q.modified_distance_moved * 38.17) * 40 * q.modified_move_speed",
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.larsons_medieval.humanoid.attack": {
+      "loop": true,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            "-math.sin(variable.attack_time * 180) * 90",
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.larsons_medieval.wizard.cast": {
+      "loop": true,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            "-35 - math.sin(q.life_time * 240) * 12",
+            0,
+            5
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "-20 + math.sin(q.life_time * 200) * 8",
+            0,
+            -8
+          ]
+        }
+      }
+    },
+    "animation.larsons_medieval.orb.spin": {
+      "loop": true,
+      "bones": {
+        "orb": {
+          "rotation": [
+            "q.life_time * 260",
+            "q.life_time * 360",
+            0
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:item": {
+    "description": {
+      "identifier": "larsons_medieval:citrine_staff",
+      "menu_category": {
+        "category": "equipment",
+        "group": "minecraft:itemGroup.name.sword"
+      }
+    },
+    "components": {
+      "minecraft:icon": "larsons_medieval:citrine_staff",
+      "minecraft:max_stack_size": 1,
+      "minecraft:hand_equipped": true,
+      "minecraft:rarity": "rare",
+      "minecraft:glint": true,
+      "minecraft:damage": 7,
+      "minecraft:durability": {
+        "max_durability": 450
+      },
+      "minecraft:enchantable": {
+        "slot": "sword",
+        "value": 24
+      },
+      "minecraft:cooldown": {
+        "category": "arcane_staff",
+        "duration": 1.6,
+        "type": "use"
+      },
+      "minecraft:interact_button": "Cast Spell",
+      "minecraft:repairable": {
+        "repair_items": [
+          {
+            "items": [
+              "larsons_medieval:citrine_shard"
+            ],
+            "repair_amount": "q.max_durability * 0.25"
+          }
+        ]
+      },
+      "minecraft:tags": {
+        "tags": [
+          "larsons_medieval:weapon_staff",
+          "larsons_medieval:staff_radiant"
+        ]
+      },
+      "larsons_medieval:arcane_staff": {
+        "element": "radiant",
+        "base_damage": 9
+      }
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "larsons_medieval:iron_battleaxe",
+          "weight": 4
+        },
+        {
+          "type": "item",
+          "name": "larsons_medieval:bronze_battleaxe",
+          "weight": 4
+        },
+        {
+          "type": "item",
+          "name": "larsons_medieval:bronze_warhammer",
+          "weight": 3
+        },
+        {
+          "type": "item",
+          "name": "larsons_medieval:iron_greatsword",
+          "weight": 2
+        }
+      ]
+    }
+  ]
+}
