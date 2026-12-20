@@ -1,0 +1,38 @@
+{
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "match_tool",
+          "item": "minecraft:shears"
+        }
+      ],
+      "entries": [
+        {
+          "type": "item",
+          "name": "larsons_medieval:palm_frond_leaves"
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "empty",
+          "weight": 68
+        },
+        {
+          "type": "item",
+          "name": "minecraft:stick",
+          "weight": 22
+        },
+        {
+          "type": "item",
+          "name": "minecraft:jungle_sapling",
+          "weight": 10
+        }
+      ]
+    }
+  ]
+}

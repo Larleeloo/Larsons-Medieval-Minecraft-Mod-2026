@@ -1,7 +1,7 @@
 pack.name=Larson's Medieval Mod (Resource Pack)
-pack.description=Textures, 3D armor, custom mobs, crystal geodes, and medieval assets for Larson's Medieval Mod.
+pack.description=Handcrafted pixel-art textures, 3D armor, custom mobs, crystal geodes, tall biome trees, and medieval structures.
 
-# Custom Blocks
+## Custom Blocks
 tile.larsons_medieval:ruby_ore.name=Ruby Ore
 tile.larsons_medieval:deepslate_ruby_ore.name=Deepslate Ruby Ore
 tile.larsons_medieval:sapphire_ore.name=Sapphire Ore
@@ -22,12 +22,17 @@ tile.larsons_medieval:medium_citrine_bud.name=Medium Citrine Bud
 tile.larsons_medieval:large_citrine_bud.name=Large Citrine Bud
 tile.larsons_medieval:citrine_cluster.name=Citrine Cluster
 tile.larsons_medieval:citrine_lantern.name=Citrine Lantern
+tile.larsons_medieval:golden_autumn_leaves.name=Golden Autumn Leaves
+tile.larsons_medieval:frost_pine_leaves.name=Frost Pine Leaves
+tile.larsons_medieval:shadowwood_leaves.name=Shadowwood Leaves
+tile.larsons_medieval:elder_willow_leaves.name=Elder Willow Leaves
+tile.larsons_medieval:palm_frond_leaves.name=Palm Frond Leaves
 tile.larsons_medieval:strawberry_crop.name=Strawberry Plant
 tile.larsons_medieval:corn_crop.name=Golden Corn Stalk
 tile.larsons_medieval:turnip_crop.name=Turnip Plant
 tile.larsons_medieval:frostberry_crop.name=Frostberry Bush
 
-# Custom Entities & Spawn Eggs
+## Custom Entities & Spawn Eggs
 entity.larsons_medieval:overworld_dragon.name=Overworld Dragon
 item.spawn_egg.entity.larsons_medieval:overworld_dragon.name=Spawn Overworld Dragon
 entity.larsons_medieval:boar.name=Wild Boar
@@ -39,7 +44,7 @@ item.spawn_egg.entity.larsons_medieval:wizard.name=Spawn Wizard
 entity.larsons_medieval:dragon_fireball.name=Dragon Fireball
 entity.larsons_medieval:arcane_bolt.name=Arcane Bolt
 
-# Custom Items
+## Custom Items
 item.larsons_medieval:boar_tusk=Boar Tusk
 item.larsons_medieval:bronze_axe=Bronze Axe
 item.larsons_medieval:bronze_battleaxe=Bronze Battleaxe

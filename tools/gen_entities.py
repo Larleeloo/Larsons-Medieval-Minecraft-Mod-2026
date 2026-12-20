@@ -710,11 +710,10 @@ def build_bp_and_rp_entities() -> None:
                         "catch_fire": True,
                         "on_fire_time": 4,
                         "reflect_on_hurt": True,
-                        "lifetime": {"min": 8.0, "max": 10.0},
+                        "isolated_physics": False,
                         "particle": "flame",
                     },
                     "minecraft:physics": {"has_gravity": False, "has_collision": True},
-                    "minecraft:pushable": {"is_pushable": False, "is_pushable_by_piston": False},
                 },
             },
         },
@@ -741,21 +740,20 @@ def build_bp_and_rp_entities() -> None:
                     "minecraft:projectile": {
                         "on_hit": {
                             "impact_damage": {
-                                "damage": {"min": 5, "max": 7},
+                                "damage": {"min": 6, "max": 8},
                                 "knockback": True,
                             },
                             "remove_on_hit": {},
                         },
-                        "power": 1.6,
-                        "gravity": 0.01,
+                        "power": 1.7,
+                        "gravity": 0.008,
                         "inertia": 1.0,
                         "anchor": "eye_height",
                         "offset": [0, -0.1, 0],
-                        "lifetime": {"min": 6.0, "max": 8.0},
+                        "isolated_physics": False,
                         "particle": "crit",
                     },
                     "minecraft:physics": {"has_gravity": False, "has_collision": True},
-                    "minecraft:pushable": {"is_pushable": False, "is_pushable_by_piston": False},
                 },
             },
         },
@@ -858,7 +856,8 @@ def build_bp_and_rp_entities() -> None:
                         "look_distance": 24,
                     },
                     "minecraft:physics": {"has_gravity": False},
-                    "minecraft:pushable": {"is_pushable": True, "is_pushable_by_piston": True},
+                    "minecraft:pushable_by_entity": {},
+                    "minecraft:pushable_by_block": {},
                     "minecraft:conditional_bandwidth_optimization": {},
                 },
             },
@@ -900,7 +899,7 @@ def build_bp_and_rp_entities() -> None:
                     "minecraft:experience_reward": {"on_death": "query.last_hit_by_player ? 6 : 0"},
                     "minecraft:despawn": {"despawn_from_distance": {}},
                     "minecraft:behavior.float": {"priority": 0},
-                    "minecraft:behavior.hurt_by_target": {"priority": 1, "alert_same_type": True},
+                    "minecraft:behavior.hurt_by_target": {"priority": 1},
                     "minecraft:behavior.nearest_attackable_target": {
                         "priority": 2,
                         "must_see": True,
@@ -921,7 +920,8 @@ def build_bp_and_rp_entities() -> None:
                     "minecraft:behavior.look_at_player": {"priority": 6, "look_distance": 10},
                     "minecraft:behavior.random_look_around": {"priority": 7},
                     "minecraft:physics": {},
-                    "minecraft:pushable": {"is_pushable": True, "is_pushable_by_piston": True},
+                    "minecraft:pushable_by_entity": {},
+                    "minecraft:pushable_by_block": {},
                     "minecraft:conditional_bandwidth_optimization": {},
                 },
             },
@@ -966,7 +966,7 @@ def build_bp_and_rp_entities() -> None:
                     "minecraft:experience_reward": {"on_death": "query.last_hit_by_player ? 12 : 0"},
                     "minecraft:despawn": {"despawn_from_distance": {}},
                     "minecraft:behavior.float": {"priority": 0},
-                    "minecraft:behavior.hurt_by_target": {"priority": 1, "alert_same_type": True},
+                    "minecraft:behavior.hurt_by_target": {"priority": 1},
                     "minecraft:behavior.nearest_attackable_target": {
                         "priority": 2,
                         "reselect_targets": True,
@@ -994,7 +994,8 @@ def build_bp_and_rp_entities() -> None:
                     "minecraft:behavior.look_at_player": {"priority": 6, "look_distance": 12},
                     "minecraft:behavior.random_look_around": {"priority": 7},
                     "minecraft:physics": {},
-                    "minecraft:pushable": {"is_pushable": True, "is_pushable_by_piston": True},
+                    "minecraft:pushable_by_entity": {},
+                    "minecraft:pushable_by_block": {},
                     "minecraft:conditional_bandwidth_optimization": {},
                 },
             },
@@ -1078,7 +1079,8 @@ def build_bp_and_rp_entities() -> None:
                     "minecraft:behavior.look_at_player": {"priority": 6, "look_distance": 14},
                     "minecraft:behavior.random_look_around": {"priority": 7},
                     "minecraft:physics": {},
-                    "minecraft:pushable": {"is_pushable": True, "is_pushable_by_piston": True},
+                    "minecraft:pushable_by_entity": {},
+                    "minecraft:pushable_by_block": {},
                     "minecraft:conditional_bandwidth_optimization": {},
                 },
             },
@@ -1220,7 +1222,7 @@ def build_spawn_rules() -> None:
                         "minecraft:herd": {"min_size": 1, "max_size": 3},
                         "minecraft:density_limit": {"surface": 4, "underground": 4},
                         "minecraft:biome_filter": {
-                            "any_of": [
+                            "all_of": [
                                 {"test": "has_biome_tag", "operator": "==", "value": "overworld"},
                                 {"test": "has_biome_tag", "operator": "==", "value": "monster"},
                             ]
@@ -1231,7 +1233,7 @@ def build_spawn_rules() -> None:
         },
     )
 
-    # 3. Wizards (rare arcane casters at night in forests, swamps, mountains, taigas; plus Wizard Towers!)
+    # 3. Wizards (arcane casters at night in forests, swamps, mountains, taigas; plus Wizard Towers!)
     write_json(
         BP / "spawn_rules" / "wizard.json",
         {
@@ -1250,8 +1252,8 @@ def build_spawn_rules() -> None:
                             "adjust_for_weather": True,
                         },
                         "minecraft:difficulty_filter": {"min": "easy", "max": "hard"},
-                        "minecraft:weight": {"default": 12},
-                        "minecraft:herd": {"min_size": 1, "max": 1},
+                        "minecraft:weight": {"default": 14},
+                        "minecraft:herd": {"min_size": 1, "max_size": 1},
                         "minecraft:density_limit": {"surface": 2},
                         "minecraft:biome_filter": {
                             "any_of": [
@@ -1268,7 +1270,7 @@ def build_spawn_rules() -> None:
         },
     )
 
-    # 4. Overworld Dragon (very rare wild spawn in mountain peaks/hills; primary source is Dragon Treasure Hoard structures!)
+    # 4. Overworld Dragon (rare wild spawn in mountain peaks/hills; primary source is Dragon Treasure Hoards!)
     write_json(
         BP / "spawn_rules" / "overworld_dragon.json",
         {
@@ -1281,15 +1283,16 @@ def build_spawn_rules() -> None:
                 "conditions": [
                     {
                         "minecraft:spawns_on_surface": {},
-                        "minecraft:height_filter": {"min": 92, "max": 256},
+                        "minecraft:height_filter": {"min": 84, "max": 256},
                         "minecraft:difficulty_filter": {"min": "easy", "max": "hard"},
-                        "minecraft:weight": {"default": 2},
+                        "minecraft:weight": {"default": 3},
                         "minecraft:herd": {"min_size": 1, "max": 1},
                         "minecraft:density_limit": {"surface": 1},
                         "minecraft:biome_filter": {
                             "any_of": [
                                 {"test": "has_biome_tag", "operator": "==", "value": "extreme_hills"},
                                 {"test": "has_biome_tag", "operator": "==", "value": "mountains"},
+                                {"test": "has_biome_tag", "operator": "==", "value": "mountain"},
                                 {"test": "has_biome_tag", "operator": "==", "value": "mesa"},
                             ]
                         },

@@ -4,6 +4,170 @@ import { NS, getPackSetting } from "./seasons.js";
 // Guard against recursive damage triggers from applyDamage
 const activeBonusHits = new Set();
 
+// Track active staff-cast projectiles for trails, elemental impacts, and lifetime cleanup
+const activeStaffProjectiles = new Map();
+// Track mob-cast custom projectiles (Overworld Dragon & Wizard) for clean auto-despawn
+const trackedMobProjectiles = new Map();
+
+const STAFF_FX = {
+  fire: {
+    label: "§cRuby Flame Orb",
+    trailParticle: "minecraft:basic_flame_particle",
+    burstParticle: "minecraft:lava_particle",
+    castSound: "mob.blaze.shoot",
+    hitSound: "mob.ghast.fireball",
+  },
+  frost: {
+    label: "§bSapphire Frost Bolt",
+    trailParticle: "minecraft:blue_flame_particle",
+    burstParticle: "minecraft:endrod",
+    castSound: "mob.evocation_illager.cast_spell",
+    hitSound: "random.glass",
+  },
+  radiant: {
+    label: "§eCitrine Radiant Bolt",
+    trailParticle: "minecraft:endrod",
+    burstParticle: "minecraft:totem_particle",
+    castSound: "mob.evocation_illager.cast_spell",
+    hitSound: "note.chime",
+  },
+};
+
+function spawnParticleRing(dim, particleId, center, count = 8, radius = 1.2, yOffset = 0.6) {
+  for (let i = 0; i < count; i++) {
+    const angle = (Math.PI * 2 * i) / count;
+    try {
+      dim.spawnParticle(particleId, {
+        x: center.x + Math.cos(angle) * radius,
+        y: center.y + yOffset + (i % 2) * 0.35,
+        z: center.z + Math.sin(angle) * radius,
+      });
+    } catch {
+      // Safe fallback if particle is out of loaded bounds
+    }
+  }
+}
+
+function applyStaffElementalImpact(element, directTarget, impactLoc, caster, dim, baseDamage = 9, includeBaseDamage = false) {
+  const fx = STAFF_FX[element] ?? STAFF_FX.radiant;
+  spawnParticleRing(dim, fx.trailParticle, impactLoc, 10, 1.35, 0.5);
+  spawnParticleRing(dim, fx.burstParticle, impactLoc, 8, 0.7, 0.9);
+  try {
+    dim.playSound(fx.hitSound, impactLoc, { volume: 0.85, pitch: element === "frost" ? 1.35 : 1.15 });
+  } catch {
+    // Ignore sound fallback
+  }
+
+  const casterId = caster?.isValid ? caster.id : null;
+  let hitCount = 0;
+
+  const damageEntitySafe = (target, amount, cause) => {
+    if (!target || !target.isValid) return;
+    if (casterId && target.id === casterId) return;
+    const key = `${casterId ?? "spell"}->${target.id}`;
+    if (activeBonusHits.has(key)) return;
+    activeBonusHits.add(key);
+    try {
+      const opts = caster && caster.isValid ? { cause, damagingEntity: caster } : { cause };
+      target.applyDamage(amount, opts);
+      hitCount++;
+    } catch {
+      // Entity may already be dead
+    } finally {
+      activeBonusHits.delete(key);
+    }
+  };
+
+  // Direct hit bonus & status effects
+  if (directTarget && directTarget.isValid && directTarget.id !== casterId) {
+    const profile = inspectTarget(directTarget);
+    if (element === "fire") {
+      try {
+        directTarget.setOnFire(5, true);
+      } catch {
+        // Ignore
+      }
+      if (includeBaseDamage) {
+        damageEntitySafe(directTarget, baseDamage + 4, EntityDamageCause.fire);
+      } else {
+        system.runTimeout(() => {
+          if (directTarget.isValid) damageEntitySafe(directTarget, 4, EntityDamageCause.fire);
+        }, 11);
+      }
+    } else if (element === "frost") {
+      try {
+        directTarget.addEffect("slowness", 100, { amplifier: 2, showParticles: true });
+        directTarget.addEffect("weakness", 80, { amplifier: 0, showParticles: false });
+      } catch {
+        // Ignore
+      }
+      if (includeBaseDamage) {
+        damageEntitySafe(directTarget, baseDamage + 5, EntityDamageCause.magic);
+      } else {
+        system.runTimeout(() => {
+          if (directTarget.isValid) damageEntitySafe(directTarget, 5, EntityDamageCause.magic);
+        }, 11);
+      }
+    } else {
+      const smite = profile.isUndead || profile.isWizard ? 8 : 0;
+      if (includeBaseDamage) {
+        damageEntitySafe(directTarget, baseDamage + 5 + smite, EntityDamageCause.magic);
+      } else {
+        system.runTimeout(() => {
+          if (directTarget.isValid) damageEntitySafe(directTarget, 5 + smite, EntityDamageCause.magic);
+        }, 11);
+      }
+    }
+  }
+
+  // Elemental AoE pulse around impact point
+  const aoeRadius = element === "fire" ? 3.6 : 3.4;
+  try {
+    const nearby = dim.getEntities({
+      location: impactLoc,
+      maxDistance: aoeRadius,
+      excludeFamilies: ["player", "villager", "inanimate", "projectile"],
+    });
+    for (const mob of nearby) {
+      if (!mob.isValid || mob.id === casterId) continue;
+      if (directTarget && mob.id === directTarget.id) continue;
+      if (element === "fire") {
+        damageEntitySafe(mob, 6, EntityDamageCause.fire);
+        try {
+          mob.setOnFire(4, true);
+        } catch {
+          // Ignore
+        }
+      } else if (element === "frost") {
+        damageEntitySafe(mob, 4, EntityDamageCause.magic);
+        try {
+          mob.addEffect("slowness", 80, { amplifier: 1, showParticles: true });
+        } catch {
+          // Ignore
+        }
+      } else {
+        const prof = inspectTarget(mob);
+        const dmg = prof.isUndead || prof.isWizard ? 9 : 4;
+        damageEntitySafe(mob, dmg, EntityDamageCause.magic);
+      }
+    }
+  } catch {
+    // Ignore unloaded entities
+  }
+
+  // Radiant Citrine Staff restores 1 heart to the caster when striking foes
+  if (element === "radiant" && hitCount > 0 && caster && caster.isValid) {
+    try {
+      const hp = caster.getComponent("minecraft:health");
+      if (hp && hp.currentValue > 0 && hp.currentValue < hp.effectiveMax) {
+        hp.setCurrentValue(Math.min(hp.effectiveMax, hp.currentValue + 2));
+      }
+    } catch {
+      // Ignore
+    }
+  }
+}
+
 function classifyWeapon(itemStack) {
   if (!itemStack) return null;
   const id = itemStack.typeId;
@@ -132,48 +296,93 @@ export function registerWeaponComponents(initEvent) {
     onUse({ source, itemStack }, { params }) {
       if (!source || source.typeId !== "minecraft:player") return;
       const element = params?.element ?? "radiant";
+      const baseDamage = params?.base_damage ?? 9;
+      const fx = STAFF_FX[element] ?? STAFF_FX.radiant;
       const dim = source.dimension;
       const view = source.getViewDirection();
       const head = source.getHeadLocation();
 
-      const spawnPos = {
-        x: head.x + view.x * 1.4,
-        y: head.y + view.y * 1.4 - 0.1,
-        z: head.z + view.z * 1.4,
-      };
-
-      const projId = element === "fire" ? `${NS}:dragon_fireball` : `${NS}:arcane_bolt`;
+      // Immediate spell cast sound & forward beam particles
       try {
-        const bolt = dim.spawnEntity(projId, spawnPos);
-        const projComp = bolt.getComponent("minecraft:projectile");
-        if (projComp) {
-          projComp.owner = source;
-          projComp.shoot({ x: view.x * 1.9, y: view.y * 1.9, z: view.z * 1.9 });
-        } else {
-          bolt.applyImpulse({ x: view.x * 1.8, y: view.y * 1.8, z: view.z * 1.8 });
+        dim.playSound(fx.castSound, head, { volume: 0.9, pitch: element === "fire" ? 1.0 : 1.25 });
+      } catch {
+        // Ignore
+      }
+      for (let step = 1; step <= 4; step++) {
+        try {
+          dim.spawnParticle(fx.trailParticle, {
+            x: head.x + view.x * (0.75 + step * 0.55),
+            y: head.y + view.y * (0.75 + step * 0.55) - 0.08,
+            z: head.z + view.z * (0.75 + step * 0.55),
+          });
+        } catch {
+          // Safe fallback
         }
-        bolt.setDynamicProperty(`${NS}:staff_element`, element);
+      }
 
-        const particle =
-          element === "fire"
-            ? "minecraft:basic_flame_particle"
-            : element === "frost"
-            ? "minecraft:snowflake_particle"
-            : "minecraft:villager_happy";
-        for (let step = 1; step <= 4; step++) {
+      // Close-range point-blank hit check so casting right in a mob's face always lands cleanly!
+      let handledPointBlank = false;
+      try {
+        const closeHits = source.getEntitiesFromViewDirection({ maxDistance: 3.2 });
+        for (const hit of closeHits) {
+          const target = hit.entity;
+          if (!target || !target.isValid || target.id === source.id) continue;
+          applyStaffElementalImpact(element, target, target.location, source, dim, baseDamage, true);
+          handledPointBlank = true;
+          break;
+        }
+      } catch {
+        // Ignore viewcast errors
+      }
+
+      if (!handledPointBlank) {
+        const spawnPos = {
+          x: head.x + view.x * 1.45,
+          y: head.y + view.y * 1.45 - 0.1,
+          z: head.z + view.z * 1.45,
+        };
+        const projId = element === "fire" ? `${NS}:dragon_fireball` : `${NS}:arcane_bolt`;
+        let launched = false;
+        try {
+          const bolt = dim.spawnEntity(projId, spawnPos);
+          const projComp = bolt.getComponent("minecraft:projectile");
+          if (projComp) {
+            projComp.owner = source;
+            projComp.shoot({ x: view.x * 2.05, y: view.y * 2.05, z: view.z * 2.05 });
+          } else {
+            bolt.applyImpulse({ x: view.x * 1.9, y: view.y * 1.9, z: view.z * 1.9 });
+          }
+          activeStaffProjectiles.set(bolt.id, {
+            entity: bolt,
+            element,
+            owner: source,
+            dim,
+            baseDamage,
+            spawnedTick: system.currentTick,
+          });
+          launched = true;
+        } catch {
+          // Fallback if player is pressed flush against a solid wall
+        }
+
+        if (!launched) {
           try {
-            dim.spawnParticle(particle, {
-              x: head.x + view.x * (0.8 + step * 0.7),
-              y: head.y + view.y * (0.8 + step * 0.7),
-              z: head.z + view.z * (0.8 + step * 0.7),
-            });
+            const blockHit = source.getBlockFromViewDirection({ maxDistance: 2.5 });
+            if (blockHit?.block) {
+              applyStaffElementalImpact(element, null, blockHit.block.location, source, dim, baseDamage, true);
+            }
           } catch {
-            // Safe fallback
+            // Ignore
           }
         }
-        dim.playSound(element === "fire" ? "mob.blaze.shoot" : "mob.evocation_illager.cast_spell", head);
-      } catch {
-        // Ignore if projectile blocked at world edge
+      }
+
+      if (getPackSetting(`${NS}:show_combat_feedback`, true) !== false) {
+        try {
+          source.onScreenDisplay.setActionBar(`${fx.label} §7cast!`);
+        } catch {
+          // Ignore
+        }
       }
 
       // Apply 1 durability damage in Survival
@@ -199,6 +408,84 @@ export function registerWeaponComponents(initEvent) {
 }
 
 export function initWeaponSystems() {
+  // 0. Arcane Staff Projectile Impacts, Trails & Clean Auto-Despawn
+  world.afterEvents.projectileHitEntity.subscribe((ev) => {
+    const proj = ev.projectile;
+    if (!proj) return;
+    const rec = activeStaffProjectiles.get(proj.id);
+    if (!rec) return;
+    activeStaffProjectiles.delete(proj.id);
+    const hitEnt = ev.getEntityHit()?.entity ?? null;
+    const loc = ev.location ?? hitEnt?.location;
+    if (loc) {
+      applyStaffElementalImpact(rec.element, hitEnt, loc, rec.owner, rec.dim, rec.baseDamage, false);
+    }
+  });
+
+  world.afterEvents.projectileHitBlock.subscribe((ev) => {
+    const proj = ev.projectile;
+    if (!proj) return;
+    const rec = activeStaffProjectiles.get(proj.id);
+    if (!rec) return;
+    activeStaffProjectiles.delete(proj.id);
+    const loc = ev.location ?? ev.getBlockHit()?.block?.location;
+    if (loc) {
+      applyStaffElementalImpact(rec.element, null, loc, rec.owner, rec.dim, rec.baseDamage, false);
+    }
+  });
+
+  // Track wild Dragon/Wizard custom projectiles so missed shots despawn cleanly after 8s
+  world.afterEvents.entitySpawn.subscribe((ev) => {
+    const e = ev.entity;
+    if (!e || !e.isValid) return;
+    if (e.typeId === `${NS}:dragon_fireball` || e.typeId === `${NS}:arcane_bolt`) {
+      if (!activeStaffProjectiles.has(e.id)) {
+        trackedMobProjectiles.set(e.id, { entity: e, spawnedTick: system.currentTick });
+      }
+    }
+  });
+
+  // Particle trails & projectile lifetime cleanup (every 2 ticks)
+  system.runInterval(() => {
+    const now = system.currentTick;
+    for (const [id, rec] of activeStaffProjectiles.entries()) {
+      if (!rec.entity || !rec.entity.isValid) {
+        activeStaffProjectiles.delete(id);
+        continue;
+      }
+      if (now - rec.spawnedTick > 140) {
+        try {
+          rec.entity.remove();
+        } catch {
+          // Ignore
+        }
+        activeStaffProjectiles.delete(id);
+        continue;
+      }
+      const fx = STAFF_FX[rec.element] ?? STAFF_FX.radiant;
+      try {
+        rec.dim.spawnParticle(fx.trailParticle, rec.entity.location);
+      } catch {
+        // Ignore out-of-bounds
+      }
+    }
+
+    for (const [id, rec] of trackedMobProjectiles.entries()) {
+      if (!rec.entity || !rec.entity.isValid) {
+        trackedMobProjectiles.delete(id);
+        continue;
+      }
+      if (now - rec.spawnedTick > 160) {
+        try {
+          rec.entity.remove();
+        } catch {
+          // Ignore
+        }
+        trackedMobProjectiles.delete(id);
+      }
+    }
+  }, 2);
+
   // 1. Dynamic Damage Scaling on EVERY melee strike!
   world.afterEvents.entityHitEntity.subscribe((ev) => {
     const attacker = ev.damagingEntity;

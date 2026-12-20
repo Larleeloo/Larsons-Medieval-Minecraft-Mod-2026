@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Generate crisp medieval pixel-art PNG textures for all blocks, items, armor layers,
-custom entities, and pack icons, plus assemble RP/texts/en_US.lang."""
+"""Generate handcrafted, hue-shifted medieval pixel-art PNG textures for ALL blocks (49),
+items (93), 3D worn armor layers (8), custom entities (6), and 128x128 heraldic pack icons,
+plus assemble valid Bedrock RP/texts/en_US.lang (using ## comments)."""
 
 import json
+import math
 import random
 from pathlib import Path
-from PIL import Image, ImageDraw
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 BP = ROOT / "packs" / "BP"
@@ -21,965 +23,2033 @@ for d in (BLK_TEX, ITM_TEX, ARM_TEX, ENT_TEX):
     d.mkdir(parents=True, exist_ok=True)
 
 
-def clamp(v: int) -> int:
-    return max(0, min(255, int(v)))
-
-
-def shade(rgb: tuple[int, int, int], factor: float) -> tuple[int, int, int, int]:
-    return (clamp(rgb[0] * factor), clamp(rgb[1] * factor), clamp(rgb[2] * factor), 255)
+def rgba(rgb: tuple[int, int, int], a: int = 255) -> tuple[int, int, int, int]:
+    return (max(0, min(255, int(rgb[0]))), max(0, min(255, int(rgb[1]))), max(0, min(255, int(rgb[2]))), a)
 
 
 def mix(c1: tuple[int, int, int], c2: tuple[int, int, int], t: float) -> tuple[int, int, int, int]:
-    return (
-        clamp(c1[0] * (1 - t) + c2[0] * t),
-        clamp(c1[1] * (1 - t) + c2[1] * t),
-        clamp(c1[2] * (1 - t) + c2[2] * t),
-        255,
-    )
+    return rgba((
+        c1[0] * (1.0 - t) + c2[0] * t,
+        c1[1] * (1.0 - t) + c2[1] * t,
+        c1[2] * (1.0 - t) + c2[2] * t,
+    ))
 
 
-PALETTES = {
-    "iron": {"dark": (105, 110, 118), "mid": (184, 190, 198), "hi": (236, 240, 246)},
-    "bronze": {"dark": (118, 66, 24), "mid": (196, 126, 56), "hi": (240, 188, 108)},
-    "emerald": {"dark": (12, 115, 52), "mid": (38, 206, 98), "hi": (148, 250, 178)},
-    "diamond": {"dark": (24, 134, 146), "mid": (74, 224, 226), "hi": (188, 252, 252)},
-    "ruby": {"dark": (118, 14, 34), "mid": (214, 34, 66), "hi": (255, 134, 152)},
-    "sapphire": {"dark": (16, 46, 128), "mid": (46, 114, 232), "hi": (146, 198, 255)},
-    "citrine": {"dark": (152, 92, 14), "mid": (238, 172, 38), "hi": (255, 236, 138)},
-    "quartz": {"dark": (175, 168, 160), "mid": (234, 229, 222), "hi": (255, 253, 249)},
-    "dragon": {"dark": (48, 14, 34), "mid": (154, 26, 58), "hi": (246, 186, 58)},
-    "wood": {"dark": (78, 52, 28), "mid": (126, 88, 48), "hi": (162, 118, 68)},
+# ==============================================================================
+# HUE-SHIFTED 6-TONE PIXEL-ART COLOR RAMPS
+# Keys: '0'=outline, '1'=deep shadow, '2'=shadow, '3'=midtone, '4'=highlight, '5'=specular
+# ==============================================================================
+RAMPS = {
+    "iron": {
+        "0": (38, 42, 56),
+        "1": (74, 82, 102),
+        "2": (118, 128, 146),
+        "3": (174, 184, 198),
+        "4": (222, 230, 240),
+        "5": (250, 252, 255),
+        "accent": (228, 174, 62),
+        "accent_hi": (255, 232, 142),
+    },
+    "bronze": {
+        "0": (54, 24, 14),
+        "1": (104, 48, 22),
+        "2": (148, 78, 32),
+        "3": (196, 122, 54),
+        "4": (236, 176, 92),
+        "5": (255, 230, 162),
+        "accent": (72, 174, 146),  # Verdigris turquoise medieval inlay!
+        "accent_hi": (146, 232, 206),
+    },
+    "emerald": {
+        "0": (8, 44, 38),
+        "1": (14, 86, 58),
+        "2": (24, 138, 76),
+        "3": (44, 198, 102),
+        "4": (116, 242, 148),
+        "5": (214, 255, 226),
+        "accent": (238, 186, 62),
+        "accent_hi": (255, 236, 150),
+    },
+    "diamond": {
+        "0": (14, 52, 74),
+        "1": (22, 106, 132),
+        "2": (36, 162, 184),
+        "3": (74, 218, 224),
+        "4": (156, 248, 250),
+        "5": (236, 255, 255),
+        "accent": (116, 134, 242),
+        "accent_hi": (198, 212, 255),
+    },
+    "ruby": {
+        "0": (56, 8, 30),
+        "1": (112, 14, 44),
+        "2": (166, 22, 54),
+        "3": (218, 38, 68),
+        "4": (252, 106, 118),
+        "5": (255, 208, 212),
+        "accent": (244, 188, 56),
+        "accent_hi": (255, 236, 148),
+    },
+    "sapphire": {
+        "0": (12, 18, 66),
+        "1": (22, 46, 134),
+        "2": (34, 82, 196),
+        "3": (56, 128, 242),
+        "4": (126, 194, 255),
+        "5": (220, 244, 255),
+        "accent": (222, 232, 248),
+        "accent_hi": (255, 255, 255),
+    },
+    "citrine": {
+        "0": (74, 32, 8),
+        "1": (136, 68, 14),
+        "2": (192, 114, 20),
+        "3": (238, 168, 34),
+        "4": (255, 220, 88),
+        "5": (255, 250, 200),
+        "accent": (255, 132, 42),
+        "accent_hi": (255, 230, 142),
+    },
+    "quartz": {
+        "0": (86, 78, 92),
+        "1": (134, 126, 140),
+        "2": (176, 170, 178),
+        "3": (218, 214, 212),
+        "4": (244, 242, 238),
+        "5": (255, 255, 255),
+        "accent": (208, 188, 224),
+        "accent_hi": (246, 238, 255),
+    },
+    "dragon": {
+        "0": (26, 8, 24),
+        "1": (74, 16, 36),
+        "2": (134, 24, 48),
+        "3": (198, 42, 58),
+        "4": (246, 142, 46),
+        "5": (255, 234, 116),
+        "accent": (255, 196, 52),
+        "accent_hi": (255, 248, 186),
+    },
+}
+
+WOOD = {
+    "o": (46, 26, 14),
+    "s": (82, 48, 24),
+    "w": (126, 78, 38),
+    "W": (166, 112, 62),
+    "l": (96, 36, 30),   # Crimson-brown leather grip wrap
+    "L": (146, 58, 44),
+}
+
+GOLD = {
+    "g": (176, 116, 24),
+    "G": (242, 192, 58),
+    "Y": (255, 242, 164),
 }
 
 
-def draw_sprite(pattern: list[str], color_map: dict[str, tuple[int, int, int, int]]) -> Image.Image:
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+def draw_grid(pattern: list[str], cmap: dict[str, tuple[int, int, int] | tuple[int, int, int, int]]) -> Image.Image:
+    h = len(pattern)
+    w = len(pattern[0])
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     px = img.load()
     for y, row in enumerate(pattern):
         for x, ch in enumerate(row):
-            if ch in color_map:
-                px[x, y] = color_map[ch]
+            if ch in cmap:
+                c = cmap[ch]
+                px[x, y] = c if len(c) == 4 else (*c, 255)
     return img
 
 
-# --- 1. PACK ICON (128x128 Medieval Heraldic Crest) ---
+def make_mat_cmap(mat: str) -> dict[str, tuple[int, int, int]]:
+    r = RAMPS[mat]
+    return {
+        "0": r["0"],
+        "1": r["1"],
+        "2": r["2"],
+        "3": r["3"],
+        "4": r["4"],
+        "5": r["5"],
+        "a": r["accent"],
+        "A": r["accent_hi"],
+        "o": WOOD["o"],
+        "s": WOOD["s"],
+        "w": WOOD["w"],
+        "W": WOOD["W"],
+        "l": WOOD["l"],
+        "L": WOOD["L"],
+        "g": GOLD["g"],
+        "G": GOLD["G"],
+        "Y": GOLD["Y"],
+    }
+
+
+# ==============================================================================
+# 1. CRISP 128x128 PIXEL-ART PACK ICON (Handcrafted 32x32 upscaled 4x nearest)
+# ==============================================================================
 def gen_pack_icons() -> None:
-    img = Image.new("RGBA", (128, 128), (28, 22, 34, 255))
-    draw = ImageDraw.Draw(img)
-    # Stone castle background gradient
-    for y in range(128):
-        c = mix((34, 26, 48), (18, 14, 24), y / 128)
-        draw.line([(0, y), (127, y)], fill=c)
-    # Outer ornate gold frame
-    draw.rectangle([4, 4, 123, 123], outline=(218, 165, 58, 255), width=4)
-    draw.rectangle([10, 10, 117, 117], outline=(136, 92, 28, 255), width=2)
-    # Heraldic shield polygon
-    shield = [(24, 20), (104, 20), (104, 70), (64, 112), (24, 70)]
-    draw.polygon(shield, fill=(134, 22, 40, 255), outline=(235, 185, 68, 255))
-    # Inner shield quartering (crimson & sapphire)
-    draw.polygon([(64, 24), (100, 24), (100, 68), (64, 106)], fill=(30, 74, 168, 255))
-    # Crossed golden sword & battleaxe silhouette in center
-    draw.line([(36, 86), (92, 30)], fill=(238, 238, 246, 255), width=6)
-    draw.line([(92, 86), (36, 30)], fill=(238, 238, 246, 255), width=6)
-    # Central glowing ruby/citrine jewel
-    draw.polygon([(64, 42), (78, 58), (64, 74), (50, 58)], fill=(250, 196, 54, 255), outline=(255, 248, 200, 255))
-    draw.polygon([(64, 48), (72, 58), (64, 68), (56, 58)], fill=(224, 34, 68, 255))
-    # Castle merlons at top of shield
-    for mx in range(28, 96, 16):
-        draw.rectangle([mx, 14, mx + 9, 22], fill=(228, 182, 72, 255))
-    img.save(BP / "pack_icon.png")
-    img.save(RP / "pack_icon.png")
-
-
-# --- 2. BLOCK TEXTURES ---
-def make_stone_base(deepslate: bool, seed: int) -> Image.Image:
-    rng = random.Random(seed)
-    img = Image.new("RGBA", (16, 16))
-    px = img.load()
-    base = (72, 74, 82) if deepslate else (126, 126, 128)
-    for y in range(16):
-        for x in range(16):
-            delta = rng.randint(-14, 14)
-            if deepslate and y % 4 == 0:
-                delta -= 8
-            px[x, y] = (clamp(base[0] + delta), clamp(base[1] + delta), clamp(base[2] + delta), 255)
-    return img
-
-
-def make_ore_texture(gem_pal: dict, deepslate: bool, seed: int) -> Image.Image:
-    img = make_stone_base(deepslate, seed)
-    px = img.load()
-    # Crystalline ore pockets
-    pockets = [
-        (3, 3), (4, 3), (3, 4), (4, 4),
-        (10, 4), (11, 4), (11, 5), (12, 5),
-        (6, 9), (7, 9), (7, 10), (8, 10), (6, 10),
-        (12, 11), (13, 11), (12, 12),
-        (2, 12), (3, 12), (3, 13),
+    # 32x32 handcrafted symmetrical heraldic medieval crest with centered silver greatsword!
+    art = [
+        "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
+        "GgbbbbbbbbbbbbbbbbbbbbbbbbbbbbgG",
+        "GgbYbbbb..bbbbbbbbbbbb..bbbbbbgG",
+        "GgbbbbbbbbbbbbYbbbbbbbbbbbbYbbgG",
+        "GgbbbGGGbbGGGbbGGGbbGGGbbGGGbbgG",
+        "GgbbbGGGGGGGGGGGGGGGGGGGGGGGbbgG",
+        "Ggbbb00000000000000000000000bbgG",
+        "GgbbbG122333330550444444SS1GbbgG",
+        "GgbbbG123333330550444444SS1GbbgG",
+        "GgbbbG123333330550444444SS1GbbgG",
+        "GgbbbG123333330550444444SS1GbbgG",
+        "GgbbbG123333330550444444SS1GbbgG",
+        "GgbbbG123333330550444444SS1GbbgG",
+        "GgbbbG123333330550444444SS1GbbgG",
+        "GgbbbG123333330550444444SS1GbbgG",
+        "GgbbbG123333330550444444SS1GbbgG",
+        "GgbbbG1233GGGG0550GGGG44SS1GbbgG",
+        "GgbbbG1S44GGYrR55RrYGG33221GbbgG",
+        "GgbbbG1S44gGrR5555RrGg33221GbbgG",
+        "GgbbbbG1S444GrrRRrrG333221GbbbgG",
+        "GgbbbbG1S44440gGGg03332210GbbbgG",
+        "GgbbbbbG1S4440gYYg0332210GbbbbgG",
+        "GgbbbbbG1SS440gGGg033210GbbbbbgG",
+        "GgbbbbbbG1SS40gYYg03210GbbbbbbgG",
+        "GgbbbbbbbG1SS0gGGg0210GbbbbbbbgG",
+        "GgbbbbbbbbG1S0GYYG010GbbbbbbbbgG",
+        "GgbbbbbbbbbG10gGGg00GbbbbbbbbbgG",
+        "GgbbbbbbbbbbGG0000GGbbbbbbbbbbgG",
+        "GgbbbbbbbbbbbbGGGGbbbbbbbbbbbbgG",
+        "GgbbbbbbbbbbbbbbbbbbbbbbbbbbbbgG",
+        "GgbbbbbbbbbbbbbbbbbbbbbbbbbbbbgG",
+        "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
     ]
-    for i, (x, y) in enumerate(pockets):
-        if i % 4 == 0:
-            px[x, y] = (*gem_pal["hi"], 255)
-        elif i % 3 == 0:
-            px[x, y] = (*gem_pal["dark"], 255)
-        else:
-            px[x, y] = (*gem_pal["mid"], 255)
-    return img
+    cmap = {
+        "G": (244, 194, 62),
+        "g": (154, 98, 24),
+        "Y": (255, 244, 178),
+        "b": (22, 18, 42),
+        ".": (54, 46, 92),
+        "0": (32, 14, 24),
+        "1": (112, 16, 38),
+        "2": (176, 26, 54),
+        "3": (222, 46, 72),
+        "4": (52, 118, 228),
+        "5": (238, 246, 255),
+        "S": (24, 52, 144),
+        "r": (166, 18, 46),
+        "R": (252, 82, 102),
+    }
+    small = draw_grid(art, cmap)
+    icon = small.resize((128, 128), Image.Resampling.NEAREST)
+    icon.save(BP / "pack_icon.png")
+    icon.save(RP / "pack_icon.png")
 
 
-def make_storage_block(pal: dict, style: str, seed: int) -> Image.Image:
+# ==============================================================================
+# 2. HANDCRAFTED 16x16 BLOCK TEXTURES (49 Total!)
+# ==============================================================================
+def make_stone_tile(deepslate: bool, seed: int) -> Image.Image:
+    """Authentic Minecraft-style layered stone/deepslate pixel-art base tile."""
     rng = random.Random(seed)
     img = Image.new("RGBA", (16, 16))
     px = img.load()
+    if deepslate:
+        shades = [(46, 48, 56), (56, 58, 68), (68, 70, 82), (82, 85, 98), (96, 100, 114)]
+    else:
+        shades = [(98, 100, 106), (114, 116, 122), (128, 130, 136), (144, 146, 150), (158, 160, 164)]
+
+    # Horizontal stratified stone bands with micro-fractures (classic pixel-art rock)
     for y in range(16):
+        band = (y // 2) % 3
         for x in range(16):
-            edge = min(x, y, 15 - x, 15 - y)
-            n = rng.uniform(-0.07, 0.07)
-            if edge == 0:
-                c = shade(pal["dark"], 0.9 + n)
-            elif edge == 1:
-                c = shade(pal["hi"] if (x < 14 and y < 14) else pal["dark"], 0.95 + n)
-            else:
-                if style == "crystal":
-                    # Faceted crystal diagonals
-                    diag = ((x + y) % 5 == 0) or ((x - y) % 6 == 0)
-                    c = shade(pal["hi"] if diag else pal["mid"], 0.96 + n)
-                elif style == "budding":
-                    # Budding block with crisp cross fracture in center
-                    is_cross = (abs(x - y) <= 1 or abs((15 - x) - y) <= 1) and 3 <= x <= 12 and 3 <= y <= 12
-                    c = shade(pal["dark"], 0.65) if is_cross else shade(pal["mid"], 0.95 + n)
-                    if (x == y or x + y == 15) and 4 <= x <= 11:
-                        c = (*pal["hi"], 255)
-                else:
-                    # Beveled medieval metal/gem block
-                    center_shine = (abs(x - 7.5) + abs(y - 7.5)) < 4.5
-                    c = shade(pal["hi"] if center_shine else pal["mid"], 0.95 + n)
-            px[x, y] = c
+            idx = 2
+            if deepslate and y % 4 == 0 and (x + y) % 5 != 0:
+                idx = 0
+            elif (x * 3 + y * 5 + band) % 7 == 0:
+                idx = 1
+            elif (x + y * 2) % 6 == 0:
+                idx = 3
+            if rng.random() < 0.22:
+                idx = max(0, min(4, idx + rng.choice((-1, 1))))
+            px[x, y] = (*shades[idx], 255)
     return img
+
+
+def make_ore_texture(mat: str, deepslate: bool, seed: int) -> Image.Image:
+    """Handcrafted faceted ore clusters embedded in shadowed rock pockets."""
+    img = make_stone_tile(deepslate, seed)
+    px = img.load()
+    r = RAMPS[mat]
+    vein_grid = [
+        "................",
+        "................",
+        "..000...........",
+        ".02430.....00...",
+        ".035420...0430..",
+        "..0210....0520..",
+        "...00......00...",
+        "......000.......",
+        ".....02430......",
+        ".....035420.....",
+        "......02210.....",
+        "..00...000..00..",
+        ".0430......0430.",
+        ".0520......0320.",
+        "..00........00..",
+        "................",
+    ]
+    socket = (34, 36, 44) if deepslate else (74, 76, 84)
+    cmap = {"0": socket, "1": r["1"], "2": r["2"], "3": r["3"], "4": r["4"], "5": r["5"]}
+    for y, row in enumerate(vein_grid):
+        for x, ch in enumerate(row):
+            if ch in cmap:
+                px[x, y] = (*cmap[ch], 255)
+    return img
+
+
+def make_gem_block(mat: str) -> Image.Image:
+    """Ornate faceted royal gemstone block with beveled dark bezel & crisp star glints."""
+    art = [
+        "0000000000000000",
+        "0444444444444420",
+        "0454333333332210",
+        "0442222222222110",
+        "0432444444321110",
+        "0432455443321110",
+        "0432454333221110",
+        "0432443333221110",
+        "0432433332211110",
+        "0432333322111110",
+        "0432332221111110",
+        "0432222111111110",
+        "0421111111111110",
+        "0322111111111110",
+        "0211111111111110",
+        "0000000000000000",
+    ]
+    return draw_grid(art, make_mat_cmap(mat))
+
+
+def make_bronze_block() -> Image.Image:
+    """Hammered medieval riveted bronze plate block with verdigris accents & center boss."""
+    art = [
+        "0000000000000000",
+        "0444444444444420",
+        "0452333333332510",
+        "0420233333320210",
+        "0432344444322110",
+        "0433454334432110",
+        "043344aAA4332110",
+        "043343AAA3322110",
+        "043343AaA3222110",
+        "0433333a32221110",
+        "0433222222211110",
+        "0432211111111110",
+        "0420211111120110",
+        "0452111111112210",
+        "0211111111111110",
+        "0000000000000000",
+    ]
+    return draw_grid(art, make_mat_cmap("bronze"))
+
+
+def make_crystal_block(mat: str, budding: bool) -> Image.Image:
+    """Organic faceted crystal matrix (amethyst-style intersecting geometric planes!)."""
+    if budding:
+        art = [
+            "2234321234432122",
+            "2345432234543212",
+            "3400321343320023",
+            "4305022344205034",
+            "3220503453050233",
+            "2123050440502344",
+            "2234305005034543",
+            "3345420000244322",
+            "3454320000332212",
+            "2343205005022332",
+            "1232050340503443",
+            "2220503453050344",
+            "3305023443205033",
+            "2300322332120022",
+            "1234432123443211",
+            "2234321123432122",
+        ]
+    else:
+        art = [
+            "2344321223454321",
+            "3454321123443212",
+            "4543212234321233",
+            "4432123443212344",
+            "3321234543223454",
+            "2212345432344543",
+            "1223443213454322",
+            "2334321124432112",
+            "3443212233212233",
+            "4543223442123443",
+            "4432234532234543",
+            "3321345432345432",
+            "2212454321344321",
+            "1223443212233212",
+            "2344321223343211",
+            "2343211234543212",
+        ]
+    return draw_grid(art, make_mat_cmap(mat))
 
 
 def make_citrine_lantern() -> Image.Image:
-    pal_b = PALETTES["bronze"]
-    pal_c = PALETTES["citrine"]
-    img = Image.new("RGBA", (16, 16))
-    px = img.load()
-    for y in range(16):
-        for x in range(16):
-            if x in (0, 1, 14, 15) or y in (0, 1, 14, 15) or (x in (7, 8) and (y < 3 or y > 12)):
-                px[x, y] = (*pal_b["dark" if (x + y) % 2 == 0 else "mid"], 255)
-            elif x in (2, 13) or y in (2, 13):
-                px[x, y] = (*pal_b["hi"], 255)
-            else:
-                dist = abs(x - 7.5) + abs(y - 7.5)
-                if dist < 3.5:
-                    px[x, y] = (255, 252, 200, 255)
-                elif dist < 6.0:
-                    px[x, y] = (*pal_c["hi"], 255)
-                else:
-                    px[x, y] = (*pal_c["mid"], 255)
-    return img
+    """Ornate medieval wrought-bronze & glowing molten citrine lantern block."""
+    art = [
+        "0000000000000000",
+        "0gGggG0000GggGg0",
+        "0G1100gggg0011G0",
+        "0g102344443201g0",
+        "0g023455554320g0",
+        "0G0345YYYY5430G0",
+        "00g45Y5555Y54g00",
+        "00g45Y5YY5Y54g00",
+        "00g45Y5YY5Y54g00",
+        "00g45Y5555Y54g00",
+        "0G0345YYYY5430G0",
+        "0g023455554320g0",
+        "0g102344443201g0",
+        "0G1100gggg0011G0",
+        "0gGggG0000GggGg0",
+        "0000000000000000",
+    ]
+    cm = make_mat_cmap("citrine")
+    cm["0"] = (38, 22, 16)
+    cm["g"] = (128, 72, 32)
+    cm["G"] = (206, 140, 62)
+    cm["Y"] = (255, 254, 232)
+    return draw_grid(art, cm)
 
 
-def make_crystal_bud_texture(pal: dict, stage: int) -> Image.Image:
-    # stage: 0=small, 1=medium, 2=large, 3=cluster
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
-    d, m, h = (*pal["dark"], 255), (*pal["mid"], 255), (*pal["hi"], 255)
-    if stage == 0:
-        draw.polygon([(6, 15), (7, 10), (9, 10), (10, 15)], fill=m, outline=d)
-        draw.line([(8, 11), (8, 14)], fill=h)
-    elif stage == 1:
-        draw.polygon([(4, 15), (6, 8), (8, 6), (10, 8), (12, 15)], fill=m, outline=d)
-        draw.line([(7, 8), (7, 14)], fill=h)
-        draw.line([(8, 7), (8, 13)], fill=h)
-    elif stage == 2:
-        draw.polygon([(3, 15), (4, 8), (6, 9), (6, 15)], fill=d)
-        draw.polygon([(10, 15), (11, 7), (13, 9), (13, 15)], fill=m, outline=d)
-        draw.polygon([(5, 15), (6, 4), (8, 2), (10, 4), (11, 15)], fill=m, outline=d)
-        draw.line([(7, 4), (7, 14)], fill=h)
-        draw.point((8, 3), fill=(255, 255, 255, 255))
+def make_crystal_bud_texture(mat: str, stage: int) -> Image.Image:
+    """4 crisp pixel-art crystal growth stages with dark crystalline edges & bright star tips."""
+    patterns = [
+        # Stage 0: small bud
+        [
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            ".......00.......",
+            "......0540......",
+            "......0430......",
+            ".....043200.....",
+            "....0343210.....",
+            "....0232110.....",
+            "....0121100.....",
+        ],
+        # Stage 1: medium bud
+        [
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            ".......00.......",
+            "......0540......",
+            "......0430......",
+            ".....054320.....",
+            "...000432200....",
+            "..04303321340...",
+            "..03203221230...",
+            "..02102211120...",
+            "..01102111110...",
+            "...000111100....",
+        ],
+        # Stage 2: large bud
+        [
+            "................",
+            "................",
+            ".......00.......",
+            "......0540......",
+            "......0430......",
+            ".....054320.....",
+            ".....043220.00..",
+            "..00.0432100540.",
+            ".05400332104320.",
+            ".04320322103210.",
+            ".03210321102210.",
+            ".02210221102110.",
+            "..021021110110..",
+            "..011021110110..",
+            "..01101111010...",
+            "...000111100....",
+        ],
+        # Stage 3: radiant full cluster
+        [
+            ".......00.......",
+            "......0550......",
+            "......0540......",
+            ".....054320.....",
+            "..00.044320.00..",
+            ".05400432200540.",
+            ".04320432104430.",
+            ".03320332103320.",
+            "0032103221032100",
+            "0432103211022140",
+            "0321102211021130",
+            ".02110211101120.",
+            ".01110211101110.",
+            "..011011110110..",
+            "..011011110110..",
+            "...0000000000...",
+        ],
+    ]
+    return draw_grid(patterns[stage], make_mat_cmap(mat))
+
+
+def make_biome_leaf_texture(kind: str) -> Image.Image:
+    """Organic, seamlessly tiling Minecraft-style alpha_test botanical pixel-art leaf blocks!"""
+    if kind == "golden_autumn_leaves":
+        # Rich scattered golden-maple & russet-orange autumn foliage with organic sky gaps
+        art = [
+            "345.123.3442.123",
+            "2343234454321234",
+            "1223454323210123",
+            ".01234321.01234.",
+            "23.0122123443212",
+            "34421.2345543201",
+            "2354323443211.12",
+            "1233212232102343",
+            "01.12343.0123454",
+            "2343455421234322",
+            "3454344320122101",
+            "234212210.12343.",
+            "12.0123432234542",
+            ".123454321123431",
+            "2344323210.12210",
+            "123210123432.012",
+        ]
+        cmap = {
+            "0": (96, 30, 14),
+            "1": (152, 54, 18),
+            "2": (204, 98, 22),
+            "3": (236, 152, 30),
+            "4": (252, 202, 56),
+            "5": (255, 240, 134),
+        }
+    elif kind == "frost_pine_leaves":
+        # Asymmetric snow-frosted evergreen pine needles with sunlit frost tufts
+        art = [
+            "4542.0123.4554.1",
+            "2343112343344321",
+            "0122123454223210",
+            ".01234554210121.",
+            "34.1234321.12342",
+            "4542122102345543",
+            "234301.123443210",
+            "1221012343221012",
+            "01.234542101.234",
+            "2344554310123454",
+            "1233432102344321",
+            "0121210.1233210.",
+            "34.0123432121012",
+            "4553124542012343",
+            "23420123310.1232",
+            "12210.0122100121",
+        ]
+        cmap = {
+            "0": (18, 42, 46),
+            "1": (28, 68, 66),
+            "2": (46, 106, 98),
+            "3": (98, 162, 164),
+            "4": (182, 226, 236),
+            "5": (242, 252, 255),
+        }
+    elif kind == "shadowwood_leaves":
+        # Dense eerie twilight canopy with scattered luminous moonlit-jade leaf tips
+        art = [
+            "123.0122.2343.01",
+            "2343123323454212",
+            "1232012212332101",
+            ".01210.12210123.",
+            "23.1234321012342",
+            "3442345432123321",
+            "1232123321012210",
+            "012101221.012332",
+            "12.0123321234543",
+            "2343234432123432",
+            "1232123321012210",
+            "0110012210.0121.",
+            "23.1234321012332",
+            "3453234321234431",
+            "1232112210123210",
+            "01210.0122101101",
+        ]
+        cmap = {
+            "0": (12, 22, 36),
+            "1": (20, 38, 58),
+            "2": (30, 64, 84),
+            "3": (48, 98, 114),
+            "4": (78, 148, 150),
+            "5": (140, 214, 196),
+        }
+    elif kind == "elder_willow_leaves":
+        # Organic cascading hanging willow strands & swaying vine leaves
+        art = [
+            "234.123.3452.234",
+            "123223422342.123",
+            "2343123212321234",
+            "1232012123430123",
+            "012.12321232.012",
+            "1232234301211232",
+            "2343123212322343",
+            "1232012123431232",
+            "12.1232012320121",
+            "234234521232.123",
+            "1232234201211234",
+            "0121123212320123",
+            "123.01212343.122",
+            "2342123212321234",
+            "1232234301210123",
+            "01211232.012.012",
+        ]
+        cmap = {
+            "0": (28, 52, 26),
+            "1": (48, 84, 38),
+            "2": (76, 122, 54),
+            "3": (112, 162, 68),
+            "4": (154, 198, 92),
+            "5": (196, 228, 126),
+        }
     else:
-        # Full radiant crystal cluster
-        draw.polygon([(1, 15), (2, 7), (4, 5), (6, 9), (6, 15)], fill=m, outline=d)
-        draw.polygon([(10, 15), (11, 6), (13, 4), (15, 8), (14, 15)], fill=m, outline=d)
-        draw.polygon([(5, 15), (6, 3), (8, 0), (10, 3), (11, 15)], fill=m, outline=d)
-        draw.line([(8, 1), (8, 14)], fill=h)
-        draw.line([(7, 4), (7, 13)], fill=h)
-        draw.line([(3, 7), (4, 13)], fill=h)
-        draw.line([(12, 6), (12, 13)], fill=h)
-        draw.point((8, 1), fill=(255, 255, 255, 255))
-    return img
+        # palm_frond_leaves: sweeping overlapping tropical fern/palm blades!
+        art = [
+            "345.1234.2345.12",
+            "2345234533454223",
+            "1234445422343112",
+            ".0123432112320.1",
+            "34.123210234432.",
+            "4542123433455432",
+            "2345334542344321",
+            "1234423431232110",
+            ".012321220121.01",
+            "234321.123443223",
+            "3454322345543234",
+            "1234543454321123",
+            "0123432343210.12",
+            ".0123212321.1234",
+            "2344320122123454",
+            "123321.011023432",
+        ]
+        cmap = {
+            "0": (22, 66, 22),
+            "1": (38, 106, 28),
+            "2": (64, 146, 36),
+            "3": (98, 186, 46),
+            "4": (146, 218, 64),
+            "5": (204, 242, 108),
+        }
+    return draw_grid(art, cmap)
 
 
 def make_crop_stage(crop_type: str, stage: int) -> Image.Image:
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    px = img.load()
-    rng = random.Random(hash((crop_type, stage)) & 0xFFFF)
+    """Handcrafted pixel-art seasonal crop sprites across 6 distinct growth stages."""
+    pal = {
+        "strawberry": {
+            "0": (24, 62, 26), "1": (42, 104, 38), "2": (72, 152, 54), "3": (122, 194, 78),
+            "f": (255, 250, 236), "r": (166, 18, 36), "R": (234, 42, 62), "s": (255, 226, 128),
+        },
+        "corn": {
+            "0": (36, 72, 22), "1": (62, 118, 32), "2": (98, 164, 46), "3": (148, 206, 72),
+            "f": (218, 166, 48), "r": (196, 136, 22), "R": (248, 208, 56), "s": (255, 244, 146),
+        },
+        "turnip": {
+            "0": (26, 68, 34), "1": (48, 112, 52), "2": (82, 158, 74), "3": (128, 202, 108),
+            "f": (164, 76, 178), "r": (126, 52, 144), "R": (238, 226, 204), "s": (255, 248, 236),
+        },
+        "frostberry": {
+            "0": (20, 52, 66), "1": (36, 94, 112), "2": (64, 148, 168), "3": (118, 204, 222),
+            "f": (208, 248, 255), "r": (48, 134, 214), "R": (108, 214, 255), "s": (238, 254, 255),
+        },
+    }[crop_type]
 
-    leaf_colors = {
-        "strawberry": ((36, 112, 40), (62, 156, 56)),
-        "corn": ((58, 128, 38), (94, 168, 52)),
-        "turnip": ((42, 116, 48), (74, 154, 68)),
-        "frostberry": ((32, 92, 108), (76, 156, 178)),
-    }
-    ld, lh = leaf_colors[crop_type]
-    height = 3 + stage * 2  # 3px up to 13px tall
     if crop_type == "corn":
-        height = min(15, 3 + stage * 3)
-
-    # Draw stalks/foliage from bottom y=15 upward
-    for col in (3, 7, 11):
-        col_h = min(15, height + rng.randint(-1, 1))
-        for dy in range(col_h):
-            y = 15 - dy
-            w = 1 if dy > col_h - 3 else 2
-            for dx in range(-w, w + 1):
-                x = col + dx
-                if 0 <= x < 16 and 0 <= y < 16:
-                    if rng.random() < 0.78:
-                        c = lh if (dy + x) % 2 == 0 else ld
-                        px[x, y] = (*c, 255)
-
-    # Fruit / crop buds at higher stages
-    if stage >= 3:
-        spots = [(4, 12), (8, 10), (12, 12), (6, 8), (10, 9)] if stage == 5 else [(4, 13), (10, 12)]
-        for sx, sy in spots:
-            if crop_type == "strawberry":
-                col = (255, 250, 240, 255) if stage == 3 else (228, 34, 54, 255)
-                px[sx, sy] = col
-                if stage >= 4 and sy + 1 < 16:
-                    px[sx, sy + 1] = (182, 20, 38, 255)
-            elif crop_type == "corn":
-                col = (242, 206, 58, 255) if stage >= 4 else (196, 186, 88, 255)
-                for dy in range(3):
-                    if 0 <= sy - dy < 16:
-                        px[sx, sy - dy] = col
-            elif crop_type == "turnip":
-                # Plump purple-white turnip bulb near soil
-                for dx in (-1, 0, 1):
-                    if 0 <= sx + dx < 16:
-                        px[sx + dx, 14] = (158, 72, 174, 255)
-                        px[sx + dx, 15] = (238, 224, 202, 255)
-            elif crop_type == "frostberry":
-                col = (146, 232, 255, 255) if stage == 5 else (96, 186, 224, 255)
-                px[sx, sy] = col
-                if sx + 1 < 16:
-                    px[sx + 1, sy] = (220, 248, 255, 255)
-    return img
+        stages = [
+            [
+                "................", "................", "................", "................",
+                "................", "................", "................", "................",
+                "................", "................", "................", "................",
+                "...2.....2......", "..121...121...2.", "..010...010..121", "..010...010..010",
+            ],
+            [
+                "................", "................", "................", "................",
+                "................", "................", "................", "................",
+                "................", "...3.....3......", "..232...232..3..", "..121...121.232.", ".2112..2112.121.", "..010...010.010.", "..010...010.010.", "..010...010.010.",
+            ],
+            [
+                "................", "................", "................", "................",
+                "................", "................", "...3.....3......", "..232...232..3..", ".31213.31213232.", "..010...010.121.", ".21212.21212112.", "..010...010.010.", ".2112..2112.010.", "..010...010.010.", "..010...010.010.", "..010...010.010.",
+            ],
+            [
+                "................", "................", "................", "...f.....f......",
+                "..232...232..f..", ".31213.31213232.", "..010...010.121.", ".21212.21212212.", "..010...010.010.", ".21212.21212121.", "..010...010.010.", ".2112..2112.010.", "..010...010.010.", "..010...010.010.", "..010...010.010.", "..010...010.010.",
+            ],
+            [
+                "................", "...f.....f...f..", "..f3f...f3f.f3f.", "..232...232.232.", ".31213.31213121.", "..010...010.010.", ".21R12.21R12212.", "..0r0...0r0.0R0.", ".21212.212121r1.", "..010...010.010.", ".2112..2112.010.", "..010...010.010.", "..010...010.010.", "..010...010.010.", "..010...010.010.", "..010...010.010.",
+            ],
+            [
+                "...f.....f...f..", "..fsf...fsf.fsf.", "..232...232.232.", ".31213.31213121.", ".21Rs2.21Rs2121.", ".21Rr2.21Rr21Rs.", "..0r0...0r0.1Rr.", ".21212.212120r0.", ".21Rs2.21Rs2121.", "..0Rr...0Rr.0Rs.", ".2112..2112.0Rr.", "..010...010.010.", "..010...010.010.", "..010...010.010.", "..010...010.010.", "..010...010.010.",
+            ],
+        ]
+    elif crop_type == "turnip":
+        stages = [
+            [
+                "................", "................", "................", "................",
+                "................", "................", "................", "................",
+                "................", "................", "................", "................",
+                "................", "..2.....2....2..", ".121...121..121.", "..0.....0....0..",
+            ],
+            [
+                "................", "................", "................", "................",
+                "................", "................", "................", "................",
+                "................", "................", "..3.....3....3..", ".232...232..232.", ".121...121..121.", "..01....01...01.", "..0.....0....0..", "..0.....0....0..",
+            ],
+            [
+                "................", "................", "................", "................",
+                "................", "................", "................", "................",
+                "..3.....3....3..", ".232...232..232.", "21212.212122121.", ".010...010..010.", "..01....01...01.", "..f.....f....f..", "..r.....r....r..", "..R.....R....R..",
+            ],
+            [
+                "................", "................", "................", "................",
+                "................", "................", "..3.3...3.3..3..", ".23232.23232232.", ".12121.12121121.", "..010...010..01.", "..010...010..01.", "..fff...fff..ff.", ".frrrf.frrrffrr.", ".fRRRf.fRRRffRR.", "..RRR...RRR..RR.", "..RRs...RRs..Rs.",
+            ],
+            [
+                "................", "................", "................", "................",
+                "..3.3...3.3..3..", ".23232.23232232.", "212121212121212.", ".01210.01210010.", "..010...010..01.", ".rfffr.rfffrrff.", ".frrrf.frrrffrr.", ".fRsRf.fRsRffRs.", ".RRsRR.RRsRRRRs.", "..RRR...RRR..RR.", "..RsR...RsR..sR.", "...R.....R....R.",
+            ],
+            [
+                "................", "................", "..3.3...3.3..3..", ".23232.23232232.", "321212321212321.", ".12121.12121121.", "..010...010..01.", ".rfffr.rfffrrff.", "rfffffrfffffrffr", "frrsrrfrrsrrfrsr", "fRRsRRfRRsRRfRsR", "RRsRRRsRRsRRRRsR", ".RRsRR.RRsRRRRs.", "..RRR...RRR..RR.", "..RsR...RsR..sR.", "...R.....R....R.",
+            ],
+        ]
+    else:
+        # Bushy berry crops (strawberry & frostberry)
+        stages = [
+            [
+                "................", "................", "................", "................",
+                "................", "................", "................", "................",
+                "................", "................", "................", "................",
+                "................", "..2.....2....2..", ".121...121..121.", "..0.....0....0..",
+            ],
+            [
+                "................", "................", "................", "................",
+                "................", "................", "................", "................",
+                "................", "................", "..3.....3....3..", ".232...232..232.", ".1212.21212.121.", ".010...010..010.", "..0.....0....0..", "..0.....0....0..",
+            ],
+            [
+                "................", "................", "................", "................",
+                "................", "................", "................", "................",
+                "..3.3...3.3..3..", ".23232.23232232.", "212121212121212.", "101210101210101.", ".01010.01010010.", "..010...010..01.", "..010...010..01.", "..000...000..00.",
+            ],
+            [
+                "................", "................", "................", "................",
+                "................", "................", "..3.3...3.3..3..", ".23f32.23f3223f.", "212121212121212.", "10f21010f210101.", ".01010.01010010.", ".01010.01010010.", "..010...010..01.", "..010...010..01.", "..010...010..01.", "..000...000..00.",
+            ],
+            [
+                "................", "................", "................", "................",
+                ".....3.3........", "..3.23232.3..3..", ".23212121232232.", "21R121f121R1212.", "10rR101010rR101.", ".01210.01210010.", ".01R10.01R100R0.", "..0r0...0r0..r0.", "..010...010..01.", "..010...010..01.", "..010...010..01.", "..000...000..00.",
+            ],
+            [
+                "................", "................", "................", "....3.3.3.......",
+                "..323232323..3..", ".23212121232232.", "21Rs21f121Rs212.", "10Rr101010Rr101.", ".0121R212121010.", ".01Rsr101Rsr0Rs.", "..0Rr0.01Rr00Rr.", "..010...010..01.", "..010Rs.010..01.", "..010Rr.010..01.", "..0100..010..01.", "..000...000..00.",
+            ],
+        ]
+    return draw_grid(stages[stage], pal)
 
 
 def gen_all_block_textures() -> None:
-    make_ore_texture(PALETTES["ruby"], False, 101).save(BLK_TEX / "ruby_ore.png")
-    make_ore_texture(PALETTES["ruby"], True, 102).save(BLK_TEX / "deepslate_ruby_ore.png")
-    make_ore_texture(PALETTES["sapphire"], False, 103).save(BLK_TEX / "sapphire_ore.png")
-    make_ore_texture(PALETTES["sapphire"], True, 104).save(BLK_TEX / "deepslate_sapphire_ore.png")
+    # Ores
+    make_ore_texture("ruby", False, 101).save(BLK_TEX / "ruby_ore.png")
+    make_ore_texture("ruby", True, 102).save(BLK_TEX / "deepslate_ruby_ore.png")
+    make_ore_texture("sapphire", False, 103).save(BLK_TEX / "sapphire_ore.png")
+    make_ore_texture("sapphire", True, 104).save(BLK_TEX / "deepslate_sapphire_ore.png")
 
-    make_storage_block(PALETTES["ruby"], "metal", 201).save(BLK_TEX / "ruby_block.png")
-    make_storage_block(PALETTES["sapphire"], "metal", 202).save(BLK_TEX / "sapphire_block.png")
-    make_storage_block(PALETTES["bronze"], "metal", 203).save(BLK_TEX / "bronze_block.png")
-    make_storage_block(PALETTES["quartz"], "crystal", 204).save(BLK_TEX / "quartz_crystal_block.png")
-    make_storage_block(PALETTES["citrine"], "crystal", 205).save(BLK_TEX / "citrine_block.png")
-    make_storage_block(PALETTES["quartz"], "budding", 206).save(BLK_TEX / "budding_quartz.png")
-    make_storage_block(PALETTES["citrine"], "budding", 207).save(BLK_TEX / "budding_citrine.png")
+    # Storage & Geode Blocks
+    make_gem_block("ruby").save(BLK_TEX / "ruby_block.png")
+    make_gem_block("sapphire").save(BLK_TEX / "sapphire_block.png")
+    make_bronze_block().save(BLK_TEX / "bronze_block.png")
+    make_crystal_block("quartz", False).save(BLK_TEX / "quartz_crystal_block.png")
+    make_crystal_block("quartz", True).save(BLK_TEX / "budding_quartz.png")
+    make_crystal_block("citrine", False).save(BLK_TEX / "citrine_block.png")
+    make_crystal_block("citrine", True).save(BLK_TEX / "budding_citrine.png")
     make_citrine_lantern().save(BLK_TEX / "citrine_lantern.png")
 
-    for fam in ("quartz", "citrine"):
-        names = [f"small_{fam}_bud", f"medium_{fam}_bud", f"large_{fam}_bud", f"{fam}_cluster"]
-        for stage, bname in enumerate(names):
-            make_crystal_bud_texture(PALETTES[fam], stage).save(BLK_TEX / f"{bname}.png")
+    # 5 Custom Biome Leaf Blocks
+    for leaf in (
+        "golden_autumn_leaves",
+        "frost_pine_leaves",
+        "shadowwood_leaves",
+        "elder_willow_leaves",
+        "palm_frond_leaves",
+    ):
+        make_biome_leaf_texture(leaf).save(BLK_TEX / f"{leaf}.png")
 
+    # Crystal Buds & Clusters
+    for fam in ("quartz", "citrine"):
+        for idx, stage_name in enumerate([f"small_{fam}_bud", f"medium_{fam}_bud", f"large_{fam}_bud", f"{fam}_cluster"]):
+            make_crystal_bud_texture(fam, idx).save(BLK_TEX / f"{stage_name}.png")
+
+    # 4 Seasonal Crops x 6 Growth Stages
     for crop in ("strawberry", "corn", "turnip", "frostberry"):
         for stage in range(6):
             make_crop_stage(crop, stage).save(BLK_TEX / f"{crop}_crop_{stage}.png")
 
 
-# --- 3. ITEM ICON TEMPLATES (16x16 Crisp Medieval Pixel Art) ---
+# ==============================================================================
+# 3. HANDCRAFTED 16x16 PIXEL-ART ITEM SPRITES (93 Unique Artisanal Sprites!)
+# ==============================================================================
 SPRITES = {
-    "gem": [
+    # Teardrop royal faceted Ruby
+    "ruby_gem": [
         "................",
-        "......dddd......",
-        "....ddhmhhdd....",
-        "...dhhmmmmhhd...",
-        "..dhhmmmmmmmmd..",
-        "..dhmmhmmmmmdm..",
-        "..dmmmmmmmmmdm..",
-        "..dmmmmmmmmmdm..",
-        "...dmmmmmmmdm...",
-        "...dmmmmmmmdm...",
-        "....dmmmmmdm....",
-        ".....dmmmdm.....",
-        "......dmdm......",
-        ".......dd.......",
+        ".......00.......",
+        "......0430......",
+        ".....045430.....",
+        "....04554320....",
+        "...0454433210...",
+        "...0443332210...",
+        "..044333222110..",
+        "..033332221110..",
+        "..033222211110..",
+        "...0222211110...",
+        "...022211110....",
+        "....0111110.....",
+        ".....01110......",
+        "......000.......",
+        "................",
+    ],
+    # Cushion-cut octagonal royal Sapphire
+    "sapphire_gem": [
+        "................",
+        ".....000000.....",
+        "....04544320....",
+        "...0455433210...",
+        "..045444332110..",
+        "..044454322110..",
+        "..044333221110..",
+        "..033332221110..",
+        "..033322211110..",
+        "..032222111110..",
+        "..022221111110..",
+        "...0221111110...",
+        "....01111110....",
+        ".....000000.....",
         "................",
         "................",
     ],
+    # Gleaming beveled medieval Bronze Ingot
     "ingot": [
         "................",
         "................",
         "................",
-        "......dddddd....",
-        "....ddhhhhhhd...",
-        "...dhhmmmmmmd...",
-        "..dhhmmmmmmmd...",
-        ".dhhmmmmmmmd....",
-        ".dmmmmmmmmmd....",
-        ".dmmmmmmmmd.....",
-        ".dmmddddddd.....",
-        "..dd............",
-        "................",
+        ".......00000....",
+        ".....00455430...",
+        "....0455443210..",
+        "...04544332110..",
+        "..044433221110..",
+        ".034332211110...",
+        ".02322111110....",
+        ".0121111110.....",
+        "..01111100......",
+        "...00000........",
         "................",
         "................",
         "................",
     ],
+    # Faceted double-spire Crystal Shard (Quartz / Citrine)
     "crystal": [
         "................",
-        ".......d........",
-        "......dhd.......",
-        ".....dhmd.......",
-        ".....dhmmd......",
-        "....dhmmmd......",
-        "....dmmmmmmd....",
-        "...dhmmmmmd.....",
-        "...dmmmmmmmd....",
-        "...dmmmmmmmd....",
-        "....dmmmmmd.....",
-        "....dmmmmd......",
-        ".....dmmd.......",
-        "......dd........",
+        "........00......",
+        ".......0540.....",
+        "......05430.....",
+        ".....045320.00..",
+        "....04432100540.",
+        "...044321104320.",
+        "..0433211043210.",
+        "..033221103210..",
+        "...0221102210...",
+        "...021110210....",
+        "....0110110.....",
+        ".....00000......",
+        "................",
         "................",
         "................",
     ],
+    # Crested Medieval Great-Helm with T-Visor & Gold Brow Trim
     "helmet": [
         "................",
-        "................",
-        "....dddddddd....",
-        "...dhhhhhhhhd...",
-        "..dhhmmmmmmhhd..",
-        "..dmmmmmmmmmdm..",
-        "..dmmddmmddmdm..",
-        "..dmmddmmddmdm..",
-        "..dmmdmmmmmdmm..",
-        "..dmmd....dmmm..",
-        "..dmm......dmm..",
-        "..ddd......ddd..",
-        "................",
-        "................",
+        "......0gg0......",
+        ".....0gGGg0.....",
+        "....00454300....",
+        "...0454433210...",
+        "..045433322110..",
+        "..044333221110..",
+        "..0gGGGGGgggg0..",
+        "..033000000210..",
+        "..032004200110..",
+        "..022003100110..",
+        "..021103101110..",
+        "...0110210110...",
+        "....00000000....",
         "................",
         "................",
     ],
+    # Sculpted Medieval Knight Cuirass with Pauldrons & Emblem
     "chestplate": [
         "................",
-        "..ddd......ddd..",
-        ".dhhdd....ddhhd.",
-        ".dmmmddddddmmmd.",
-        ".dmmmmhmmmmmmmd.",
-        ".dmmmmhmmmmmmmd.",
-        ".dmmmdmmmmmdmmd.",
-        "..dddmmmmmmddd..",
-        "...dmmmmmmmmd...",
-        "...dmmhmmmhmd...",
-        "...dmmmmmmmmd...",
-        "...dmmddddmmd...",
-        "...dmmmmmmmmd...",
-        "....dddddddd....",
-        "................",
+        ".0000......0000.",
+        "045430....043210",
+        "0443320000232110",
+        "034332gGGg222110",
+        "0232213443121110",
+        ".00023454321000.",
+        "...0345aA4210...",
+        "...034aAA3210...",
+        "...0233a32110...",
+        "...0223322110...",
+        "...0gGGGGGGg0...",
+        "...0222111110...",
+        "....01111110....",
+        ".....000000.....",
         "................",
     ],
+    # Articulated Medieval Knight Legplates with Belt Buckle
     "leggings": [
         "................",
-        "................",
-        "...dddddddddd...",
-        "...dhhhhhhhhd...",
-        "...dmmmmmmmmd...",
-        "...dmmddddmmd...",
-        "...dmmd..dmmd...",
-        "...dmmd..dmmd...",
-        "...dmmd..dmmd...",
-        "...dmmd..dmmd...",
-        "...dmmd..dmmd...",
-        "...dmmd..dmmd...",
-        "...dmmd..dmmd...",
-        "...dddd..dddd...",
+        "...0000000000...",
+        "..0ggGGYYGGgg0..",
+        "..034433322110..",
+        "..034332221110..",
+        "..034320022110..",
+        "..03320..02110..",
+        "..03320..02110..",
+        "..0gGg0..0gGg0..",
+        "..03210..02110..",
+        "..02210..01110..",
+        "..02110..01110..",
+        "..01110..01110..",
+        "...000....000...",
         "................",
         "................",
     ],
+    # Armored Knight Sabatons with Gold Cuff Trim
     "boots": [
         "................",
         "................",
         "................",
         "................",
-        "................",
-        "................",
-        "..dddd....dddd..",
-        "..dhhd....dhhd..",
-        "..dmmd....dmmd..",
-        "..dmmd....dmmd..",
-        ".dmmmd....dmmmd.",
-        ".dmmmd....dmmmd.",
-        ".ddddd....ddddd.",
+        "..0000....0000..",
+        ".0gGGg0..0gGGg0.",
+        ".044320..033210.",
+        ".043210..032110.",
+        ".033210..022110.",
+        "0443210..0221110",
+        "0432110..0211110",
+        "0211110..0111110",
+        ".00000....00000.",
         "................",
         "................",
         "................",
     ],
+    # Medieval Pickaxe with Leather Grip & Gold Ferrule
     "pickaxe": [
         "................",
-        ".....ddddddd....",
-        "...ddhhhhhddd...",
-        "..dhhmmmmmdhmd..",
-        "..dmmdddddmmd...",
-        ".........dswd...",
-        "........dswd....",
-        ".......dswd.....",
-        "......dswd......",
-        ".....dswd.......",
-        "....dswd........",
-        "...dswd.........",
-        "..dswd..........",
-        ".dswd...........",
-        "..dd............",
+        ".....0000000....",
+        "...0045544320...",
+        "..045432223210..",
+        "..03200..0gGg0..",
+        "...00....0wG310.",
+        "........0Wwo220.",
+        ".......0Wwo.010.",
+        "......0Wwo...00.",
+        ".....0Wwo.......",
+        "....0Llo........",
+        "...0Llo.........",
+        "..0Wwo..........",
+        ".0gGg0..........",
+        "..000...........",
         "................",
     ],
+    # Medieval Woodcutter Axe with Beveled Bit
     "axe": [
         "................",
-        ".......ddddd....",
-        "......dhhhhmd...",
-        ".....dhhmmmmd...",
-        ".....dmmmmhmd...",
-        "......dddmwd....",
-        ".......dswd.....",
-        "......dswd......",
-        ".....dswd.......",
-        "....dswd........",
-        "...dswd.........",
-        "..dswd..........",
-        ".dswd...........",
-        ".dwd............",
-        "..d.............",
+        ".......00000....",
+        ".....00455430...",
+        "....045543220...",
+        "....04432gGg0...",
+        "....03210wG20...",
+        ".....0000Wwo0...",
+        ".......0Wwo.....",
+        "......0Wwo......",
+        ".....0Wwo.......",
+        "....0Llo........",
+        "...0Llo.........",
+        "..0Wwo..........",
+        ".0gGg0..........",
+        "..000...........",
         "................",
     ],
+    # Medieval Spade/Shovel
     "shovel": [
         "................",
-        "..........dddd..",
-        ".........dhhhmd.",
-        ".........dmmmmd.",
-        ".........dmmmmd.",
-        "........ddmddd..",
-        ".......dswd.....",
-        "......dswd......",
-        ".....dswd.......",
-        "....dswd........",
-        "...dswd.........",
-        "..dswd..........",
-        ".dswd...........",
-        ".dwd............",
-        "..d.............",
+        "..........0000..",
+        ".........045430.",
+        "........0454320.",
+        "........0433210.",
+        "........032210..",
+        "........0gGg0...",
+        ".......0Wwo0....",
+        "......0Wwo......",
+        ".....0Wwo.......",
+        "....0Llo........",
+        "...0Llo.........",
+        "..0Wwo..........",
+        ".0gGg0..........",
+        "..000...........",
         "................",
     ],
+    # Medieval Scythe-Hoe
     "hoe": [
         "................",
-        "......dddddd....",
-        ".....dhhhhhmd...",
-        ".....dmmddmmd...",
-        "..........dmd...",
-        ".........dswd...",
-        "........dswd....",
-        ".......dswd.....",
-        "......dswd......",
-        ".....dswd.......",
-        "....dswd........",
-        "...dswd.........",
-        "..dswd..........",
-        ".dswd...........",
-        "..dd............",
+        "......0000000...",
+        "....0045544320..",
+        "...0454322gGg0..",
+        "...03200.0wG10..",
+        "....00..0Wwo0...",
+        ".......0Wwo.....",
+        "......0Wwo......",
+        ".....0Wwo.......",
+        "....0Llo........",
+        "...0Llo.........",
+        "..0Wwo..........",
+        ".0gGg0..........",
+        "..000...........",
+        "................",
         "................",
     ],
+    # Knight's Arming Sword with Fullered Blade & Gilded Crossguard
     "sword": [
-        ".............dd.",
-        "............dhmd",
-        "...........dhmd.",
-        "..........dhmd..",
-        ".........dhmd...",
-        "........dhmd....",
-        ".......dhmd.....",
-        "......dhmd......",
-        "....ddhmd.......",
-        "...dhhmd........",
-        "....dswdd.......",
-        "...dswdhmd......",
-        "..dswd..d.......",
-        ".dswd...........",
-        ".dgd............",
         "................",
+        "............000.",
+        "...........05540",
+        "..........054320",
+        ".........054320.",
+        "........054320..",
+        ".......054320...",
+        "......054320....",
+        "...00054320.....",
+        "..0gGG4320......",
+        "...00gG20.......",
+        "....0LlG0.......",
+        "...0Llo0g0......",
+        "..0Llo..0.......",
+        ".0gGg0..........",
+        "..000...........",
     ],
+    # Double-Bit Bearded Medieval Battleaxe (Heavy Crescent Head!)
     "battleaxe": [
-        "................",
-        "......ddd..ddd..",
-        ".....dhhmddmhhd.",
-        "....dhhmmmmmmhhd",
-        "....dmmmmmmmmmmd",
-        ".....dmmmwmmmmd.",
-        "......ddswdddd..",
-        ".......dswd.....",
-        "......dswd......",
-        ".....dswd.......",
-        "....dswd........",
-        "...dswd.........",
-        "..dswd..........",
-        ".dswd...........",
-        ".dgd............",
-        "................",
+        ".............00.",
+        ".....000....0540",
+        "....04540..04320",
+        "...054320.0gGg0.",
+        "...05432gGG3450.",
+        "....032gGWg3450.",
+        ".....00Wwo23450.",
+        "......0Wwo02340.",
+        ".....0Wwo..000..",
+        "....0Llo........",
+        "...0Llo.........",
+        "..0Wwo..........",
+        ".0Wwo...........",
+        "0gGg0...........",
+        "0Ggg0...........",
+        ".000............",
     ],
+    # Spiked Medieval Lucerne Warhammer (Maul Face + Armor-Piercing Back Spike!)
     "warhammer": [
         "................",
-        "........dddd....",
-        ".......dhhhhd...",
-        "......dhhmmmmd..",
-        ".....dhhmmmmmmmd",
-        ".....dmmmmmmmmmd",
-        "......dmmmmmmmd.",
-        ".......dswmmmd..",
-        "......dswdddd...",
-        ".....dswd.......",
-        "....dswd........",
-        "...dswd.........",
-        "..dswd..........",
-        ".dswd...........",
-        ".dgd............",
-        "................",
+        "......00000.....",
+        ".....0455430....",
+        "....045443210...",
+        "....034321100...",
+        ".....02gGg0540..",
+        "......0wGG0320..",
+        "......0Wwo000...",
+        ".....0Wwo.......",
+        "....0Wwo........",
+        "...0Llo.........",
+        "..0Llo..........",
+        ".0Wwo...........",
+        "0gGg0...........",
+        "0Ggg0...........",
+        ".000............",
     ],
+    # Sweeping Medieval Halberd (Top Spear + Crescent Axe Blade + Back Hook!)
     "halberd": [
-        ".............dd.",
-        "............dhmd",
-        ".........dddhmd.",
-        "........dhhmhmd.",
-        "........dmmmmd..",
-        ".........ddswd..",
-        "........dswd....",
-        ".......dswd.....",
-        "......dswd......",
-        ".....dswd.......",
-        "....dswd........",
-        "...dswd.........",
-        "..dswd..........",
-        ".dswd...........",
-        "dswd............",
-        ".dd.............",
+        ".............00.",
+        "............0540",
+        "...........05430",
+        "........0004320.",
+        ".......04543g0..",
+        "......04542gG0..",
+        "......0432gW030.",
+        ".......020Wwo20.",
+        "........0Wwo.0..",
+        ".......0Wwo.....",
+        "......0Wwo......",
+        ".....0Llo.......",
+        "....0Wwo........",
+        "...0Wwo.........",
+        "..0gGg0.........",
+        "...000..........",
     ],
+    # Curved Medieval Assassin Stiletto Dagger with S-Guard
     "dagger": [
         "................",
         "................",
         "................",
-        "................",
-        "..........dd....",
-        ".........dhmd...",
-        "........dhmd....",
-        ".......dhmd.....",
-        "......dhmd......",
-        "....ddhmd.......",
-        "....dswd........",
-        "...dswdd........",
-        "..dgd...........",
-        "................",
-        "................",
+        "...........00...",
+        "..........0540..",
+        ".........05430..",
+        "........054320..",
+        ".......045320...",
+        "....00044320....",
+        "...0gGG320......",
+        "....00Gg0.......",
+        "...0Llo0g0......",
+        "..0Llo..0.......",
+        ".0gGg0..........",
+        "..000...........",
         "................",
     ],
+    # Colossal Two-Handed Claymore Greatsword with Winged Crossguard & Gem Pommel
     "greatsword": [
-        ".............ddd",
-        "............dhhd",
-        "...........dhhmd",
-        "..........dhhmd.",
-        ".........dhhmd..",
-        "........dhhmd...",
-        ".......dhhmd....",
-        "......dhhmd.....",
-        "...dddhhmd......",
-        "..dggggmd.......",
-        "...ddswggd......",
-        "...dswd.ggd.....",
-        "..dswd...d......",
-        ".dswd...........",
-        "dggd............",
-        ".dd.............",
+        ".............000",
+        "............0554",
+        "...........05543",
+        "..........054432",
+        ".........0543320",
+        "........0543320.",
+        ".......0543320..",
+        "......0543320...",
+        "..0000543320....",
+        ".0gGGGaA320.....",
+        "..00gGAA200.....",
+        "...0LloGGg0.....",
+        "..0Llo..0gg0....",
+        ".0Llo....00.....",
+        "0gAG0...........",
+        "0000............",
     ],
-    "staff": [
-        "...........dddd.",
-        "..........dhhhhd",
-        "..........dhmmhd",
-        "..........dhhhhd",
-        ".........dgdggd.",
-        "........dswgd...",
-        ".......dswd.....",
-        "......dswd......",
-        ".....dswd.......",
-        "....dswd........",
-        "...dswd.........",
-        "..dswd..........",
-        ".dswd...........",
-        ".dgd............",
+    # Bespoke Legendary DRAGONBANE GREATSWORD (Serrated Molten Blade + Dragon Wing Guard!)
+    "dragonbane": [
+        ".............000",
+        "............0554",
+        "...........05453",
+        "..........045432",
+        ".........0545320",
+        "........0454320.",
+        ".......0545320..",
+        "......0454320...",
+        ".00000545320....",
+        "0G5G4gGG530.00..",
+        ".000gG55G0004G0.",
+        "...0LloGGgG540..",
+        "..0Llo..0gGG0...",
+        ".0Llo....000....",
+        "0G5G0...........",
+        "0000............",
+    ],
+    # Bespoke CITRINE SUN STAFF (Golden Sunburst Crozier!)
+    "citrine_staff": [
+        "..........5.0...",
+        "........000450..",
+        ".......0gG55430.",
+        "......0gG455540.",
+        "......0gG455430.",
+        ".......0gg3430..",
+        "........0gGgg0..",
+        ".......0Wwo00...",
+        "......0Wwo......",
+        ".....0Llo.......",
+        "....0Wwo........",
+        "...0Wwo.........",
+        "..0Wwo..........",
+        ".0gGg0..........",
+        "..000...........",
         "................",
+    ],
+    # Bespoke SAPPHIRE FROST STAFF (Silver Crescent Frost-Star Scepter!)
+    "sapphire_staff": [
+        "...........00...",
+        ".........00540..",
+        "........0AA5430.",
+        ".......0A055420.",
+        ".......0A044310.",
+        "........0AA210..",
+        "........0aA00...",
+        ".......0Wwo.....",
+        "......0Wwo......",
+        ".....0aAo.......",
+        "....0Wwo........",
+        "...0Wwo.........",
+        "..0Wwo..........",
+        ".0aAa0..........",
+        "..000...........",
+        "................",
+    ],
+    # Bespoke RUBY EMBER STAFF (Obsidian Dragon-Claw Flame Staff!)
+    "ruby_staff": [
+        "..........000...",
+        "........004540..",
+        ".......0g055430.",
+        "......0gG044320.",
+        "......0g0343210.",
+        ".......0gg2210..",
+        "........0gGg0...",
+        ".......0sdo0....",
+        "......0Llo......",
+        ".....0sdo.......",
+        "....0sdo........",
+        "...0Llo.........",
+        "..0sdo..........",
+        ".0gGg0..........",
+        "..000...........",
         "................",
     ],
 }
 
 
-def render_material_sprite(kind: str, mat: str) -> Image.Image:
-    p = PALETTES[mat]
-    w = PALETTES["wood"]
-    g = PALETTES["citrine"]
-    cmap = {
-        "d": (*p["dark"], 255),
-        "m": (*p["mid"], 255),
-        "h": (*p["hi"], 255),
-        "s": (*w["dark"], 255),
-        "w": (*w["mid"], 255),
-        "g": (*g["mid"], 255),
-    }
-    return draw_sprite(SPRITES[kind], cmap)
+def render_mat_sprite(kind: str, mat: str) -> Image.Image:
+    cm = make_mat_cmap(mat)
+    cm["d"] = (54, 32, 26)
+    return draw_grid(SPRITES[kind], cm)
 
 
 def gen_all_item_textures() -> None:
-    # Base gems, ingots, drops
-    render_material_sprite("gem", "ruby").save(ITM_TEX / "ruby.png")
-    render_material_sprite("gem", "sapphire").save(ITM_TEX / "sapphire.png")
-    render_material_sprite("ingot", "bronze").save(ITM_TEX / "bronze_ingot.png")
-    render_material_sprite("crystal", "quartz").save(ITM_TEX / "quartz_crystal.png")
-    render_material_sprite("crystal", "citrine").save(ITM_TEX / "citrine_shard.png")
+    # Base Gems, Ingots, Crystals
+    render_mat_sprite("ruby_gem", "ruby").save(ITM_TEX / "ruby.png")
+    render_mat_sprite("sapphire_gem", "sapphire").save(ITM_TEX / "sapphire.png")
+    render_mat_sprite("ingot", "bronze").save(ITM_TEX / "bronze_ingot.png")
+    render_mat_sprite("crystal", "quartz").save(ITM_TEX / "quartz_crystal.png")
+    render_mat_sprite("crystal", "citrine").save(ITM_TEX / "citrine_shard.png")
 
-    # Raw Bronze Blend (chunky copper+iron ore nugget)
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.ellipse([3, 4, 12, 13], fill=(176, 108, 64, 255), outline=(92, 52, 28, 255))
-    for x, y, c in [(5, 6, (216, 134, 78, 255)), (8, 7, (198, 202, 210, 255)), (6, 9, (226, 148, 86, 255)), (9, 10, (162, 166, 174, 255)), (7, 5, (244, 176, 108, 255))]:
-        d.rectangle([x, y, x + 1, y + 1], fill=c)
-    img.save(ITM_TEX / "raw_bronze_blend.png")
+    # Raw Bronze Blend (chunky hand-pixelled copper+iron ore cluster!)
+    draw_grid([
+        "................",
+        "................",
+        "......0000......",
+        "....00cCCc00....",
+        "...0cCCiIIic0...",
+        "..0cCCiIIiiCc0..",
+        "..0cCiiIccCCC0..",
+        "..0cCcCCcCiII0..",
+        "..01cCCcciiIi0..",
+        "...01ccCCCci0...",
+        "....011cc110....",
+        ".....001100.....",
+        ".......00.......",
+        "................",
+        "................",
+        "................",
+    ], {
+        "0": (54, 28, 18), "1": (108, 54, 28), "c": (168, 92, 46), "C": (232, 146, 78),
+        "i": (146, 152, 166), "I": (222, 228, 238),
+    }).save(ITM_TEX / "raw_bronze_blend.png")
 
-    # Dragon Scale (ornate dark-crimson armored scale with gold rim)
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.polygon([(8, 1), (13, 5), (12, 12), (8, 15), (4, 12), (3, 5)], fill=(138, 22, 48, 255), outline=(44, 10, 22, 255))
-    d.polygon([(8, 3), (11, 6), (8, 12), (5, 6)], fill=(198, 42, 68, 255))
-    d.line([(8, 3), (8, 13)], fill=(246, 192, 68, 255))
-    img.save(ITM_TEX / "dragon_scale.png")
+    # Dragon Scale (sculpted layered obsidian-crimson scale with gilded spine)
+    draw_grid([
+        "................",
+        ".......00.......",
+        "......0340......",
+        ".....023G40.....",
+        "....0234G320....",
+        "...01234G3210...",
+        "...0123GG3210...",
+        "...0123YG3210...",
+        "...0123GG3210...",
+        "....0123G210....",
+        "....0122G210....",
+        ".....012G10.....",
+        "......01G0......",
+        ".......00.......",
+        "................",
+        "................",
+    ], make_mat_cmap("dragon")).save(ITM_TEX / "dragon_scale.png")
 
-    # Boar Tusk (curved ivory tusk)
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.polygon([(3, 13), (5, 8), (9, 4), (13, 3), (11, 7), (7, 11), (5, 14)], fill=(238, 228, 204, 255), outline=(124, 108, 88, 255))
-    d.line([(5, 11), (11, 5)], fill=(255, 252, 242, 255))
-    img.save(ITM_TEX / "boar_tusk.png")
+    # Boar Tusk (ridged curved ivory war-tusk with darkened root)
+    draw_grid([
+        "................",
+        "................",
+        "...........000..",
+        ".........005540.",
+        "........055430..",
+        ".......054430...",
+        "......054320....",
+        ".....044320.....",
+        "....043320......",
+        "...033220.......",
+        "..023210........",
+        "..01210.........",
+        "..0110..........",
+        "...00...........",
+        "................",
+        "................",
+    ], {
+        "0": (74, 56, 42), "1": (128, 104, 78), "2": (176, 154, 122),
+        "3": (214, 198, 168), "4": (242, 232, 206), "5": (255, 252, 240),
+    }).save(ITM_TEX / "boar_tusk.png")
 
     # Armor + Tools for 4 custom tiers
     for tier in ("bronze", "emerald", "ruby", "sapphire"):
         for piece in ("helmet", "chestplate", "leggings", "boots"):
-            render_material_sprite(piece, tier).save(ITM_TEX / f"{tier}_{piece}.png")
+            render_mat_sprite(piece, tier).save(ITM_TEX / f"{tier}_{piece}.png")
         for tool in ("pickaxe", "axe", "shovel", "hoe", "sword"):
-            render_material_sprite(tool, tier).save(ITM_TEX / f"{tier}_{tool}.png")
+            render_mat_sprite(tool, tier).save(ITM_TEX / f"{tier}_{tool}.png")
 
     # Medieval Weapons across 6 tiers
     for tier in ("iron", "bronze", "emerald", "diamond", "ruby", "sapphire"):
         for wtype in ("battleaxe", "warhammer", "halberd", "dagger", "greatsword"):
-            render_material_sprite(wtype, tier).save(ITM_TEX / f"{tier}_{wtype}.png")
+            render_mat_sprite(wtype, tier).save(ITM_TEX / f"{tier}_{wtype}.png")
 
-    # Legendary Dragonbane Greatsword
-    render_material_sprite("greatsword", "dragon").save(ITM_TEX / "dragonbane_greatsword.png")
+    # Bespoke Legendary Dragonbane Greatsword
+    render_mat_sprite("dragonbane", "dragon").save(ITM_TEX / "dragonbane_greatsword.png")
 
-    # Arcane Staves
-    for mat in ("citrine", "sapphire", "ruby"):
-        render_material_sprite("staff", mat).save(ITM_TEX / f"{mat}_staff.png")
+    # Bespoke Arcane Staves (each has a unique pixel-art silhouette!)
+    render_mat_sprite("citrine_staff", "citrine").save(ITM_TEX / "citrine_staff.png")
+    render_mat_sprite("sapphire_staff", "sapphire").save(ITM_TEX / "sapphire_staff.png")
+    render_mat_sprite("ruby_staff", "ruby").save(ITM_TEX / "ruby_staff.png")
 
-    # Seasonal Seeds
-    seed_cols = {
-        "strawberry_seeds": ((228, 186, 86), (176, 62, 52)),
-        "corn_seeds": ((248, 212, 64), (196, 148, 28)),
-        "turnip_seeds": ((166, 98, 178), (116, 64, 128)),
-        "frostberry_seeds": ((132, 226, 255), (66, 148, 198)),
+    # Hand-pixelled Seasonal Seeds (distinct botanical seed clusters with dark outlines!)
+    seed_specs = {
+        "strawberry_seeds": ((118, 34, 28), (218, 158, 62), (255, 224, 124)),
+        "corn_seeds": ((118, 68, 12), (236, 184, 34), (255, 240, 124)),
+        "turnip_seeds": ((74, 32, 88), (168, 86, 184), (232, 168, 240)),
+        "frostberry_seeds": ((28, 78, 118), (94, 198, 244), (220, 250, 255)),
     }
-    for sname, (c1, c2) in seed_cols.items():
-        img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-        d = ImageDraw.Draw(img)
-        for sx, sy in [(4, 5), (9, 4), (6, 8), (11, 8), (5, 11), (9, 12)]:
-            d.rectangle([sx, sy, sx + 1, sy + 1], fill=(*c1, 255))
-            d.point((sx + 1, sy + 1), fill=(*c2, 255))
-        img.save(ITM_TEX / f"{sname}.png")
+    seed_grid = [
+        "................",
+        "................",
+        "................",
+        ".......00.......",
+        "......0210..00..",
+        ".....0210..0210.",
+        "..00..00...010..",
+        ".0210.......0...",
+        ".010...00.......",
+        "..0...0210..00..",
+        ".....0210..0210.",
+        "...00.00...010..",
+        "..0210......0...",
+        "..010...........",
+        "...0............",
+        "................",
+    ]
+    for sname, (c0, c1, c2) in seed_specs.items():
+        draw_grid(seed_grid, {"0": c0, "1": c1, "2": c2}).save(ITM_TEX / f"{sname}.png")
 
-    # Seasonal Foods
-    # Strawberry
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.polygon([(5, 5), (11, 5), (12, 9), (8, 14), (4, 9)], fill=(224, 34, 52, 255), outline=(122, 16, 28, 255))
-    d.rectangle([5, 3, 11, 5], fill=(54, 152, 58, 255))
-    for pt in [(6, 7), (9, 7), (7, 10), (10, 10), (8, 12)]:
-        d.point(pt, fill=(255, 226, 132, 255))
-    img.save(ITM_TEX / "strawberry.png")
+    # Plump Hand-Pixelled Strawberry
+    draw_grid([
+        "................",
+        ".......00.......",
+        ".....00gG00.....",
+        "....0gGGGgg0....",
+        "...001gGGg100...",
+        "..0rRR1gg1RRr0..",
+        "..0rRsRRRRsRr0..",
+        "..0rRRRRRRRRr0..",
+        "..0rRRsRRRsRr0..",
+        "...0rRRRRRRr0...",
+        "...0rRRsRRr0....",
+        "....0rRRRR0.....",
+        ".....0rRr0......",
+        "......0r0.......",
+        ".......0........",
+        "................",
+    ], {
+        "0": (64, 14, 24), "r": (162, 18, 38), "R": (232, 36, 56), "s": (255, 232, 134),
+        "g": (36, 112, 38), "G": (84, 178, 62), "1": (26, 78, 30),
+    }).save(ITM_TEX / "strawberry.png")
 
-    # Strawberry Pie
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.ellipse([2, 4, 13, 13], fill=(214, 158, 86, 255), outline=(128, 84, 38, 255))
-    d.ellipse([4, 6, 11, 11], fill=(212, 38, 58, 255))
-    d.line([(4, 8), (11, 8)], fill=(226, 174, 104, 255))
-    d.line([(7, 6), (7, 11)], fill=(226, 174, 104, 255))
-    img.save(ITM_TEX / "strawberry_pie.png")
+    # Lattice-Crust Strawberry Pie
+    draw_grid([
+        "................",
+        "................",
+        "................",
+        ".....000000.....",
+        "...00cCCCcc00...",
+        "..0cCrrCrrCCc0..",
+        ".0cCrRCrRCrRCc0.",
+        ".0cCCCCCCCCCCc0.",
+        ".0cCrRCrRCrRCc0.",
+        ".01cCrrCrrCCc10.",
+        "..01cCCCCCCc10..",
+        "...011cccc110...",
+        "....00111100....",
+        "......0000......",
+        "................",
+        "................",
+    ], {
+        "0": (86, 46, 18), "1": (138, 82, 34), "c": (196, 132, 62), "C": (244, 194, 112),
+        "r": (176, 22, 44), "R": (242, 64, 86),
+    }).save(ITM_TEX / "strawberry_pie.png")
 
-    # Corn & Roasted Corn
-    for cname, cob_c, hi_c in [
-        ("corn", (242, 206, 56), (255, 238, 132)),
-        ("roasted_corn", (204, 128, 34), (242, 178, 66)),
-    ]:
-        img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-        d = ImageDraw.Draw(img)
-        d.polygon([(4, 12), (10, 3), (13, 5), (7, 14)], fill=(*cob_c, 255), outline=(122, 82, 18, 255))
-        d.line([(6, 11), (11, 5)], fill=(*hi_c, 255))
-        d.polygon([(3, 13), (6, 9), (7, 14)], fill=(58, 146, 52, 255))
-        d.polygon([(7, 14), (10, 10), (11, 13)], fill=(44, 118, 42, 255))
-        img.save(ITM_TEX / f"{cname}.png")
+    # Golden Corn & Caramelized Roasted Corn
+    corn_grid = [
+        "................",
+        "..........000...",
+        ".........0yYY0..",
+        "........0yYsY0..",
+        ".......0yYYyY0..",
+        "......0yYsYY0...",
+        ".....0yYYyY0....",
+        "....0g0yYY00....",
+        "...0gG0yY0g0....",
+        "...0gG0y0gG0....",
+        "..0gGGg0gGG0....",
+        "..0gGGggGG0.....",
+        "..01gGGGG0......",
+        "...011gg0.......",
+        "....0000........",
+        "................",
+    ]
+    draw_grid(corn_grid, {
+        "0": (62, 48, 16), "y": (212, 158, 26), "Y": (248, 212, 58), "s": (255, 246, 168),
+        "1": (30, 82, 28), "g": (52, 128, 42), "G": (104, 182, 62),
+    }).save(ITM_TEX / "corn.png")
+    draw_grid(corn_grid, {
+        "0": (54, 28, 10), "y": (158, 78, 18), "Y": (218, 128, 34), "s": (255, 206, 92),
+        "1": (58, 56, 22), "g": (96, 86, 32), "G": (146, 126, 46),
+    }).save(ITM_TEX / "roasted_corn.png")
 
-    # Turnip
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.polygon([(6, 2), (8, 6), (10, 2), (11, 5), (5, 5)], fill=(58, 152, 62, 255))
-    d.ellipse([4, 6, 12, 13], fill=(238, 224, 200, 255), outline=(128, 92, 136, 255))
-    d.pieslice([4, 6, 12, 13], 180, 360, fill=(168, 76, 182, 255))
-    d.line([(8, 13), (8, 15)], fill=(214, 198, 176, 255))
-    img.save(ITM_TEX / "turnip.png")
+    # Plump Purple-Top Ivory Turnip
+    draw_grid([
+        "................",
+        "......00.00.....",
+        ".....0gG0Gg0....",
+        ".....0gG0Gg0....",
+        "....001gGg100...",
+        "...0pPP1g1PPp0..",
+        "..0pPPpPPPpPPp0.",
+        "..0pPppPPPppPp0.",
+        "..0iIIiiiiiIIi0.",
+        "..0iIIIIIIIIIi0.",
+        "...0iIIIIIiIi0..",
+        "....0iIIIIii0...",
+        ".....0iiIii0....",
+        ".......0i0......",
+        ".......0i0......",
+        "........0.......",
+    ], {
+        "0": (58, 28, 66), "1": (28, 86, 36), "g": (54, 142, 56), "G": (108, 198, 88),
+        "p": (122, 46, 144), "P": (182, 86, 204), "i": (192, 178, 156), "I": (246, 238, 220),
+    }).save(ITM_TEX / "turnip.png")
 
-    # Turnip Stew
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.pieslice([2, 5, 14, 14], 0, 180, fill=(138, 86, 46, 255), outline=(78, 46, 22, 255))
-    d.ellipse([3, 6, 13, 10], fill=(216, 138, 64, 255), outline=(92, 54, 26, 255))
-    for pt, c in [((5, 8), (176, 86, 184, 255)), ((9, 7), (238, 118, 34, 255)), ((7, 9), (86, 164, 64, 255))]:
-        d.point(pt, fill=c)
-    img.save(ITM_TEX / "turnip_stew.png")
+    # Steaming Wooden Bowl of Medieval Turnip Stew
+    draw_grid([
+        "................",
+        ".....s....s.....",
+        "......s..s......",
+        "................",
+        "....00000000....",
+        "..00bBBBBBBb00..",
+        ".0bBopBBOpBgBB0.",
+        ".0bBBgBBpBBOBB0.",
+        ".00bBBBBBBBBb00.",
+        ".0w00bbbbbb00w0.",
+        "..0wwWWWWWWww0..",
+        "..01wwWWWWww10..",
+        "...011wwww110...",
+        "....00111100....",
+        "......0000......",
+        "................",
+    ], {
+        "0": (56, 30, 14), "1": (92, 52, 24), "w": (136, 82, 40), "W": (178, 118, 62),
+        "b": (176, 98, 34), "B": (228, 152, 66), "o": (236, 96, 28), "O": (255, 168, 62),
+        "p": (182, 84, 196), "g": (84, 174, 62), "s": (228, 236, 244),
+    }).save(ITM_TEX / "turnip_stew.png")
 
-    # Frostberry & Frostberry Tart
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.line([(7, 3), (9, 6)], fill=(64, 122, 138, 255))
-    for bx, by in [(5, 7), (9, 6), (7, 10)]:
-        d.ellipse([bx, by, bx + 4, by + 4], fill=(96, 204, 246, 255), outline=(38, 104, 154, 255))
-        d.point((bx + 1, by + 1), fill=(224, 250, 255, 255))
-    img.save(ITM_TEX / "frostberry.png")
+    # Shimmering Icy Frostberry Sprig
+    draw_grid([
+        "................",
+        ".........00.....",
+        "........0g0.....",
+        ".......0g0......",
+        ".....000g000....",
+        "....0bBB0BBb0...",
+        "...0bBSBBBSBb0..",
+        "...0bBBBBBBBb0..",
+        "....0bBBbBBb0...",
+        ".....0bBSBb0....",
+        ".....0bBBBb0....",
+        "......0bbb0.....",
+        ".......000......",
+        "................",
+        "................",
+        "................",
+    ], {
+        "0": (22, 56, 88), "g": (54, 126, 134), "b": (42, 132, 206),
+        "B": (112, 214, 255), "S": (236, 254, 255),
+    }).save(ITM_TEX / "frostberry.png")
 
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.ellipse([2, 4, 13, 13], fill=(218, 174, 104, 255), outline=(136, 94, 42, 255))
-    d.ellipse([4, 6, 11, 11], fill=(104, 212, 250, 255))
-    d.point((7, 8), fill=(238, 252, 255, 255))
-    d.point((9, 9), fill=(238, 252, 255, 255))
-    img.save(ITM_TEX / "frostberry_tart.png")
+    # Glazed Crystalline Frostberry Tart
+    draw_grid([
+        "................",
+        "................",
+        "................",
+        ".....000000.....",
+        "...00cCCCcc00...",
+        "..0cCbbBBbbCCc0.",
+        ".0cCbBBSBBBbCCc0",
+        ".0cCbBBBBBBSBCc0",
+        ".0cCbbBBBBbbCCc0",
+        ".01cCCCbbCCCC10.",
+        "..01cCCCCCCc10..",
+        "...011cccc110...",
+        "....00111100....",
+        "......0000......",
+        "................",
+        "................",
+    ], {
+        "0": (82, 48, 22), "1": (134, 88, 40), "c": (196, 146, 76), "C": (244, 204, 128),
+        "b": (48, 144, 218), "B": (118, 218, 255), "S": (238, 254, 255),
+    }).save(ITM_TEX / "frostberry_tart.png")
 
-    # Medieval Codex (crimson-gold leather tome)
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.rectangle([3, 2, 13, 14], fill=(142, 28, 42, 255), outline=(58, 14, 22, 255))
-    d.rectangle([4, 2, 5, 14], fill=(96, 18, 28, 255))
-    d.rectangle([6, 4, 11, 12], outline=(238, 192, 68, 255))
-    d.rectangle([8, 6, 9, 10], fill=(252, 224, 106, 255))
-    d.line([(4, 13), (12, 13)], fill=(236, 226, 198, 255))
-    img.save(ITM_TEX / "medieval_codex.png")
+    # Ornate Gold-Clasped Medieval Codex Tome
+    draw_grid([
+        "................",
+        "....000000000...",
+        "...011rRRRRRr0..",
+        "..011rRGGGGGRr0.",
+        "..011rRGrrrGRr0.",
+        "..011rRGrYrGRr0.",
+        "..011rRGYYYGRr0.",
+        "..011rRGrYrGRr0.",
+        "..011rRGrrrGRr0.",
+        "..011rRGGGGGRr0.",
+        "..011rRRRRRRr0..",
+        "..011pppppppp0..",
+        "..010pPPPPPPp0..",
+        "...0000000000...",
+        "................",
+        "................",
+    ], {
+        "0": (44, 10, 18), "1": (92, 18, 30), "r": (146, 24, 42), "R": (198, 38, 56),
+        "G": (240, 188, 56), "Y": (255, 240, 148), "p": (198, 184, 152), "P": (244, 236, 214),
+    }).save(ITM_TEX / "medieval_codex.png")
 
-    # Season Sundial (bronze + citrine + 4-season quadrants)
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.ellipse([2, 2, 13, 13], fill=(196, 128, 56, 255), outline=(96, 54, 18, 255))
-    d.rectangle([4, 4, 7, 7], fill=(84, 206, 86, 255))   # Spring
-    d.rectangle([8, 4, 11, 7], fill=(246, 214, 64, 255))  # Summer
-    d.rectangle([4, 8, 7, 11], fill=(224, 122, 42, 255))  # Autumn
-    d.rectangle([8, 8, 11, 11], fill=(112, 214, 248, 255)) # Winter
-    d.rectangle([7, 7, 8, 8], fill=(255, 252, 220, 255))
-    img.save(ITM_TEX / "season_sundial.png")
+    # Engraved Brass 4-Season Sundial
+    draw_grid([
+        "................",
+        ".....000000.....",
+        "...00gGGGGg00...",
+        "..0gG0eeee0Gg0..",
+        ".0gG0gGYYGg0Gg0.",
+        ".0g0sS0YY0uU0g0.",
+        ".0G0SS0gG0UU0G0.",
+        ".0G000gYYg000G0.",
+        ".0G0aA0gG0wW0G0.",
+        ".0g0AA0YY0WW0g0.",
+        ".0gG0gGYYGg0Gg0.",
+        "..0gG0eeee0Gg0..",
+        "...00gGGGGg00...",
+        ".....000000.....",
+        "................",
+        "................",
+    ], {
+        "0": (62, 32, 12), "g": (152, 92, 28), "G": (228, 168, 62), "Y": (255, 244, 166),
+        "e": (96, 62, 24), "s": (46, 156, 56), "S": (106, 224, 98),
+        "u": (218, 162, 28), "U": (255, 228, 86), "a": (176, 74, 24), "A": (236, 126, 42),
+        "w": (48, 148, 212), "W": (144, 228, 255),
+    }).save(ITM_TEX / "season_sundial.png")
 
-    # Wayfinder Compass (bronze rim + sapphire crystal needle)
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.ellipse([2, 2, 13, 13], fill=(42, 46, 62, 255), outline=(206, 142, 62, 255))
-    d.polygon([(8, 3), (10, 8), (8, 13), (6, 8)], fill=(66, 164, 255, 255))
-    d.polygon([(8, 3), (9, 7), (7, 7)], fill=(240, 62, 78, 255))
-    d.point((8, 8), fill=(255, 246, 196, 255))
-    img.save(ITM_TEX / "wayfinder_compass.png")
+    # Arcane Medieval Wayfinder Compass
+    draw_grid([
+        "................",
+        "......0gGg0.....",
+        "....00gGGg00....",
+        "...0gG0000Gg0...",
+        "..0g0d0RR0d0g0..",
+        ".0g0dd0rR0dd0g0.",
+        ".0G0d0bYYb0d0G0.",
+        ".0G00bBYYBb00G0.",
+        ".0G0d0bBBb0d0G0.",
+        ".0g0dd0bB0dd0g0.",
+        "..0g0d0bb0d0g0..",
+        "...0gG0000Gg0...",
+        "....00gGGg00....",
+        "......0000......",
+        "................",
+        "................",
+    ], {
+        "0": (38, 24, 16), "g": (154, 96, 30), "G": (236, 182, 68), "Y": (255, 244, 164),
+        "d": (32, 38, 62), "r": (176, 24, 46), "R": (248, 66, 86),
+        "b": (44, 122, 228), "B": (132, 214, 255),
+    }).save(ITM_TEX / "wayfinder_compass.png")
 
 
-# --- 4. WORN 3D ARMOR TEXTURES (64x32 Vanilla Humanoid Armor UV Layout) ---
+# ==============================================================================
+# 4. HANDCRAFTED 3D WORN ARMOR LAYER TEXTURES (64x32 Vanilla Humanoid UV!)
+# ==============================================================================
 def gen_armor_layer_textures() -> None:
     for tier in ("bronze", "emerald", "ruby", "sapphire"):
-        pal = PALETTES[tier]
-        d_col, m_col, h_col = (*pal["dark"], 255), (*pal["mid"], 255), (*pal["hi"], 255)
-        trim = (232, 194, 96, 255) if tier != "bronze" else (246, 214, 142, 255)
+        r = RAMPS[tier]
+        c0, c1, c2, c3, c4, c5 = [rgba(r[k]) for k in ("0", "1", "2", "3", "4", "5")]
+        acc, acc_hi = rgba(r["accent"]), rgba(r["accent_hi"])
+        chain_d, chain_l = (56, 62, 74, 255), (104, 112, 126, 255)
 
-        # Layer 1: Helmet (0..32, 0..16), Boots (0..16, 16..32), Chestplate (16..40, 16..32), Arms/Pauldrons (40..56, 16..32)
+        # --- Layer 1: Helmet + Chestplate + Pauldrons + Boots ---
         l1 = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
-        dr = ImageDraw.Draw(l1)
-        # Helmet cube
-        dr.rectangle([0, 0, 31, 15], fill=m_col)
-        dr.rectangle([0, 0, 31, 2], fill=h_col)
-        dr.rectangle([0, 13, 31, 15], fill=d_col)
-        # Visor opening on front face of helmet (8..16, 8..16)
-        dr.rectangle([9, 10, 14, 13], fill=(0, 0, 0, 0))
-        dr.line([(8, 9), (15, 9)], fill=trim)
-        # Boots (0..16, 16..32)
-        dr.rectangle([0, 24, 15, 31], fill=m_col)
-        dr.rectangle([0, 24, 15, 25], fill=trim)
-        dr.rectangle([0, 30, 15, 31], fill=d_col)
-        # Chestplate torso (16..40, 16..32)
-        dr.rectangle([16, 16, 39, 31], fill=m_col)
-        dr.rectangle([16, 16, 39, 19], fill=h_col)
-        dr.rectangle([20, 20, 27, 29], fill=h_col, outline=d_col)
-        dr.rectangle([22, 22, 25, 25], fill=trim)
-        dr.rectangle([16, 29, 39, 31], fill=d_col)
-        # Pauldrons / sleeves (40..56, 16..32)
-        dr.rectangle([40, 16, 55, 27], fill=m_col)
-        dr.rectangle([40, 16, 55, 20], fill=h_col)
-        dr.line([(40, 21), (55, 21)], fill=trim)
-        dr.rectangle([40, 26, 55, 27], fill=d_col)
+        px = l1.load()
+
+        # Helper to paint beveled medieval plate panels with rivets & vertical specular sheen
+        def paint_plate(x0, y0, x1, y1, trim_y=None):
+            for y in range(y0, y1 + 1):
+                for x in range(x0, x1 + 1):
+                    if y == y0:
+                        px[x, y] = c4 if (x - x0) % 4 != 0 else c5
+                    elif y == y1:
+                        px[x, y] = c0
+                    elif x == x0 or x == x1:
+                        px[x, y] = c1
+                    elif y == y0 + 1:
+                        px[x, y] = c4
+                    elif y == y1 - 1:
+                        px[x, y] = c1
+                    else:
+                        # Subtle diagonal plate sheen
+                        d = (x - x0 + y - y0) % 7
+                        px[x, y] = c4 if d == 1 else (c2 if d >= 5 else c3)
+                    if trim_y is not None and y == trim_y:
+                        px[x, y] = acc_hi if x % 2 == 0 else acc
+
+        # Helmet (UV 0..32, 0..16; faces: top 8..16,0..8; front 8..16,8..16; sides 0..8 & 16..24; back 24..32)
+        paint_plate(0, 0, 31, 15, trim_y=9)
+        # Crown crest ridge along top & back
+        for y in range(0, 8):
+            px[11, y] = acc
+            px[12, y] = acc_hi
+        # T-Visor opening on front face (x=8..15, y=8..15)
+        for vx in range(9, 15):
+            px[vx, 11] = (0, 0, 0, 0)
+            px[vx, 12] = (0, 0, 0, 0)
+        px[11, 13] = (0, 0, 0, 0)
+        px[12, 13] = (0, 0, 0, 0)
+        # Cheekplate gold rivets
+        px[9, 13] = acc_hi
+        px[14, 13] = acc_hi
+        px[11, 10] = acc_hi
+        px[12, 10] = acc_hi
+
+        # Boots (UV 0..16, 24..32)
+        paint_plate(0, 24, 15, 31, trim_y=25)
+        for bx in (2, 6, 10, 14):
+            px[bx, 28] = c5
+            px[bx, 29] = c1
+
+        # Chestplate Torso (UV 16..40, 16..32; front is 20..28, 20..32; back is 32..40, 20..32)
+        # Chainmail underlayer first
+        for y in range(16, 32):
+            for x in range(16, 40):
+                px[x, y] = chain_l if (x + y) % 2 == 0 else chain_d
+        # Sculpted front & back cuirass breastplate
+        paint_plate(20, 20, 27, 30, trim_y=29)
+        paint_plate(32, 20, 39, 30, trim_y=29)
+        paint_plate(16, 20, 19, 30, trim_y=29)
+        paint_plate(28, 20, 31, 30, trim_y=29)
+        # Center heraldic diamond filigree on front breastplate!
+        for dx, dy, col in [
+            (23, 22, acc_hi), (24, 22, acc_hi),
+            (22, 23, acc), (23, 23, c5), (24, 23, c5), (25, 23, acc),
+            (23, 24, acc), (24, 24, acc),
+            (23, 25, acc_hi), (24, 25, acc_hi),
+        ]:
+            px[dx, dy] = col
+        # Gilded shoulder collar
+        paint_plate(20, 16, 27, 19)
+
+        # Articulated Layered Pauldrons / Arm Guards (UV 40..56, 16..32)
+        for y in range(20, 28):
+            for x in range(40, 56):
+                px[x, y] = chain_l if (x + y) % 2 == 0 else chain_d
+        paint_plate(40, 16, 55, 23, trim_y=22)
+        paint_plate(40, 25, 55, 28, trim_y=26)  # Vambrace bracer band!
         l1.save(ARM_TEX / f"{tier}_1.png")
 
-        # Layer 2: Leggings waistband (16..40, 16..32) & Leg plates (0..16, 16..32)
+        # --- Layer 2: Leggings Belt & Articulated Greaves ---
         l2 = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
-        dr2 = ImageDraw.Draw(l2)
-        dr2.rectangle([16, 25, 39, 31], fill=d_col)
-        dr2.line([(16, 27), (39, 27)], fill=trim)
-        dr2.rectangle([0, 16, 15, 30], fill=m_col)
-        dr2.rectangle([0, 16, 15, 19], fill=h_col)
-        dr2.rectangle([0, 24, 15, 25], fill=d_col)
-        dr2.line([(4, 16), (4, 30)], fill=d_col)
-        dr2.line([(12, 16), (12, 30)], fill=d_col)
+        px2 = l2.load()
+        # Chainmail hauberk skirt + leather/metal belt (16..40, 24..32)
+        for y in range(24, 32):
+            for x in range(16, 40):
+                px2[x, y] = chain_l if (x + y) % 2 == 0 else chain_d
+        for x in range(16, 40):
+            px2[x, 26] = c0
+            px2[x, 27] = acc if x % 2 == 0 else acc_hi
+            px2[x, 28] = c1
+        # Ornate center belt buckle
+        for bx in (23, 24):
+            px2[bx, 26] = acc_hi
+            px2[bx, 27] = c5
+            px2[bx, 28] = acc_hi
+        # Leg cuisses & poleyn knee guards (0..16, 16..31)
+        for y in range(16, 31):
+            for x in range(0, 16):
+                px2[x, y] = chain_l if (x + y) % 2 == 0 else chain_d
+        # Upper thigh plate + knee guard plate
+        for y in range(17, 23):
+            for x in range(0, 16):
+                px2[x, y] = c4 if y == 17 else (c1 if y == 22 or x % 4 == 0 else c3)
+        for y in range(24, 29):
+            for x in range(0, 16):
+                if y == 25 and x % 4 in (1, 2):
+                    px2[x, y] = acc_hi
+                else:
+                    px2[x, y] = c4 if y == 24 else (c1 if y == 28 else c2)
         l2.save(ARM_TEX / f"{tier}_2.png")
 
 
-# --- 5. CUSTOM ENTITY TEXTURES ---
-def fill_scaled_skin(img: Image.Image, base_rgb: tuple[int, int, int], dark_rgb: tuple[int, int, int], seed: int) -> None:
+# ==============================================================================
+# 5. HANDCRAFTED PIXEL-ART ENTITY TEXTURES (6 Custom Mobs & Projectiles!)
+# ==============================================================================
+def paint_scales(img: Image.Image, palette: list[tuple[int, int, int]], scale_w: int = 4, scale_h: int = 4) -> None:
+    """Paint crisp overlapping pixel-art diamond/fish scales across an entity skin."""
+    px = img.load()
+    w, h = img.size
+    for y in range(h):
+        row = y // scale_h
+        ly = y % scale_h
+        offset = (scale_w // 2) if (row % 2 == 1) else 0
+        for x in range(w):
+            lx = (x + offset) % scale_w
+            if ly == scale_h - 1 or (ly == scale_h - 2 and lx in (0, scale_w - 1)):
+                c = palette[0]  # Deep scale shadow seam
+            elif ly == 0 and lx in (1, scale_w - 2):
+                c = palette[3]  # Sunlit top rim of scale
+            elif lx == 0:
+                c = palette[1]
+            else:
+                c = palette[2]
+            px[x, y] = (*c, 255)
+
+
+def paint_fur(img: Image.Image, palette: list[tuple[int, int, int]], seed: int) -> None:
+    """Paint layered pixel-art directional fur tufts."""
     rng = random.Random(seed)
     px = img.load()
     w, h = img.size
     for y in range(h):
         for x in range(w):
-            t = 0.0 if (x + y) % 3 == 0 else rng.uniform(0.05, 0.35)
-            px[x, y] = mix(base_rgb, dark_rgb, t)
+            tuft = (x * 3 + y) % 5
+            if tuft == 0:
+                idx = 0
+            elif tuft == 2:
+                idx = 2
+            elif tuft == 3 and (y % 2 == 0):
+                idx = 3
+            else:
+                idx = 1
+            if rng.random() < 0.14:
+                idx = max(0, min(len(palette) - 1, idx + rng.choice((-1, 1))))
+            px[x, y] = (*palette[idx], 255)
 
 
 def gen_entity_textures() -> None:
-    # 1. Overworld Dragon (128x128 — crimson obsidian scales, molten gold horns/belly, glowing amber eyes)
+    # ------------------------------------------------------------------
+    # 1. OVERWORLD DRAGON (128x128 — sculpted crimson-obsidian scales,
+    #    molten gold plated belly, veined ember wings, blazing slit eyes!)
+    # ------------------------------------------------------------------
     drg = Image.new("RGBA", (128, 128))
-    fill_scaled_skin(drg, (118, 22, 34), (42, 12, 20), 501)
-    d = ImageDraw.Draw(drg)
-    # Wing membranes (0..54, 64..110) in smoky dark ember membrane with gold veins
-    d.rectangle([0, 64, 55, 112], fill=(64, 16, 24, 255))
-    for x in range(0, 56, 8):
-        d.line([(x, 64), (x, 112)], fill=(148, 36, 38, 255))
-    # Wing bone struts
-    d.rectangle([0, 56, 55, 63], fill=(48, 18, 24, 255))
-    d.rectangle([0, 84, 55, 89], fill=(48, 18, 24, 255))
-    # Dorsal spines & horns in burnished bone-gold
-    d.rectangle([0, 40, 20, 54], fill=(228, 178, 66, 255))
-    d.rectangle([96, 0, 127, 15], fill=(218, 198, 154, 255))
-    # Head front face (uv 60,22 size 10x9x11 -> front face is at x=60+11=71..81, y=22+11=33..42)
-    d.rectangle([71, 33, 80, 41], fill=(134, 26, 38, 255))
-    # Glowing golden dragon eyes!
-    d.rectangle([72, 35, 74, 37], fill=(255, 224, 64, 255))
-    d.point((73, 36), fill=(180, 20, 20, 255))
-    d.rectangle([77, 35, 79, 37], fill=(255, 224, 64, 255))
-    d.point((78, 36), fill=(180, 20, 20, 255))
-    # Molten gold belly under body (bottom face of 16x12x28 at uv 0,0 -> x=16+28=44..60, y=0..28)
-    d.rectangle([44, 0, 59, 27], fill=(212, 146, 52, 255))
-    for y in range(2, 27, 3):
-        d.line([(44, y), (59, y)], fill=(154, 92, 28, 255))
+    paint_scales(drg, [(42, 10, 22), (82, 16, 30), (132, 24, 42), (182, 46, 56)], 4, 4)
+    px = drg.load()
+
+    # Wing membranes (uv 0,64 size 24x1x18 & uv 0,90 size 22x1x16) with glowing magma veins!
+    for y in range(64, 114):
+        for x in range(0, 56):
+            # Curved ribbed webbing effect
+            rib = (x % 9 == 0) or (y in (64, 65, 89, 90))
+            if rib:
+                px[x, y] = (34, 10, 18, 255)
+            elif (x % 9 == 1) or ((x + y) % 13 == 0):
+                px[x, y] = (176, 52, 34, 255)
+            elif (x + y * 2) % 11 == 0:
+                px[x, y] = (232, 118, 36, 255)
+            else:
+                px[x, y] = (68, 16, 26, 255)
+
+    # Wing bone struts (0..55, 56..63 & 84..89) with ridged dark horn plates
+    for band in (range(56, 64), range(84, 90)):
+        for y in band:
+            for x in range(0, 56):
+                px[x, y] = (54, 20, 26, 255) if x % 3 != 0 else (92, 34, 38, 255)
+
+    # Burnished Gold Dorsal Spines (uv 0,40 -> 0..20, 40..55) & Curved Ivory-Gold Horns (uv 96,0 -> 96..127, 0..16)
+    for y in range(40, 55):
+        for x in range(0, 20):
+            px[x, y] = (252, 214, 92, 255) if y % 3 == 0 else ((214, 146, 38, 255) if x % 2 == 0 else (152, 86, 20, 255))
+    for y in range(0, 16):
+        for x in range(96, 128):
+            ridge = (x + y) % 4
+            px[x, y] = [(92, 66, 44, 255), (168, 134, 88, 255), (222, 194, 142, 255), (248, 234, 192, 255)][ridge]
+
+    # Armored Molten-Gold Belly Plates (bottom of body 16x12x28 at x=44..60, y=0..28)
+    for y in range(0, 28):
+        for x in range(44, 60):
+            if y % 4 == 0:
+                px[x, y] = (118, 56, 16, 255)
+            elif y % 4 == 1:
+                px[x, y] = (252, 210, 88, 255)
+            elif x in (44, 59):
+                px[x, y] = (154, 84, 24, 255)
+            else:
+                px[x, y] = (224, 152, 46, 255)
+
+    # Dragon Head Front Face (uv 60,22 size 10x9x11 -> front at x=71..80, y=33..41)
+    for y in range(33, 42):
+        for x in range(71, 81):
+            px[x, y] = (146, 26, 44, 255) if (x + y) % 2 == 0 else (112, 18, 34, 255)
+    # Brow ridges & blazing fiery slit eyes!
+    for ex in (72, 73, 74, 77, 78, 79):
+        px[ex, 34] = (54, 12, 22, 255)
+    for (ex, ey, c) in [
+        (72, 35, (255, 168, 32)), (73, 35, (255, 246, 146)), (74, 35, (255, 168, 32)),
+        (72, 36, (255, 212, 54)), (73, 36, (152, 14, 18)), (74, 36, (255, 212, 54)),
+        (72, 37, (236, 118, 24)), (73, 37, (255, 212, 54)), (74, 37, (236, 118, 24)),
+        (77, 35, (255, 168, 32)), (78, 35, (255, 246, 146)), (79, 35, (255, 168, 32)),
+        (77, 36, (255, 212, 54)), (78, 36, (152, 14, 18)), (79, 36, (255, 212, 54)),
+        (77, 37, (236, 118, 24)), (78, 37, (255, 212, 54)), (79, 37, (236, 118, 24)),
+    ]:
+        px[ex, ey] = (*c, 255)
+    # Glowing nostrils on snout front (uv 60,42 size 7x5x9 -> front x=69..75, y=51..55)
+    px[70, 52] = (255, 148, 36, 255)
+    px[74, 52] = (255, 148, 36, 255)
     drg.save(ENT_TEX / "overworld_dragon.png")
 
-    # 2. Wild Boar (64x64 — rugged dark russet hide, dark bristled mane, bright ivory tusks, red eyes)
+    # ------------------------------------------------------------------
+    # 2. WILD BOAR (64x64 — rugged russet fur tufts, bristled ridge mane,
+    #    muddy snout, shaded ivory tusks, battle scars & fierce eyes!)
+    # ------------------------------------------------------------------
     boar = Image.new("RGBA", (64, 64))
-    fill_scaled_skin(boar, (108, 68, 46), (68, 40, 26), 502)
-    d = ImageDraw.Draw(boar)
-    # Bristled dark mane (uv 0,26)
-    d.rectangle([0, 26, 29, 41], fill=(44, 28, 20, 255))
-    # Snout (uv 0,42) pinkish-brown mud snout + nostrils
-    d.rectangle([0, 42, 19, 49], fill=(142, 92, 74, 255))
-    d.point((4, 46), fill=(48, 24, 20, 255))
-    d.point((6, 46), fill=(48, 24, 20, 255))
-    # Ivory tusks (uv 20,42)
-    d.rectangle([20, 42, 29, 49], fill=(244, 236, 214, 255))
-    # Fierce eyes on head front (uv 30,26 size 9x8x8 -> front x=38..47, y=34..42)
-    d.rectangle([39, 36, 40, 37], fill=(224, 42, 36, 255))
-    d.rectangle([45, 36, 46, 37], fill=(224, 42, 36, 255))
-    # Hooves at bottom of legs (uv 0,50 & 14,50)
-    d.rectangle([0, 57, 27, 60], fill=(38, 28, 24, 255))
+    paint_fur(boar, [(58, 34, 22), (88, 52, 34), (118, 74, 48), (146, 98, 66)], 502)
+    px = boar.load()
+    # Dark bristled dorsal mane (uv 0,26 -> 0..29, 26..41)
+    for y in range(26, 42):
+        for x in range(0, 30):
+            px[x, y] = (32, 20, 16, 255) if (x + y) % 3 == 0 else (56, 36, 26, 255)
+    # Muddy leathery snout (uv 0,42 -> 0..19, 42..49)
+    for y in range(42, 50):
+        for x in range(0, 20):
+            px[x, y] = (158, 102, 86, 255) if (x + y) % 2 == 0 else (134, 82, 68, 255)
+    # Nostrils on snout front (uv 0,42 size 5x4x3 -> front x=3..7, y=45..48)
+    px[4, 46] = (46, 22, 20, 255)
+    px[6, 46] = (46, 22, 20, 255)
+    px[4, 47] = (74, 38, 32, 255)
+    px[6, 47] = (74, 38, 32, 255)
+    # Shaded curved ivory tusks (uv 20,42 -> 20..29, 42..49)
+    for y in range(42, 50):
+        for x in range(20, 30):
+            px[x, y] = (255, 250, 236, 255) if y < 45 else ((232, 218, 192, 255) if y < 48 else (164, 142, 114, 255))
+    # Head front face (uv 30,26 size 9x8x8 -> front x=38..46, y=34..41)
+    # Furrowed brow + glowing crimson-amber angry eyes + scar!
+    for bx in range(38, 47):
+        px[bx, 35] = (44, 24, 18, 255)
+    px[39, 36] = (255, 232, 162, 255)
+    px[40, 36] = (212, 34, 34, 255)
+    px[44, 36] = (212, 34, 34, 255)
+    px[45, 36] = (255, 232, 162, 255)
+    px[41, 37] = (168, 114, 96, 255)  # Battle scar across cheek
+    px[42, 38] = (168, 114, 96, 255)
+    # Dark cloven hooves (uv 0,50 & 14,50 -> bottom of legs y=57..60)
+    for y in range(57, 61):
+        for x in range(0, 28):
+            px[x, y] = (34, 24, 22, 255) if x % 2 == 0 else (52, 38, 34, 255)
     boar.save(ENT_TEX / "boar.png")
 
-    # 3. Orc Warrior (64x64 — olive-green skin, tusks, iron armor pauldrons, leather belt)
+    # ------------------------------------------------------------------
+    # 3. ORC WARRIOR (64x64 — textured war-painted olive-moss skin,
+    #    riveted iron pauldrons, leather war-harness, brass belt, tusks!)
+    # ------------------------------------------------------------------
     orc = Image.new("RGBA", (64, 64))
-    fill_scaled_skin(orc, (84, 126, 58), (54, 86, 36), 503)
-    d = ImageDraw.Draw(orc)
-    # Armored leather/iron torso (uv 0,18 size 11x13x7 -> y=18..37)
-    d.rectangle([0, 25, 35, 37], fill=(82, 58, 38, 255))
-    d.rectangle([7, 25, 17, 36], fill=(102, 72, 46, 255), outline=(56, 38, 24, 255))
-    d.line([(7, 25), (17, 35)], fill=(148, 152, 160, 255), width=2)  # iron baldric strap
-    # Belt & war kilt (uv 0,38)
-    d.rectangle([0, 38, 35, 47], fill=(64, 44, 28, 255))
-    d.rectangle([10, 44, 14, 46], fill=(208, 156, 56, 255))  # brass buckle
-    # Iron pauldrons (uv 36,36)
-    d.rectangle([36, 36, 63, 47], fill=(124, 130, 140, 255))
-    for x in range(38, 62, 4):
-        d.line([(x, 36), (x, 47)], fill=(78, 82, 92, 255))
-    # White tusks (uv 36,6)
-    d.rectangle([36, 6, 43, 12], fill=(246, 240, 224, 255))
-    # Head front face (uv 0,0 size 9x9x9 -> front x=9..18, y=9..18)
-    d.rectangle([10, 12, 11, 13], fill=(224, 52, 34, 255))
-    d.rectangle([15, 12, 16, 13], fill=(224, 52, 34, 255))
-    d.line([(11, 16), (15, 16)], fill=(44, 64, 30, 255))
-    # Boots on legs (uv 0,48)
-    d.rectangle([0, 56, 24, 63], fill=(58, 42, 28, 255))
+    paint_fur(orc, [(44, 72, 28), (68, 106, 44), (92, 136, 60), (118, 162, 78)], 503)
+    px = orc.load()
+    # Leather armor vest & diagonal iron baldric (torso uv 0,18 size 11x13x7 -> y=25..37, x=0..35)
+    for y in range(25, 38):
+        for x in range(0, 36):
+            px[x, y] = (68, 44, 28, 255) if (x + y) % 3 == 0 else (96, 64, 40, 255)
+            if y in (25, 37):
+                px[x, y] = (46, 28, 18, 255)
+    # Iron studded baldric across chest front (x=7..17, y=25..37)
+    for k in range(11):
+        for w in (0, 1):
+            bx, by = 7 + k, 25 + k + w
+            if by <= 37:
+                px[bx, by] = (182, 190, 202, 255) if k % 2 == 0 else (112, 118, 130, 255)
+    # Belt & War Kilt (uv 0,38 -> 0..35, 38..47) with brass buckle
+    for y in range(38, 48):
+        for x in range(0, 36):
+            px[x, y] = (46, 30, 20, 255) if y in (38, 44) else (76, 52, 34, 255)
+    for y in range(42, 46):
+        for x in range(10, 15):
+            px[x, y] = (244, 196, 68, 255) if (x in (10, 14) or y in (42, 45)) else (162, 108, 28, 255)
+    # Riveted Forged Iron Pauldrons (uv 36,36 -> 36..63, 36..47)
+    for y in range(36, 48):
+        for x in range(36, 64):
+            if y in (36, 47):
+                px[x, y] = (54, 58, 68, 255)
+            elif y == 37:
+                px[x, y] = (212, 220, 232, 255)
+            elif x % 5 == 0:
+                px[x, y] = (78, 84, 96, 255)
+            else:
+                px[x, y] = (144, 152, 166, 255)
+            if y in (39, 44) and x % 5 == 2:
+                px[x, y] = (232, 186, 68, 255)  # Brass studs!
+    # Ivory tusks (uv 36,6 -> 36..43, 6..12)
+    for y in range(6, 13):
+        for x in range(36, 44):
+            px[x, y] = (252, 246, 230, 255) if y < 10 else (206, 192, 164, 255)
+    # Head front face (uv 0,0 size 9x9x9 -> front x=9..17, y=9..17): fierce eyes, war paint & grimace!
+    for wx in (9, 10, 16, 17):
+        px[wx, 14] = (168, 28, 36, 255)  # Crimson clan warpaint stripes!
+    px[10, 11] = (34, 52, 22, 255)
+    px[11, 11] = (34, 52, 22, 255)
+    px[15, 11] = (34, 52, 22, 255)
+    px[16, 11] = (34, 52, 22, 255)
+    px[10, 12] = (255, 226, 132, 255)
+    px[11, 12] = (218, 36, 32, 255)
+    px[15, 12] = (218, 36, 32, 255)
+    px[16, 12] = (255, 226, 132, 255)
+    for mx in range(11, 16):
+        px[mx, 15] = (38, 56, 24, 255)
+    # Leather boots on legs (uv 0,48 -> y=56..63)
+    for y in range(56, 64):
+        for x in range(0, 26):
+            px[x, y] = (46, 30, 20, 255) if y in (56, 63) else (78, 54, 36, 255)
     orc.save(ENT_TEX / "orc.png")
 
-    # 4. Medieval Wizard (64x64 — indigo arcane robes, gold stars, silver beard, glowing staff orb)
+    # ------------------------------------------------------------------
+    # 4. MEDIEVAL WIZARD (64x64 — starry midnight-indigo velvet robes,
+    #    embroidered golden runes, shaded silver beard, glowing staff orb!)
+    # ------------------------------------------------------------------
     wiz = Image.new("RGBA", (64, 64))
-    fill_scaled_skin(wiz, (38, 52, 128), (24, 32, 86), 504)
-    d = ImageDraw.Draw(wiz)
-    # Face skin (uv 0,0 size 8x8x8 -> front x=8..16, y=8..16)
-    d.rectangle([8, 8, 15, 15], fill=(224, 186, 156, 255))
-    d.point((10, 11), fill=(46, 186, 248, 255))  # glowing arcane eyes!
-    d.point((13, 11), fill=(46, 186, 248, 255))
-    # Silver-white beard (uv 32,0)
-    d.rectangle([32, 0, 47, 12], fill=(224, 228, 236, 255))
-    for x in range(33, 46, 2):
-        d.line([(x, 0), (x, 12)], fill=(186, 192, 206, 255))
-    # Gold rune trim on robes & hat brim
-    d.line([(0, 42), (30, 42)], fill=(238, 192, 64, 255))
-    d.line([(0, 52), (35, 52)], fill=(238, 192, 64, 255))
-    for sx, sy in [(8, 28), (12, 34), (40, 38), (44, 48)]:
-        d.point((sx, sy), fill=(252, 224, 96, 255))
-    # Wooden staff shaft (uv 56,20)
-    d.rectangle([56, 20, 63, 45], fill=(116, 78, 42, 255))
-    # Glowing arcane crystal orb on staff (uv 48,54)
-    d.rectangle([48, 54, 63, 63], fill=(116, 226, 255, 255))
-    d.rectangle([52, 56, 59, 61], fill=(226, 250, 255, 255))
+    paint_fur(wiz, [(20, 26, 76), (32, 44, 112), (46, 64, 146), (62, 86, 174)], 504)
+    px = wiz.load()
+    # Weathered sage face (uv 0,0 size 8x8x8 -> front x=8..15, y=8..15)
+    for y in range(8, 16):
+        for x in range(8, 16):
+            px[x, y] = (232, 194, 164, 255) if y < 13 else (208, 168, 138, 255)
+    # Bushy silver eyebrows + glowing arcane cyan eyes
+    for ex in (9, 10, 13, 14):
+        px[ex, 10] = (224, 230, 242, 255)
+    px[10, 11] = (92, 226, 255, 255)
+    px[13, 11] = (92, 226, 255, 255)
+    px[9, 11] = (255, 255, 255, 255)
+    px[14, 11] = (255, 255, 255, 255)
+    # Flowing shaded silver-white beard (uv 32,0 -> 32..47, 0..12)
+    for y in range(0, 13):
+        for x in range(32, 48):
+            strand = (x + y // 3) % 3
+            px[x, y] = [(178, 186, 204, 255), (218, 224, 236, 255), (246, 250, 255, 255)][strand]
+    # Embroidered gold arcane trim & celestial stars on robes and wizard hat!
+    for x in range(0, 48):
+        px[x, 41] = (176, 118, 26, 255)
+        px[x, 42] = (248, 204, 72, 255)
+        px[x, 51] = (176, 118, 26, 255)
+        px[x, 52] = (248, 204, 72, 255)
+    for sx, sy in [(6, 28), (11, 33), (15, 26), (22, 31), (38, 36), (44, 46), (26, 56), (10, 58)]:
+        px[sx, sy] = (255, 242, 146, 255)
+        for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            if 0 <= sx + dx < 64 and 0 <= sy + dy < 64:
+                px[sx + dx, sy + dy] = (232, 174, 48, 255)
+    # Carved gnarled wood staff (uv 56,20 -> 56..63, 20..45)
+    for y in range(20, 46):
+        for x in range(56, 64):
+            px[x, y] = (138, 92, 48, 255) if (x + y) % 3 != 0 else (88, 54, 26, 255)
+            if y in (22, 23, 34, 35):
+                px[x, y] = (238, 192, 62, 255)
+    # Radiant arcane crystal orb (uv 48,54 -> 48..63, 54..63)
+    for y in range(54, 64):
+        for x in range(48, 64):
+            d = math.hypot(x - 55.5, y - 58.5)
+            if d < 2.2:
+                px[x, y] = (248, 255, 255, 255)
+            elif d < 4.5:
+                px[x, y] = (128, 228, 255, 255)
+            else:
+                px[x, y] = (54, 132, 238, 255)
     wiz.save(ENT_TEX / "wizard.png")
 
-    # 5. Dragon Fireball (32x32 glowing molten core)
-    fb = Image.new("RGBA", (32, 32), (242, 118, 24, 255))
-    d = ImageDraw.Draw(fb)
-    for y in range(0, 32, 2):
-        for x in range(0, 32, 2):
-            c = (255, 226, 92, 255) if (x + y) % 4 == 0 else (218, 54, 18, 255)
-            d.rectangle([x, y, x + 1, y + 1], fill=c)
+    # ------------------------------------------------------------------
+    # 5. DRAGON FIREBALL (32x32 swirling molten solar-ember core!)
+    # ------------------------------------------------------------------
+    fb = Image.new("RGBA", (32, 32))
+    px = fb.load()
+    for y in range(32):
+        for x in range(32):
+            d = math.hypot((x % 16) - 7.5, (y % 16) - 7.5)
+            swirl = math.sin(x * 0.45) + math.cos(y * 0.45)
+            v = d + swirl * 1.4
+            if v < 3.5:
+                px[x, y] = (255, 250, 204, 255)
+            elif v < 5.5:
+                px[x, y] = (255, 208, 64, 255)
+            elif v < 7.8:
+                px[x, y] = (242, 108, 22, 255)
+            else:
+                px[x, y] = (176, 28, 18, 255)
     fb.save(ENT_TEX / "dragon_fireball.png")
 
-    # 6. Arcane Bolt (32x32 radiant violet-cyan crystal orb)
-    ab = Image.new("RGBA", (32, 32), (118, 68, 238, 255))
-    d = ImageDraw.Draw(ab)
-    for y in range(0, 32, 2):
-        for x in range(0, 32, 2):
-            c = (146, 236, 255, 255) if (x + y) % 4 == 0 else (98, 42, 214, 255)
-            d.rectangle([x, y, x + 1, y + 1], fill=c)
+    # ------------------------------------------------------------------
+    # 6. ARCANE BOLT (32x32 shimmering astral starlight-sapphire orb!)
+    # ------------------------------------------------------------------
+    ab = Image.new("RGBA", (32, 32))
+    px = ab.load()
+    for y in range(32):
+        for x in range(32):
+            d = math.hypot((x % 16) - 7.5, (y % 16) - 7.5)
+            swirl = math.sin(x * 0.5 - y * 0.3) * 1.3
+            v = d + swirl
+            if v < 3.2:
+                px[x, y] = (242, 254, 255, 255)
+            elif v < 5.4:
+                px[x, y] = (128, 228, 255, 255)
+            elif v < 7.8:
+                px[x, y] = (108, 78, 242, 255)
+            else:
+                px[x, y] = (58, 28, 154, 255)
     ab.save(ENT_TEX / "arcane_bolt.png")
 
 
-# --- 6. ASSEMBLE RP/texts/en_US.lang ---
+# ==============================================================================
+# 6. ASSEMBLE VALID BEDROCK RP/texts/en_US.lang (strictly ## comments!)
+# ==============================================================================
+CUSTOM_ITEM_NAMES = {
+    "citrine_shard": "Citrine Crystal",
+    "citrine_staff": "Citrine Sun Staff",
+    "sapphire_staff": "Sapphire Frost Staff",
+    "ruby_staff": "Ruby Ember Staff",
+    "corn": "Golden Corn",
+    "corn_seeds": "Corn Kernels",
+    "turnip_stew": "Medieval Turnip Stew",
+    "wayfinder_compass": "Medieval Wayfinder",
+}
+
+
 def gen_rp_lang() -> None:
     lines = [
         "pack.name=Larson's Medieval Mod (Resource Pack)",
-        "pack.description=Textures, 3D armor, custom mobs, crystal geodes, and medieval assets for Larson's Medieval Mod.",
+        "pack.description=Handcrafted pixel-art textures, 3D armor, custom mobs, crystal geodes, tall biome trees, and medieval structures.",
         "",
-        "# Custom Blocks",
+        "## Custom Blocks",
         f"tile.{NS}:ruby_ore.name=Ruby Ore",
         f"tile.{NS}:deepslate_ruby_ore.name=Deepslate Ruby Ore",
         f"tile.{NS}:sapphire_ore.name=Sapphire Ore",
@@ -1000,12 +2070,17 @@ def gen_rp_lang() -> None:
         f"tile.{NS}:large_citrine_bud.name=Large Citrine Bud",
         f"tile.{NS}:citrine_cluster.name=Citrine Cluster",
         f"tile.{NS}:citrine_lantern.name=Citrine Lantern",
+        f"tile.{NS}:golden_autumn_leaves.name=Golden Autumn Leaves",
+        f"tile.{NS}:frost_pine_leaves.name=Frost Pine Leaves",
+        f"tile.{NS}:shadowwood_leaves.name=Shadowwood Leaves",
+        f"tile.{NS}:elder_willow_leaves.name=Elder Willow Leaves",
+        f"tile.{NS}:palm_frond_leaves.name=Palm Frond Leaves",
         f"tile.{NS}:strawberry_crop.name=Strawberry Plant",
         f"tile.{NS}:corn_crop.name=Golden Corn Stalk",
         f"tile.{NS}:turnip_crop.name=Turnip Plant",
         f"tile.{NS}:frostberry_crop.name=Frostberry Bush",
         "",
-        "# Custom Entities & Spawn Eggs",
+        "## Custom Entities & Spawn Eggs",
         f"entity.{NS}:overworld_dragon.name=Overworld Dragon",
         f"item.spawn_egg.entity.{NS}:overworld_dragon.name=Spawn Overworld Dragon",
         f"entity.{NS}:boar.name=Wild Boar",
@@ -1017,13 +2092,18 @@ def gen_rp_lang() -> None:
         f"entity.{NS}:dragon_fireball.name=Dragon Fireball",
         f"entity.{NS}:arcane_bolt.name=Arcane Bolt",
         "",
-        "# Custom Items",
+        "## Custom Items",
     ]
+    item_lang: dict[str, str] = {}
+    for f in sorted((BP / "items").glob("*.json")):
+        stem = f.stem
+        pretty = CUSTOM_ITEM_NAMES.get(stem) or " ".join(w.capitalize() for w in stem.split("_"))
+        item_lang[f"item.{NS}:{stem}"] = pretty
     item_lang_path = ROOT / "tools" / "_item_lang.json"
     if item_lang_path.exists():
-        item_lang = json.loads(item_lang_path.read_text(encoding="utf-8"))
-        for k, v in sorted(item_lang.items()):
-            lines.append(f"{k}={v}")
+        item_lang.update(json.loads(item_lang_path.read_text(encoding="utf-8")))
+    for k, v in sorted(item_lang.items()):
+        lines.append(f"{k}={v}")
 
     (RP / "texts" / "en_US.lang").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -1036,7 +2116,7 @@ def main() -> None:
     gen_entity_textures()
     gen_rp_lang()
     print(
-        f"Generated textures: {len(list(BLK_TEX.glob('*.png')))} blocks, "
+        f"Generated handcrafted pixel-art textures: {len(list(BLK_TEX.glob('*.png')))} blocks, "
         f"{len(list(ITM_TEX.glob('*.png')))} items, "
         f"{len(list(ARM_TEX.glob('*.png')))} armor layers, "
         f"{len(list(ENT_TEX.glob('*.png')))} entities, + pack_icon.png & en_US.lang."

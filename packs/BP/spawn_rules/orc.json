@@ -30,7 +30,7 @@
           "underground": 4
         },
         "minecraft:biome_filter": {
-          "any_of": [
+          "all_of": [
             {
               "test": "has_biome_tag",
               "operator": "==",

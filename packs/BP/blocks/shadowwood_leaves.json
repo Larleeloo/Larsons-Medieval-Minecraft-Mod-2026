@@ -1,0 +1,50 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:block": {
+    "description": {
+      "identifier": "larsons_medieval:shadowwood_leaves",
+      "menu_category": {
+        "category": "nature",
+        "group": "minecraft:itemGroup.name.leaves"
+      }
+    },
+    "components": {
+      "minecraft:geometry": "minecraft:geometry.full_block",
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "larsons_medieval:shadowwood_leaves",
+          "render_method": "alpha_test",
+          "ambient_occlusion": 1.0,
+          "face_dimming": true
+        }
+      },
+      "minecraft:destructible_by_mining": {
+        "base_time_to_destroy": 0.3,
+        "item_specific_speeds": [
+          {
+            "destroy_speed": 0.05,
+            "item": {
+              "tags": "q.any_tag('minecraft:is_hoe', 'minecraft:is_shears')"
+            }
+          }
+        ]
+      },
+      "minecraft:destructible_by_explosion": {
+        "explosion_resistance": 0.2
+      },
+      "minecraft:flammable": {
+        "catch_chance_modifier": 30,
+        "destroy_chance_modifier": 60
+      },
+      "minecraft:light_dampening": 1,
+      "minecraft:tags": [
+        "minecraft:is_hoe_item_destructible"
+      ],
+      "minecraft:sound": {
+        "sound": "grass"
+      },
+      "minecraft:map_color": "#253e52",
+      "minecraft:loot": "loot_tables/larsons_medieval/blocks/shadowwood_leaves.json"
+    }
+  }
+}

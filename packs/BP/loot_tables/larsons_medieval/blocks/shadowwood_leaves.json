@@ -1,0 +1,38 @@
+{
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "match_tool",
+          "item": "minecraft:shears"
+        }
+      ],
+      "entries": [
+        {
+          "type": "item",
+          "name": "larsons_medieval:shadowwood_leaves"
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "empty",
+          "weight": 68
+        },
+        {
+          "type": "item",
+          "name": "minecraft:stick",
+          "weight": 22
+        },
+        {
+          "type": "item",
+          "name": "minecraft:dark_oak_sapling",
+          "weight": 10
+        }
+      ]
+    }
+  ]
+}

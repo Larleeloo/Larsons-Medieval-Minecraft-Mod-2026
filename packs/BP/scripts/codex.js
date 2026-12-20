@@ -57,9 +57,9 @@ async function openCodexMenu(player) {
         `Choose a chapter below:`
     )
     .button("Seasons & Crops")
-    .button("Dynamic Weapons Guide")
-    .button("Ores, Bronze & Geodes")
-    .button("Medieval Mobs & Dragons")
+    .button("Dynamic Weapons & Staves")
+    .button("Ores, Geodes & Tall Trees")
+    .button("Medieval Mobs & Structures")
     .button("Locate Nearest Structures");
 
   let res;
@@ -80,7 +80,7 @@ async function openCodexMenu(player) {
           `§eSummer:§r Golden Corn (1.85x), Melons, Sugar Cane\n` +
           `§6Autumn:§r Turnips (1.85x), Pumpkins, Beetroots\n` +
           `§bWinter:§r Frostberries (1.85x) & hardy Turnips\n\n` +
-          `§7• Break Tall Grass/Ferns or visit Medieval Villages to gather seasonal seeds.\n` +
+          `§7• Break Tall Grass/Ferns or visit Medieval Villages (complete with Glass Greenhouses!) to gather seasonal seeds.\n` +
           `• Right-click mature crops to harvest & replant.\n` +
           `• Place Glass overhead to create a Greenhouse for off-season crops!`
       )
@@ -88,7 +88,7 @@ async function openCodexMenu(player) {
     await infoForm.show(player);
   } else if (res.selection === 1) {
     infoForm
-      .title("Dynamic Weapon Scaling")
+      .title("Dynamic Weapons & Arcane Staves")
       .body(
         `§6Every weapon scales dynamically against what you fight:§r\n\n` +
           `§e• Warhammers:§r +18% per armor piece worn (up to +72%) & +35% vs Skeletons/Golems!\n` +
@@ -96,32 +96,35 @@ async function openCodexMenu(player) {
           `§e• Halberds:§r Extended 4.5-block piercing reach + +50% vs Dragons & +35% vs Large foes.\n` +
           `§e• Daggers:§r Ultra-fast +60% Backstab & +40% vs Wizards/Casters.\n` +
           `§e• Greatswords:§r +35% vs Bosses & Heavy foes + Sweeping AoE cleave!\n` +
-          `§e• Arcane Staves:§r Right-click to cast elemental bolts + +45% melee vs Undead.\n` +
-          `§e• Material Affinities:§r Ruby scorches Undead, Sapphire breaks Dragon/Mage wards, Emerald slays Orcs, Bronze pierces Beasts & Armor.`
+          `§e• Arcane Staves (Right-Click to Cast!):§r\n` +
+          `  §cRuby Ember Staff:§r Blazing fireball + AoE fire scorch.\n` +
+          `  §bSapphire Frost Staff:§r Frost bolt + Slowness III & frost nova.\n` +
+          `  §eCitrine Sun Staff:§r Radiant bolt + bonus Smite vs Undead/Wizards + heals caster 1 heart!`
       )
       .button("Close");
     await infoForm.show(player);
   } else if (res.selection === 2) {
     infoForm
-      .title("Ores, Bronze & Geodes")
+      .title("Ores, Geodes & Tall Biome Trees")
       .body(
-        `§c• Ruby Ore:§r Found Y -56 to 28. High-tier crimson tools, weapons & Fire-Resistant armor set.\n` +
-          `§9• Sapphire Ore:§r Found Y -48 to 40. High-enchantability azure tools, weapons & Water-Breathing armor set.\n` +
-          `§a• Common Emeralds:§r Emerald Ore now generates across ALL Overworld biomes (Y -48 to 96) and crafts Emerald weapons & armor!\n` +
-          `§6• Bronze Alloy:§r Craft 2 Copper + 1 Iron (ingots or raw) -> Raw Bronze Blend -> smelt into Bronze Ingots! Bronze Armor matches Diamond protection; Bronze Tools match Iron!\n` +
-          `§f• Quartz Geodes & §eCitrine Geodes:§r Generate underground with regenerating Budding Crystal blocks.`
+        `§c• Ruby Ore:§r Y -56 to 28. High-tier crimson tools, weapons & Fire-Resistant armor.\n` +
+          `§9• Sapphire Ore:§r Y -48 to 40. Azure tools, weapons & Water-Breathing armor.\n` +
+          `§a• Common Emeralds:§r Generates across ALL Overworld biomes (Y -48 to 96) for Emerald gear!\n` +
+          `§6• Bronze Alloy:§r Craft 2 Copper + 1 Iron -> Raw Bronze Blend -> smelt into Bronze Ingots (Diamond-grade armor!).\n` +
+          `§f• Quartz & §eCitrine Geodes:§r Underground crystal chambers with regenerating Budding blocks.\n` +
+          `§2• 16 Tall Custom Biome Trees:§r Towering 21-31 block custom trees now grow across EVERY Overworld biome — including Sovereign Oaks, Shadowwoods, Autumn Poplars, Frostspire Pines, Elder Willows, Oasis Palms, Titan Redwoods, Imperial Cherry & more!`
       )
       .button("Close");
     await infoForm.show(player);
   } else if (res.selection === 3) {
     infoForm
-      .title("Medieval Mobs & Dragons")
+      .title("Medieval Mobs & Grand Structures")
       .body(
-        `§4• Overworld Dragon:§r 120 HP, NO regen towers! Guards glittering Treasure Hoards loaded with gems, armor & weapons. Drops Dragon Scales for the Dragonbane Greatsword.\n` +
+        `§4• Overworld Dragon:§r 120 HP, NO regen towers! Guards grand scorched obsidian Treasure Hoards. Drops Dragon Scales for the Dragonbane Greatsword.\n` +
           `§6• Wild Boars:§r Hostile tusked pigs roaming forests, plains & taigas.\n` +
-          `§2• Orcs:§r Brutal green warriors wielding battleaxes & warhammers; garrison Castles, Keeps & Dungeons.\n` +
-          `§5• Wizards:§r Arcane spellcasters inhabiting Wizard Towers & dark forests.\n` +
-          `§7• Armored Fortress Undead:§r Zombies & Skeletons inside Castles, Keeps, Wizard Towers & Dungeons spawn heavily armored!`
+          `§2• Orcs:§r Brutal green warriors garrisoning Castles, Keeps & Catacombs.\n` +
+          `§5• Wizards:§r Arcane spellcasters inhabiting Grand Wizard Towers & dark forests.\n` +
+          `§e• Grand Landmarks:§r Explore 41x41 Castles, Citadel Keeps, 38-tall Wizard Towers, 4-wing Spiral-Stair Catacombs, Dragon Amphitheaters & road-connected Medieval Villages with Taverns, Blacksmiths, Windmills & Glass Greenhouses!`
       )
       .button("Close");
     await infoForm.show(player);

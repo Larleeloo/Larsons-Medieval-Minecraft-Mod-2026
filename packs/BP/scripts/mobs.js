@@ -98,7 +98,7 @@ export function initMobSystems() {
     if (entity.dimension.id !== "minecraft:overworld") return;
 
     if (UNDEAD_SOLDIERS.has(entity.typeId)) {
-      if (isNearFortification(entity.location, 44)) {
+      if (isNearFortification(entity.location, 52)) {
         system.runTimeout(() => equipCastleGarrisonMob(entity, false), 2);
       }
       return;

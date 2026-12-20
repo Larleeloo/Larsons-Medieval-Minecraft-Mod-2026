@@ -63,8 +63,7 @@
         "priority": 0
       },
       "minecraft:behavior.hurt_by_target": {
-        "priority": 1,
-        "alert_same_type": true
+        "priority": 1
       },
       "minecraft:behavior.nearest_attackable_target": {
         "priority": 2,
@@ -113,10 +112,8 @@
         "priority": 7
       },
       "minecraft:physics": {},
-      "minecraft:pushable": {
-        "is_pushable": true,
-        "is_pushable_by_piston": true
-      },
+      "minecraft:pushable_by_entity": {},
+      "minecraft:pushable_by_block": {},
       "minecraft:conditional_bandwidth_optimization": {}
     }
   }

@@ -28,15 +28,15 @@
         "on_hit": {
           "impact_damage": {
             "damage": {
-              "min": 5,
-              "max": 7
+              "min": 6,
+              "max": 8
             },
             "knockback": true
           },
           "remove_on_hit": {}
         },
-        "power": 1.6,
-        "gravity": 0.01,
+        "power": 1.7,
+        "gravity": 0.008,
         "inertia": 1.0,
         "anchor": "eye_height",
         "offset": [
@@ -44,19 +44,12 @@
           -0.1,
           0
         ],
-        "lifetime": {
-          "min": 6.0,
-          "max": 8.0
-        },
+        "isolated_physics": false,
         "particle": "crit"
       },
       "minecraft:physics": {
         "has_gravity": false,
         "has_collision": true
-      },
-      "minecraft:pushable": {
-        "is_pushable": false,
-        "is_pushable_by_piston": false
       }
     }
   }

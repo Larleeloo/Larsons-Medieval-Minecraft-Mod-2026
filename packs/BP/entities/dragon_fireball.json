@@ -47,19 +47,12 @@
         "catch_fire": true,
         "on_fire_time": 4,
         "reflect_on_hurt": true,
-        "lifetime": {
-          "min": 8.0,
-          "max": 10.0
-        },
+        "isolated_physics": false,
         "particle": "flame"
       },
       "minecraft:physics": {
         "has_gravity": false,
         "has_collision": true
-      },
-      "minecraft:pushable": {
-        "is_pushable": false,
-        "is_pushable_by_piston": false
       }
     }
   }

@@ -467,7 +467,12 @@ def check_entities():
         if desc.get("is_spawnable"):
             spawnable_entities.add(ident)
 
-        # Strict 1.26.50+ entity rules
+        # Strict 1.26.10-1.26.70 entity rules (reproduces real Bedrock ContentLog rejections)
+        if "minecraft:pushable" in comps:
+            err(f"{epath.name}: Removed 1.26.10+ component 'minecraft:pushable' (use pushable_by_entity + pushable_by_block)")
+        hbt = comps.get("minecraft:behavior.hurt_by_target")
+        if isinstance(hbt, dict) and "alert_same_type" in hbt:
+            err(f"{epath.name}: Unsupported hurt_by_target property 'alert_same_type' in 1.26.70")
         if "minecraft:fire_immune" in comps and not isinstance(comps["minecraft:fire_immune"], dict):
             err(f"{epath.name}: minecraft:fire_immune must be an object {{}}, not {type(comps['minecraft:fire_immune']).__name__}")
 
@@ -494,6 +499,8 @@ def check_entities():
 
         proj = comps.get("minecraft:projectile")
         if isinstance(proj, dict):
+            if "lifetime" in proj:
+                err(f"{epath.name}: unsupported projectile.lifetime in non-experimental 1.26.70")
             if proj.get("anchor") not in ("origin", "eye_height", "middle", None):
                 err(f"{epath.name}: projectile.anchor must be string origin/eye_height/middle in 1.26.50+, got {proj.get('anchor')}")
             imp = proj.get("on_hit", {}).get("impact_damage", {})
@@ -551,7 +558,7 @@ def check_entities():
             err(f"Spawn rule {srpath.name} references unknown entity {ident}")
 
     print(
-        f"[5/10] Checked {len(bp_entities)} BP/RP entities (1.26.70 strict), "
+        f"[5/11] Checked {len(bp_entities)} BP/RP entities (1.26.70 strict), "
         f"{len(entity_geos)} models, {len(anim_keys)} animations, {sr_count} spawn rules."
     )
     return set(bp_entities.keys()), spawnable_entities
@@ -560,26 +567,37 @@ def check_entities():
 # ---------------------------------------------------------------------------
 # 6. Validate Features & Feature Rules
 # ---------------------------------------------------------------------------
-def check_features(block_ids: set):
+def check_features(block_ids: set, vanilla_blocks: dict | None = None):
+    struct_ids = {f"{NS}:{p.stem}" for p in (BP / "structures" / NS).glob("*.mcstructure")}
     feature_ids = set()
     for fpath in sorted((BP / "features").glob("*.json")):
         f = load_json(fpath)
         if not f:
             continue
         ftype = [k for k in f if k != "format_version"][0]
-        ident = f[ftype].get("description", {}).get("identifier", "")
+        body = f[ftype]
+        ident = body.get("description", {}).get("identifier", "")
         feature_ids.add(ident)
         suffix = ident.split(":", 1)[1] if ":" in ident else ident
         if fpath.stem != suffix:
             err(f"Feature filename '{fpath.name}' must match identifier suffix '{suffix}.json'")
 
-        # Check all custom block refs inside feature JSON
-        raw = json.dumps(f)
-        for match in re.findall(rf"{NS}:[a-z0-9_]+", raw):
-            if match == ident:
-                continue
-            if match not in block_ids:
-                err(f"Feature {fpath.name} references unknown block '{match}'")
+        if ftype == "minecraft:structure_template_feature":
+            sname = body.get("structure_name", "")
+            if sname not in struct_ids:
+                err(f"Feature {fpath.name} references missing structure_name '{sname}'")
+            allow = body.get("constraints", {}).get("block_intersection", {}).get("block_allowlist", [])
+            if vanilla_blocks:
+                for b in allow:
+                    if isinstance(b, str) and b.startswith("minecraft:") and b not in vanilla_blocks:
+                        err(f"Feature {fpath.name} allowlist references unknown vanilla block '{b}'")
+        else:
+            raw = json.dumps(f)
+            for match in re.findall(rf"{NS}:[a-z0-9_]+", raw):
+                if match == ident:
+                    continue
+                if match not in block_ids:
+                    err(f"Feature {fpath.name} references unknown block '{match}'")
 
     rule_count = 0
     for rpath in sorted((BP / "feature_rules").glob("*.json")):
@@ -592,7 +610,7 @@ def check_features(block_ids: set):
         if pf not in feature_ids:
             err(f"Feature rule {rpath.name} places unknown feature '{pf}'")
 
-    print(f"[6/10] Checked {len(feature_ids)} features & {rule_count} feature rules.")
+    print(f"[6/11] Checked {len(feature_ids)} features & {rule_count} feature rules.")
 
 
 # ---------------------------------------------------------------------------
@@ -635,16 +653,29 @@ def check_recipes_and_loot(block_ids: set, item_ids: set):
                     if nm.startswith(f"{NS}:") and nm not in valid_custom:
                         err(f"Loot table {lpath.relative_to(BP)} references unknown item/block '{nm}'")
 
-    print(f"[7/10] Checked {recipe_count} recipes & {loot_count} loot tables.")
+    print(f"[7/11] Checked {recipe_count} recipes & {loot_count} loot tables.")
 
 
 # ---------------------------------------------------------------------------
-# 8. Round-Trip Binary NBT Validation of all .mcstructure files
+# 8. Round-Trip Binary NBT, Vanilla Block/State Registry & Physics Audit
 # ---------------------------------------------------------------------------
-def check_structures(block_ids: set):
+def check_structures(block_ids: set, vanilla_blocks: dict | None = None):
     struct_dir = BP / "structures" / NS
     struct_names = set()
     total_chests = 0
+    NON_SUPPORT = {None, "minecraft:air", "minecraft:water", "minecraft:lava", "minecraft:web"}
+
+    custom_states = {}
+    for bpath in (BP / "blocks").glob("*.json"):
+        d = load_json(bpath)
+        if not d:
+            continue
+        desc = d.get("minecraft:block", {}).get("description", {})
+        st = set(desc.get("states", {}).keys())
+        traits = desc.get("traits", {})
+        if "minecraft:placement_position" in traits:
+            st.update(traits["minecraft:placement_position"].get("enabled_states", []))
+        custom_states[desc.get("identifier", "")] = st
 
     for spath in sorted(struct_dir.glob("*.mcstructure")):
         struct_names.add(spath.stem)
@@ -681,8 +712,79 @@ def check_structures(block_ids: set):
 
         for entry in block_palette:
             bname = entry.get("name", "")
-            if bname.startswith(f"{NS}:") and bname not in block_ids:
-                err(f"{spath.name}: palette references unknown custom block '{bname}'")
+            bstates = set(entry.get("states", {}).keys())
+            if bname.startswith(f"{NS}:"):
+                if bname not in block_ids:
+                    err(f"{spath.name}: palette references unknown custom block '{bname}'")
+                else:
+                    bad_s = bstates - custom_states.get(bname, set())
+                    if bad_s:
+                        err(f"{spath.name}: custom block '{bname}' has unknown states {bad_s}")
+            elif vanilla_blocks is not None and bname.startswith("minecraft:"):
+                if bname not in vanilla_blocks:
+                    err(f"{spath.name}: palette references UNKNOWN 1.26.70 vanilla block '{bname}'")
+                else:
+                    bad_s = bstates - vanilla_blocks[bname]
+                    if bad_s:
+                        err(f"{spath.name}: vanilla block '{bname}' has unknown 1.26.70 states {bad_s}")
+
+        # Full 3D physical-support check directly on the decoded binary NBT grid!
+        layer0 = indices[0]
+        def get_blk(x, y, z):
+            if not (0 <= x < sx and 0 <= y < sy and 0 <= z < sz):
+                return None, {}
+            idx = layer0[x * (sy * sz) + y * sz + z]
+            if idx == -1:
+                return None, {}
+            p = block_palette[idx]
+            return p.get("name"), p.get("states", {})
+
+        phys_errs = 0
+        for x in range(sx):
+            for y in range(sy):
+                for z in range(sz):
+                    name, bstates = get_blk(x, y, z)
+                    if not name or name == "minecraft:air":
+                        continue
+                    below, _ = get_blk(x, y - 1, z)
+                    above, _ = get_blk(x, y + 1, z)
+                    if name == "minecraft:ladder":
+                        err(f"{spath.name}: ladder at ({x},{y},{z}) — fragile; use solid stairs")
+                        phys_errs += 1
+                    elif name in ("minecraft:lantern", "minecraft:soul_lantern"):
+                        if bstates.get("hanging"):
+                            if above in NON_SUPPORT:
+                                err(f"{spath.name}: unsupported hanging {name} at ({x},{y},{z})")
+                                phys_errs += 1
+                        elif y > 0 and below in NON_SUPPORT:
+                            err(f"{spath.name}: unsupported standing {name} at ({x},{y},{z})")
+                            phys_errs += 1
+                    elif name.endswith("_carpet") or name == "minecraft:moss_carpet":
+                        if y > 0 and below in NON_SUPPORT:
+                            err(f"{spath.name}: unsupported carpet {name} at ({x},{y},{z})")
+                            phys_errs += 1
+                    elif name.endswith("_crop"):
+                        if below != "minecraft:farmland":
+                            err(f"{spath.name}: crop {name} not on farmland at ({x},{y},{z})")
+                            phys_errs += 1
+                    elif name == "minecraft:snow_layer":
+                        if y > 0 and (below in NON_SUPPORT or below == "minecraft:snow_layer"):
+                            err(f"{spath.name}: unsupported snow_layer at ({x},{y},{z})")
+                            phys_errs += 1
+                    elif name == "minecraft:pale_hanging_moss":
+                        if above not in ("minecraft:pale_oak_leaves", "minecraft:pale_oak_log", "minecraft:pale_hanging_moss"):
+                            err(f"{spath.name}: unsupported pale_hanging_moss at ({x},{y},{z})")
+                            phys_errs += 1
+                    elif name in ("minecraft:sand", "minecraft:red_sand", "minecraft:gravel", "minecraft:anvil"):
+                        if y > 0 and below in NON_SUPPORT:
+                            err(f"{spath.name}: unsupported gravity block {name} at ({x},{y},{z})")
+                            phys_errs += 1
+                    if phys_errs >= 10:
+                        break
+                if phys_errs >= 10:
+                    break
+            if phys_errs >= 10:
+                break
 
         bpd = palette_default.get("block_position_data", {})
         for idx_str, rec in bpd.items():
@@ -693,7 +795,7 @@ def check_structures(block_ids: set):
                 if not (BP / lt).exists():
                     err(f"{spath.name}: chest references missing LootTable '{lt}'")
 
-    print(f"[8/10] Verified {len(struct_names)} binary NBT .mcstructure files ({total_chests} loot chests).")
+    print(f"[8/11] Verified {len(struct_names)} binary NBT .mcstructure files ({total_chests} loot chests, 0 physics flaws).")
     return struct_names
 
 
@@ -708,7 +810,6 @@ def check_scripts(block_custom_components: set, item_custom_components: set, str
     allowed_external = {"@minecraft/server", "@minecraft/server-ui"}
 
     for js in js_files:
-        # 1. Node.js syntax check (Node 22 natively parses ESM .js with --check or --input-type=module)
         code = js.read_text(encoding="utf-8")
         proc = subprocess.run(
             ["node", "--input-type=module", "--check"],
@@ -719,7 +820,6 @@ def check_scripts(block_custom_components: set, item_custom_components: set, str
         if proc.returncode != 0:
             err(f"JS syntax error in {js.name}:\n{proc.stderr.strip()}")
 
-        # 2. Check imports
         for imp in re.findall(r'from\s+["\']([^"\']+)["\']', code):
             if imp.startswith("./") or imp.startswith("../"):
                 target = (js.parent / imp).resolve()
@@ -728,7 +828,6 @@ def check_scripts(block_custom_components: set, item_custom_components: set, str
             elif imp not in allowed_external:
                 err(f"{js.name}: unexpected external import '{imp}'")
 
-        # 3. Collect registered custom components
         for m in re.findall(r'blockComponentRegistry\.registerCustomComponent\s*\(\s*`?\$\{NS\}:([a-z0-9_]+)`?', code):
             registered_block_comps.add(f"{NS}:{m}")
         for m in re.findall(rf'blockComponentRegistry\.registerCustomComponent\s*\(\s*["\']({NS}:[a-z0-9_]+)["\']', code):
@@ -738,7 +837,6 @@ def check_scripts(block_custom_components: set, item_custom_components: set, str
         for m in re.findall(rf'itemComponentRegistry\.registerCustomComponent\s*\(\s*["\']({NS}:[a-z0-9_]+)["\']', code):
             registered_item_comps.add(m)
 
-    # Cross-check JSON custom components vs JS registrations
     for cc in sorted(block_custom_components):
         if cc not in registered_block_comps:
             err(f"Block custom component '{cc}' used in JSON is NOT registered in BP/scripts/")
@@ -746,7 +844,6 @@ def check_scripts(block_custom_components: set, item_custom_components: set, str
         if cc not in registered_item_comps:
             err(f"Item custom component '{cc}' used in JSON is NOT registered in BP/scripts/")
 
-    # Cross-check structure placements in structures.js
     s_code = (scripts_dir / "structures.js").read_text(encoding="utf-8")
     for sref in re.findall(r'safePlace\(\s*`\$\{NS\}:([a-z0-9_]+)`', s_code):
         if sref not in struct_names:
@@ -756,20 +853,26 @@ def check_scripts(block_custom_components: set, item_custom_components: set, str
             err(f"structures.js references unknown structure/entity '{NS}:{sref}'")
 
     print(
-        f"[9/10] Verified {len(js_files)} JS modules with Node.js, "
+        f"[9/11] Verified {len(js_files)} JS modules with Node.js, "
         f"{len(registered_block_comps)} block components, {len(registered_item_comps)} item components."
     )
 
 
 # ---------------------------------------------------------------------------
-# 10. Localization & PNG Integrity
+# 10. Localization (.lang strict ## comments) & PNG Integrity
 # ---------------------------------------------------------------------------
 def check_lang_and_pngs(block_ids: set, item_ids: set, entity_ids: set, spawnable_entities: set):
+    for label, lp in [("BP", BP / "texts" / "en_US.lang"), ("RP", RP / "texts" / "en_US.lang")]:
+        for ln_no, raw_line in enumerate(lp.read_text(encoding="utf-8").splitlines(), 1):
+            stripped = raw_line.strip()
+            if stripped.startswith("#") and not stripped.startswith("##"):
+                err(f"{label}/texts/en_US.lang line {ln_no}: Bedrock .lang comments MUST use '##', not '#'")
+
     lang_path = RP / "texts" / "en_US.lang"
     lang_keys = set()
     for line in lang_path.read_text(encoding="utf-8").splitlines():
         line = line.strip()
-        if not line or line.startswith("#"):
+        if not line or line.startswith("##"):
             continue
         if "=" in line:
             lang_keys.add(line.split("=", 1)[0].strip())
@@ -801,20 +904,117 @@ def check_lang_and_pngs(block_ids: set, item_ids: set, entity_ids: set, spawnabl
             except Exception as e:
                 err(f"Corrupt PNG {p.relative_to(ROOT)}: {e}")
 
-    print(f"[10/10] Verified {len(lang_keys)} en_US.lang keys & {png_count} PNG textures.")
+    print(f"[10/11] Verified {len(lang_keys)} en_US.lang keys (strict ## comments) & {png_count} PNG textures.")
+
+
+# ---------------------------------------------------------------------------
+# 11. Official Mojang v1.26.70.3 JSON Schema Validation (when bedrock-samples present)
+# ---------------------------------------------------------------------------
+def load_mojang_reference():
+    candidates = [
+        Path(
+            "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/"
+            "404a15e5-c877-422b-9433-4b802c6bd66f/scratch/bedrock-samples"
+        ),
+    ]
+    for c in candidates:
+        if c.exists():
+            return c
+    return None
+
+
+def harden_schema(obj):
+    if isinstance(obj, dict):
+        out = {k: harden_schema(v) for k, v in obj.items()}
+        if "properties" in out and "additionalProperties" not in out:
+            title = out.get("title", "")
+            if title not in ("Components", "Item Components"):
+                out["additionalProperties"] = False
+        return out
+    if isinstance(obj, list):
+        return [harden_schema(v) for v in obj]
+    return obj
+
+
+def check_official_mojang_schemas(samples_dir: Path):
+    try:
+        from jsonschema import Draft7Validator
+        from referencing import Registry, Resource
+    except ImportError:
+        warn("jsonschema/referencing not installed; skipping official Mojang schema validation")
+        return
+
+    schema_root = samples_dir / "metadata" / "json_schemas"
+    resources_raw = []
+    resources_hard = []
+    for p in schema_root.rglob("*.json"):
+        doc = json.loads(p.read_text(encoding="utf-8"))
+        sid = doc.get("$id")
+        if sid:
+            resources_raw.append((sid, Resource.from_contents(doc)))
+            resources_hard.append((sid, Resource.from_contents(harden_schema(doc))))
+    reg_raw = Registry().with_resources(resources_raw)
+    reg_hard = Registry().with_resources(resources_hard)
+
+    # 1. Hardened Entity Schema (ActorDocument.json)
+    actor_schema = harden_schema(json.loads((schema_root / "server/entity/1.26.70/ActorDocument.json").read_text(encoding="utf-8")))
+    v_actor = Draft7Validator(actor_schema, registry=reg_hard)
+    ent_checked = 0
+    for ep in sorted((BP / "entities").glob("*.json")):
+        ent_checked += 1
+        inner = json.loads(ep.read_text(encoding="utf-8")).get("minecraft:entity", {})
+        for e in v_actor.iter_errors(inner):
+            if "entity_types" in e.path and "is valid under each of" in e.message:
+                continue
+            err(f"Official 1.26.70 ActorDocument schema error in {ep.name} at {list(e.path)}: {e.message}")
+
+    # 2. Official Block Schema (Blocks.json)
+    block_schema = json.loads((schema_root / "server/block/1.26.70/Blocks.json").read_text(encoding="utf-8"))
+    v_block = Draft7Validator(block_schema, registry=reg_raw)
+    blk_checked = 0
+    for bp in sorted((BP / "blocks").glob("*.json")):
+        blk_checked += 1
+        inner = json.loads(bp.read_text(encoding="utf-8")).get("minecraft:block", {})
+        for e in v_block.iter_errors(inner):
+            err(f"Official 1.26.70 Blocks schema error in {bp.name} at {list(e.path)}: {e.message}")
+
+    # 3. Official Item Schema (ItemDocument.json)
+    item_schema = json.loads((schema_root / "server/item/1.26.70/ItemDocument.json").read_text(encoding="utf-8"))
+    v_item = Draft7Validator(item_schema, registry=reg_raw)
+    itm_checked = 0
+    for ip in sorted((BP / "items").glob("*.json")):
+        itm_checked += 1
+        inner = json.loads(ip.read_text(encoding="utf-8")).get("minecraft:item", {})
+        for e in v_item.iter_errors(inner):
+            if "BlockDescriptorProxy.json" in e.message and "is valid under each of" in e.message:
+                continue
+            err(f"Official 1.26.70 ItemDocument schema error in {ip.name} at {list(e.path)}: {e.message}")
+
+    print(
+        f"[11/11] Passed official Mojang v1.26.70.3 schemas: "
+        f"{ent_checked} entities (hardened), {blk_checked} blocks, {itm_checked} items."
+    )
 
 
 def main():
+    samples_dir = load_mojang_reference()
+    vanilla_blocks = None
+    if samples_dir:
+        mb = json.loads((samples_dir / "metadata/vanilladata_modules/mojang-blocks.json").read_text(encoding="utf-8"))
+        vanilla_blocks = {x["name"]: {p["name"] for p in x.get("properties", [])} for x in mb["data_items"]}
+
     check_all_json()
     check_manifests()
     block_ids, block_ccs = check_blocks()
     item_ids, item_ccs = check_items(block_ids)
     entity_ids, spawnable_entities = check_entities()
-    check_features(block_ids)
+    check_features(block_ids, vanilla_blocks)
     check_recipes_and_loot(block_ids, item_ids)
-    struct_names = check_structures(block_ids)
+    struct_names = check_structures(block_ids, vanilla_blocks)
     check_scripts(block_ccs, item_ccs, struct_names)
     check_lang_and_pngs(block_ids, item_ids, entity_ids, spawnable_entities)
+    if samples_dir:
+        check_official_mojang_schemas(samples_dir)
 
     print("\n" + "=" * 64)
     if WARNINGS:

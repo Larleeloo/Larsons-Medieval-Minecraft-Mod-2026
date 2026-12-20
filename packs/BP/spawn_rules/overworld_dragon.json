@@ -9,7 +9,7 @@
       {
         "minecraft:spawns_on_surface": {},
         "minecraft:height_filter": {
-          "min": 92,
+          "min": 84,
           "max": 256
         },
         "minecraft:difficulty_filter": {
@@ -17,7 +17,7 @@
           "max": "hard"
         },
         "minecraft:weight": {
-          "default": 2
+          "default": 3
         },
         "minecraft:herd": {
           "min_size": 1,
@@ -37,6 +37,11 @@
               "test": "has_biome_tag",
               "operator": "==",
               "value": "mountains"
+            },
+            {
+              "test": "has_biome_tag",
+              "operator": "==",
+              "value": "mountain"
             },
             {
               "test": "has_biome_tag",

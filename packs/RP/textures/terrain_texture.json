@@ -135,6 +135,21 @@
     },
     "larsons_medieval:frostberry_crop_5": {
       "textures": "textures/larsons_medieval/blocks/frostberry_crop_5"
+    },
+    "larsons_medieval:golden_autumn_leaves": {
+      "textures": "textures/larsons_medieval/blocks/golden_autumn_leaves"
+    },
+    "larsons_medieval:frost_pine_leaves": {
+      "textures": "textures/larsons_medieval/blocks/frost_pine_leaves"
+    },
+    "larsons_medieval:shadowwood_leaves": {
+      "textures": "textures/larsons_medieval/blocks/shadowwood_leaves"
+    },
+    "larsons_medieval:elder_willow_leaves": {
+      "textures": "textures/larsons_medieval/blocks/elder_willow_leaves"
+    },
+    "larsons_medieval:palm_frond_leaves": {
+      "textures": "textures/larsons_medieval/blocks/palm_frond_leaves"
     }
   }
 }

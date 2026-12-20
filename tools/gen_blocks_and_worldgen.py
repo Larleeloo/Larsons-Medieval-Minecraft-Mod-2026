@@ -708,6 +708,93 @@ def build_seasonal_crops() -> None:
         write_json(BP / "blocks" / f"{cid}.json", block_json)
 
 
+def build_biome_leaf_blocks() -> None:
+    leaf_defs = [
+        ("golden_autumn_leaves", "#d89328", "minecraft:apple"),
+        ("frost_pine_leaves", "#86bcc7", "minecraft:spruce_sapling"),
+        ("shadowwood_leaves", "#253e52", "minecraft:dark_oak_sapling"),
+        ("elder_willow_leaves", "#4d7d42", "minecraft:oak_sapling"),
+        ("palm_frond_leaves", "#6ca632", "minecraft:jungle_sapling"),
+    ]
+    for name, color, bonus_drop in leaf_defs:
+        tex_key = reg_terrain(name, name)
+        loot_rel = f"loot_tables/{NS}/blocks/{name}.json"
+        write_json(
+            BP / loot_rel,
+            {
+                "pools": [
+                    {
+                        "rolls": 1,
+                        "conditions": [
+                            {
+                                "condition": "match_tool",
+                                "item": "minecraft:shears",
+                            }
+                        ],
+                        "entries": [
+                            {"type": "item", "name": f"{NS}:{name}"}
+                        ],
+                    },
+                    {
+                        "rolls": 1,
+                        "entries": [
+                            {"type": "empty", "weight": 68},
+                            {"type": "item", "name": "minecraft:stick", "weight": 22},
+                            {"type": "item", "name": bonus_drop, "weight": 10},
+                        ],
+                    },
+                ]
+            },
+        )
+        block_json = {
+            "format_version": FMT,
+            "minecraft:block": {
+                "description": {
+                    "identifier": f"{NS}:{name}",
+                    "menu_category": {
+                        "category": "nature",
+                        "group": "minecraft:itemGroup.name.leaves",
+                    },
+                },
+                "components": {
+                    "minecraft:geometry": "minecraft:geometry.full_block",
+                    "minecraft:material_instances": {
+                        "*": {
+                            "texture": tex_key,
+                            "render_method": "alpha_test",
+                            "ambient_occlusion": 1.0,
+                            "face_dimming": True,
+                        }
+                    },
+                    "minecraft:destructible_by_mining": {
+                        "base_time_to_destroy": 0.3,
+                        "item_specific_speeds": [
+                            {
+                                "destroy_speed": 0.05,
+                                "item": {
+                                    "tags": "q.any_tag('minecraft:is_hoe', 'minecraft:is_shears')"
+                                },
+                            }
+                        ],
+                    },
+                    "minecraft:destructible_by_explosion": {
+                        "explosion_resistance": 0.2
+                    },
+                    "minecraft:flammable": {
+                        "catch_chance_modifier": 30,
+                        "destroy_chance_modifier": 60,
+                    },
+                    "minecraft:light_dampening": 1,
+                    "minecraft:tags": ["minecraft:is_hoe_item_destructible"],
+                    "minecraft:sound": {"sound": "grass"},
+                    "minecraft:map_color": color,
+                    "minecraft:loot": loot_rel,
+                },
+            },
+        }
+        write_json(BP / "blocks" / f"{name}.json", block_json)
+
+
 def build_worldgen_features() -> None:
     overworld_filter = [
         {
@@ -980,6 +1067,7 @@ def main() -> None:
     build_ores_and_storage_blocks()
     build_crystal_models_and_blocks()
     build_seasonal_crops()
+    build_biome_leaf_blocks()
     build_worldgen_features()
 
     write_json(
