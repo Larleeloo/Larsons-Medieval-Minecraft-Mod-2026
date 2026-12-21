@@ -8,7 +8,7 @@ from . import civic
 from . import town_buildings as TB
 from .core import MC, NS, Piece, Registry, any_of, tag
 from .parts import AIR, bench, flower_bed, hanging_lamp_post, lamp_post, market_stall, planter_tree, tree, well
-from .styles import STYLES, m
+from .styles import ALT, STYLES, m
 
 STREET = "lm:street"
 OUT = "lm:out"
@@ -234,11 +234,14 @@ def register(reg: Registry):
         streets = {k: P(street(S, k)) for k in ("short", "mid", "long", "cross", "t_west", "t_east",
                                                  "turn_west", "turn_east", "square")}
         ends = [P(street_end(S, k)) for k in ("lamp", "garden", "cart")]
-        homes = {
-            "cottage_0": P(TB.cottage(S, 0)), "cottage_1": P(TB.cottage(S, 1)),
-            "townhouse_0": P(TB.townhouse(S, 0)), "townhouse_1": P(TB.townhouse(S, 1)),
-            "hall_house": P(TB.hall_house(S)), "tower_house": P(TB.tower_house(S)),
-        }
+        SB = dict(S, **ALT[s_name], name=s_name + "_b")  # second colourway
+        homes = {}
+        for tag_, SS in (("", S), ("_b", SB)):
+            homes.update({
+                "cottage_0" + tag_: P(TB.cottage(SS, 0)), "cottage_1" + tag_: P(TB.cottage(SS, 1)),
+                "townhouse_0" + tag_: P(TB.townhouse(SS, 0)), "townhouse_1" + tag_: P(TB.townhouse(SS, 1)),
+                "hall_house" + tag_: P(TB.hall_house(SS)), "tower_house" + tag_: P(TB.tower_house(SS)),
+            })
         shops = {j: P(TB.workshop(S, j)) for j in TB.JOBS}
         farms = [P(TB.farm(S, 0)), P(TB.farm(S, 1)), P(TB.pen(S, 0)), P(TB.pen(S, 1))]
         greens = [P(TB.garden_square(S, 0)), P(TB.garden_square(S, 1))]
@@ -255,8 +258,9 @@ def register(reg: Registry):
             (streets["t_west"], 2), (streets["t_east"], 2), (streets["turn_west"], 1), (streets["turn_east"], 1),
             (streets["square"], 1)], fallback=_pool(S, "street_ends"))
         reg.pool(_pool(S, "street_ends"), [(e, 1) for e in ends])
-        house_elems = [(homes["cottage_0"], 4), (homes["cottage_1"], 4), (homes["townhouse_0"], 4),
-                       (homes["townhouse_1"], 4), (homes["hall_house"], 3), (homes["tower_house"], 1)]
+        weights = {"cottage_0": 2, "cottage_1": 2, "townhouse_0": 2, "townhouse_1": 2, "hall_house": 2,
+                   "tower_house": 1}
+        house_elems = [(piece, weights[k.replace("_b", "")]) for k, piece in homes.items()]
         house_elems += [(sh, 1) for sh in shops.values()]
         house_elems += [(farms[0], 2), (farms[1], 2), (farms[2], 1), (farms[3], 1), (greens[0], 1), (greens[1], 1),
                         (None, 2)]
@@ -272,4 +276,4 @@ def register(reg: Registry):
         reg.structure(f"{NS}:market_town_{s_name}", _pool(S, "plaza"), TOWN_BIOMES[s_name], 9, max_distance=116)
         # one set per style so every grid cell in the right biome can host a town
         reg.structure_set(f"{NS}:market_towns_{s_name}", [(f"{NS}:market_town_{s_name}", 1)],
-                          salt=20261221 + 7919 * list(STYLES).index(s_name), spacing=32, separation=16)
+                          salt=20261221 + 7919 * list(STYLES).index(s_name), spacing=34, separation=16)

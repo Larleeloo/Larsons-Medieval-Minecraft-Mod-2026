@@ -19,6 +19,21 @@ def _s(**kw):
     return out
 
 
+# Second colourway per style so neighbouring homes differ in plaster and roof.
+ALT = {
+    "heartland": dict(infill=[(MC + "yellow_terracotta", 5), (MC + "white_terracotta", 1)],
+                      roof=MC + "dark_oak_stairs", roof_block=MC + "dark_oak_planks", roof_slab=MC + "dark_oak_slab",
+                      frame=MC + "spruce_log", bed="yellow", wool="green"),
+    "timber": dict(infill=[(MC + "dark_oak_planks", 4), (MC + "spruce_planks", 1)],
+                   roof=MC + "spruce_stairs", roof_block=MC + "spruce_planks", roof_slab=MC + "spruce_slab",
+                   bed="cyan", wool="cyan"),
+    "sandstone": dict(infill=[(MC + "smooth_red_sandstone", 4), (MC + "red_sandstone", 1)],
+                      roof_block=MC + "smooth_red_sandstone", stone=MC + "cut_red_sandstone",
+                      stone_slab=MC + "cut_red_sandstone_slab", wool="red", bed="red"),
+    "savanna": dict(infill=[(MC + "red_terracotta", 3), (MC + "hardened_clay", 2)],
+                    ground=[(MC + "packed_mud", 3), (MC + "mud_bricks", 2)], wool="lime", bed="lime"),
+}
+
 STYLES = {
     # Plains / meadow: the mod's signature look - stone ground floors, dark oak
     # timber frames, white plaster, spruce gable roofs and brick chimneys.

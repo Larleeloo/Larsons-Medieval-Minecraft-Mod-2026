@@ -44,6 +44,7 @@ MC = "minecraft:"
 FORMAT = "1.26.70"
 STRUCT_ROOT = BP / "structures" / NS / "jigsaw"
 WORLDGEN = BP / "worldgen"
+MANIFEST = Path(__file__).resolve().parent / "generated_worldgen_files.json"
 LOOT_PREFIX = f"loot_tables/{NS}/chests"
 
 FACE = {"down": 0, "up": 1, "north": 2, "south": 3, "west": 4, "east": 5}
@@ -414,15 +415,31 @@ class Registry:
 
     # -- output -----------------------------------------------------------------
     def write(self):
+        """Write templates and worldgen JSON.
+
+        Other generators (for example the race strongholds) share BP/worldgen, so only
+        the files this generator wrote last time (listed in MANIFEST) are removed before
+        writing. The template folder structures/larsons_medieval/jigsaw/ is ours alone.
+        """
         import shutil
-        for d in (STRUCT_ROOT, WORLDGEN / "template_pools", WORLDGEN / "structures", WORLDGEN / "structure_sets"):
-            if d.exists():
-                shutil.rmtree(d)
+        if STRUCT_ROOT.exists():
+            shutil.rmtree(STRUCT_ROOT)
+        if MANIFEST.exists():
+            for rel in json.loads(MANIFEST.read_text())["files"]:
+                f = BP / rel
+                if f.exists():
+                    f.unlink()
+        written: list[str] = []
         for p in self.pieces.values():
             p.save(STRUCT_ROOT / f"{p.path}.mcstructure")
 
         def fname(ident):
             return ident.split(":", 1)[1].replace("/", "_") + ".json"
+
+        def _out(folder, ident, data):
+            path = WORLDGEN / folder / fname(ident)
+            _wjson(path, data)
+            written.append(path.relative_to(BP).as_posix())
 
         for pid, pool in self.pools.items():
             elems = []
@@ -436,11 +453,13 @@ class Registry:
             body = {"description": {"identifier": pid}, "elements": elems}
             if pool["fallback"]:
                 body["fallback"] = pool["fallback"]
-            _wjson(WORLDGEN / "template_pools" / fname(pid), {"format_version": FORMAT, "minecraft:template_pool": body})
+            _out("template_pools", pid, {"format_version": FORMAT, "minecraft:template_pool": body})
         for sid, s in self.structures.items():
-            _wjson(WORLDGEN / "structures" / fname(sid), {"format_version": FORMAT, "minecraft:jigsaw": s})
+            _out("structures", sid, {"format_version": FORMAT, "minecraft:jigsaw": s})
         for sid, s in self.sets.items():
-            _wjson(WORLDGEN / "structure_sets" / fname(sid), {"format_version": FORMAT, "minecraft:structure_set": s})
+            _out("structure_sets", sid, {"format_version": FORMAT, "minecraft:structure_set": s})
+        MANIFEST.write_text(json.dumps({"comment": "Worldgen files written by tools/gen_jigsaw_structures.py",
+                                        "files": sorted(written)}, indent=1) + "\n")
 
     # -- self checks --------------------------------------------------------------
     def check(self) -> list[str]:
@@ -478,6 +497,9 @@ class Registry:
             if s["start_pool"] not in self.pools:
                 issues.append(f"structure {sid} start pool missing")
         for st in self.sets.values():
+            pl = st["placement"]
+            if not pl["separation"] * 2 < pl["spacing"]:
+                issues.append(f"set {st['description']['identifier']}: separation must be < spacing / 2")
             for e in st["structures"]:
                 if e["structure"] not in self.structures:
                     issues.append(f"set references unknown structure {e['structure']}")
