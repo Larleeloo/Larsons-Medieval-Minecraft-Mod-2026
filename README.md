@@ -45,6 +45,10 @@ Craftable across **Iron, Bronze, Emerald, Diamond, Ruby, and Sapphire** tiers (p
   - **Ruby Ember Staff**: Launches fiery orbs with particle trails, ignite, and a 3.6-block fiery AoE scorch.
   - **Sapphire Frost Staff**: Launches frost bolts inflicting Slowness III + Weakness and a 3.4-block frost nova.
   - **Citrine Sun Staff**: Launches radiant bolts dealing bonus Smite to Undead/Wizards and healing the caster 1 heart on hit.
+- **Custom 3D Staff Models** — Each staff is held as a full 3D pixel-art model (not a flat sprite), with emissive gems that glow in the dark and animated magic. They stand upright at your side in third person and rise into view in first person. ([preview](./docs/staff_models_preview.png))
+  - **Ruby Ember Staff**: Obsidian dragon talons on a gilded claw cradle a blazing ruby under a flickering ember crown. Ebony shaft, crimson leather grip.
+  - **Sapphire Frost Staff**: A silver crescent moon cradles a floating sapphire frost-star that slowly spins and bobs, with glowing icicles below. Oak shaft, blue leather grip, silver bands.
+  - **Citrine Sun Staff**: A turning golden sunburst halo with radiant rays circles a pulsing citrine orb. Oak shaft, crimson grip, gold bands.
 - **Material Affinities** — Ruby scorches Undead, Sapphire breaks Dragon/Wizard wards, Emerald slays Orcs/Illagers, Bronze pierces Beasts & Armor.
 
 ### 4. New Mobs & Armored Fortress Garrisons
@@ -55,7 +59,7 @@ Craftable across **Iron, Bronze, Emerald, Diamond, Ruby, and Sapphire** tiers (p
 - **Armored Castle & Tower Undead** — Zombies and Skeletons spawning inside or near Castles, Keeps, Wizard Towers, and Catacomb Dungeons spawn heavily armored (~82% natural spawn chance, 100% on structure garrisons).
 
 ### 5. New Ores, Alloys, Geodes & Handcrafted Pixel Art
-- **Handcrafted Hue-Shifted Pixel Art** — Every custom block, ore, gem block, biome leaf, crop stage, weapon, staff, tool, 3D armor set, custom mob, and pack crest features bespoke, vibrant pixel art.
+- **Handcrafted Hue-Shifted Pixel Art** — Every custom block, ore, gem block, biome leaf, crop stage, weapon, staff (with 3D held models), tool, 3D armor set, custom mob, and pack crest features bespoke, vibrant pixel art.
 - **Ruby & Sapphire Ores** (`Y -56 to 28` / `Y -48 to 40`) + **Common Emeralds** across all Overworld biomes (`Y -48 to 96`).
 - **Bronze Alloy (2 Copper + 1 Iron → Raw Bronze Blend → Bronze Ingot)** — **Diamond-grade Armor** (`20` armor, `363–528` durability) & **Iron-grade Tools**.
 - **Quartz Geodes & Citrine Geodes** — Underground crystal chambers with regenerating **Budding Quartz/Citrine** blocks and craftable **Citrine Lanterns** (light 15).
@@ -86,6 +90,12 @@ python3 tools/validate_addon.py
 
 # Regenerate the seasonal weather particles, particle atlas & snow fogs
 python3 tools/gen_seasonal_fx.py
+
+# Regenerate the 3D staff models (geometry, textures, attachables, animations)
+python3 tools/gen_staff_models.py
+
+# Render docs/staff_models_preview.png (close-ups, third & first person) from the pack files
+python3 tools/preview_staves.py docs/staff_models_preview.png
 
 # Rebuild Larsons-Medieval-Mod-2026.mcaddon
 python3 tools/build_mcaddon.py

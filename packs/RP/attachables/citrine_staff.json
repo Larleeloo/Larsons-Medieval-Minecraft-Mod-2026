@@ -1,0 +1,39 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:attachable": {
+    "description": {
+      "identifier": "larsons_medieval:citrine_staff",
+      "materials": {
+        "default": "entity_alphatest",
+        "enchanted": "entity_alphatest_glint",
+        "glow": "entity_emissive_alpha"
+      },
+      "textures": {
+        "default": "textures/larsons_medieval/models/staves/citrine_staff",
+        "enchanted": "textures/misc/enchanted_item_glint"
+      },
+      "geometry": {
+        "default": "geometry.larsons_medieval.citrine_staff"
+      },
+      "animations": {
+        "hold_first_person": "animation.larsons_medieval.staff.hold_first_person",
+        "hold_third_person": "animation.larsons_medieval.staff.hold_third_person",
+        "idle_magic": "animation.larsons_medieval.citrine_staff.idle_magic"
+      },
+      "scripts": {
+        "animate": [
+          {
+            "hold_first_person": "c.is_first_person"
+          },
+          {
+            "hold_third_person": "!c.is_first_person"
+          },
+          "idle_magic"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.larsons_medieval.staff"
+      ]
+    }
+  }
+}
