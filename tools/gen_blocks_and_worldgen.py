@@ -715,6 +715,8 @@ def build_biome_leaf_blocks() -> None:
         ("shadowwood_leaves", "#253e52", "minecraft:dark_oak_sapling"),
         ("elder_willow_leaves", "#4d7d42", "minecraft:oak_sapling"),
         ("palm_frond_leaves", "#6ca632", "minecraft:jungle_sapling"),
+        ("wisteria_blossom_leaves", "#a07ed6", "minecraft:flowering_azalea"),
+        ("moonpetal_blossom_leaves", "#e4e4f0", "minecraft:cherry_sapling"),
     ]
     for name, color, bonus_drop in leaf_defs:
         tex_key = reg_terrain(name, name)

@@ -1,0 +1,62 @@
+{
+  "format_version": "1.13.0",
+  "minecraft:weighted_random_feature": {
+    "description": {
+      "identifier": "larsons_medieval:forest_birch_feature"
+    },
+    "features": [
+      [
+        "larsons_medieval:tree_silver_birch_feature",
+        288
+      ],
+      [
+        "larsons_medieval:tree_silver_birch_bees_feature",
+        12
+      ],
+      [
+        "larsons_medieval:tree_paperbark_twin_feature",
+        192
+      ],
+      [
+        "larsons_medieval:tree_paperbark_twin_bees_feature",
+        8
+      ],
+      [
+        "larsons_medieval:tree_weeping_birch_feature",
+        192
+      ],
+      [
+        "larsons_medieval:tree_weeping_birch_bees_feature",
+        8
+      ],
+      [
+        "larsons_medieval:tree_old_growth_birch_feature",
+        192
+      ],
+      [
+        "larsons_medieval:tree_old_growth_birch_bees_feature",
+        8
+      ],
+      [
+        "larsons_medieval:tree_golden_birch_feature",
+        96
+      ],
+      [
+        "larsons_medieval:tree_golden_birch_bees_feature",
+        4
+      ],
+      [
+        "larsons_medieval:tree_aspen_feature",
+        192
+      ],
+      [
+        "larsons_medieval:tree_aspen_bees_feature",
+        8
+      ],
+      [
+        "larsons_medieval:no_tree_feature",
+        1237
+      ]
+    ]
+  }
+}

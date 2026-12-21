@@ -1,64 +1,36 @@
 #!/usr/bin/env python3
-"""Generate 16 tall custom biome tree .mcstructure templates (18-31 blocks tall, <=15x32x15)
-plus native Bedrock 1.26.70 minecraft:structure_template_feature and biome-filtered feature_rules
-covering ALL 66 Overworld surface biomes with zero experimental toggles."""
+"""Generate Larson's tall custom forests for every Overworld surface biome.
+
+* 100+ tree species (the 16 original hand-built trees below plus the growth architects in
+  ``tree_architects.py`` driven by the recipes in ``tree_species.py``) are exported as
+  ``.mcstructure`` templates with roots sunk into the soil (``ground_level``).
+* Each biome group gets one feature rule that scatters a weighted mix of at least six species
+  ("grand open forests"), plus bee nests in bee habitats and the ground cover that vanilla's
+  own trees used to bring (leaf litter, pale moss).
+* Vanilla trees are switched off completely by overriding every vanilla rule that plants one with a
+  no-op (``VANILLA_TREE_RULES``). Biomes, their tags and all other vanilla plants stay as they are,
+  and saplings still grow vanilla trees.
+
+Zero experimental toggles; Bedrock 1.26.70.
+"""
 
 import json
 import math
 import random
+import sys
+import zlib
 from pathlib import Path
 
-from gen_structures import NBTByte, NBTInt, StructureBuilder
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from gen_structures import NBTByte, NBTInt, StructureBuilder  # noqa: E402
+from tree_kit import BRANCH, DECOR, LEAF, TRUNK, VANILLA_LEAVES, Tree, from_legacy  # noqa: E402
+import tree_architects as A  # noqa: E402
+from tree_species import FORESTS, MANGROVE, PALE, SPECIES  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 BP = ROOT / "packs" / "BP"
 NS = "larsons_medieval"
-
-# Blocks a tall custom tree is allowed to intersect when spawning in worldgen
-TREE_INTERSECT_ALLOWLIST = [
-    "minecraft:air",
-    "minecraft:short_grass",
-    "minecraft:tall_grass",
-    "minecraft:short_dry_grass",
-    "minecraft:tall_dry_grass",
-    "minecraft:fern",
-    "minecraft:large_fern",
-    "minecraft:snow_layer",
-    "minecraft:dandelion",
-    "minecraft:poppy",
-    "minecraft:azure_bluet",
-    "minecraft:oxeye_daisy",
-    "minecraft:cornflower",
-    "minecraft:lily_of_the_valley",
-    "minecraft:pink_petals",
-    "minecraft:leaf_litter",
-    "minecraft:wildflowers",
-    "minecraft:oak_leaves",
-    "minecraft:spruce_leaves",
-    "minecraft:birch_leaves",
-    "minecraft:jungle_leaves",
-    "minecraft:acacia_leaves",
-    "minecraft:dark_oak_leaves",
-    "minecraft:cherry_leaves",
-    "minecraft:mangrove_leaves",
-    "minecraft:pale_oak_leaves",
-    "minecraft:azalea_leaves",
-    "minecraft:azalea_leaves_flowered",
-]
-
-VANILLA_LEAVES = {
-    "minecraft:oak_leaves",
-    "minecraft:spruce_leaves",
-    "minecraft:birch_leaves",
-    "minecraft:jungle_leaves",
-    "minecraft:acacia_leaves",
-    "minecraft:dark_oak_leaves",
-    "minecraft:cherry_leaves",
-    "minecraft:mangrove_leaves",
-    "minecraft:pale_oak_leaves",
-    "minecraft:azalea_leaves",
-    "minecraft:azalea_leaves_flowered",
-}
 
 
 def write_json(path: Path, data: dict) -> None:
@@ -762,167 +734,415 @@ def build_giant_mycelium() -> StructureBuilder:
     return s
 
 
+
+# Overworld surface biomes and the vanilla 1.26.70 tags the forest filters look at
+SURFACE_BIOMES = {
+    "bamboo_jungle": "bamboo jungle",
+    "bamboo_jungle_hills": "bamboo hills jungle",
+    "beach": "beach warm",
+    "birch_forest": "bee_habitat birch forest",
+    "birch_forest_hills": "bee_habitat birch forest hills",
+    "birch_forest_hills_mutated": "birch forest hills mutated",
+    "birch_forest_mutated": "bee_habitat birch forest mutated",
+    "cherry_grove": "bee_habitat cherry_grove mountains",
+    "cold_beach": "beach cold",
+    "cold_taiga": "cold forest taiga",
+    "cold_taiga_hills": "cold forest hills taiga",
+    "cold_taiga_mutated": "cold forest mutated taiga",
+    "dappled_forest": "dappled_forest forest",
+    "desert": "desert",
+    "desert_hills": "desert hills",
+    "desert_mutated": "desert mutated",
+    "extreme_hills": "extreme_hills",
+    "extreme_hills_edge": "edge extreme_hills mountain",
+    "extreme_hills_mutated": "extreme_hills mutated",
+    "extreme_hills_plus_trees": "extreme_hills forest mountain",
+    "extreme_hills_plus_trees_mutated": "extreme_hills forest mutated",
+    "flower_forest": "bee_habitat flower_forest mutated",
+    "forest": "bee_habitat forest oak_forest",
+    "forest_hills": "bee_habitat forest hills",
+    "frozen_peaks": "frozen frozen_peaks mountains",
+    "grove": "cold grove mountains",
+    "ice_mountains": "frozen ice mountain",
+    "ice_plains": "frozen ice ice_plains",
+    "ice_plains_spikes": "frozen ice_plains mutated",
+    "jagged_peaks": "frozen jagged_peaks mountains",
+    "jungle": "jungle rare",
+    "jungle_edge": "edge jungle",
+    "jungle_edge_mutated": "edge jungle mutated",
+    "jungle_hills": "hills jungle",
+    "jungle_mutated": "jungle mutated",
+    "mangrove_swamp": "mangrove_swamp",
+    "meadow": "bee_habitat meadow mountains",
+    "mega_taiga": "forest mega rare taiga",
+    "mega_taiga_hills": "forest hills mega taiga",
+    "mesa": "mesa",
+    "mesa_bryce": "mesa mutated",
+    "mesa_plateau": "mesa plateau rare",
+    "mesa_plateau_mutated": "mesa mutated plateau stone",
+    "mesa_plateau_stone": "mesa plateau rare stone",
+    "mesa_plateau_stone_mutated": "mesa mutated plateau",
+    "mushroom_island": "mooshroom_island",
+    "mushroom_island_shore": "mooshroom_island shore",
+    "pale_garden": "pale_garden",
+    "plains": "bee_habitat plains",
+    "redwood_taiga_hills_mutated": "forest hills mega mutated taiga",
+    "redwood_taiga_mutated": "forest mega mutated taiga",
+    "roofed_forest": "forest roofed",
+    "roofed_forest_mutated": "forest mutated roofed",
+    "savanna": "savanna",
+    "savanna_mutated": "mutated savanna",
+    "savanna_plateau": "plateau savanna",
+    "savanna_plateau_mutated": "mutated plateau savanna",
+    "snowy_slopes": "frozen mountains snowy_slopes",
+    "stone_beach": "beach stone",
+    "stony_peaks": "mountains",
+    "sunflower_plains": "bee_habitat mutated plains",
+    "swampland": "swamp",
+    "swampland_mutated": "mutated swamp",
+    "taiga": "forest taiga",
+    "taiga_hills": "forest hills taiga",
+    "taiga_mutated": "forest mutated taiga",
+}
+
+
 # ==============================================================================
-# BIOME-FILTERED FEATURE RULES (Covers ALL 66 Overworld surface biomes!)
+# FOREST PIPELINE
 # ==============================================================================
 
-def tag_eq(tag: str) -> dict:
-    return {"test": "has_biome_tag", "operator": "==", "value": tag}
+LEGACY_BUILDERS = {
+    "sovereign_oak": build_sovereign_oak,
+    "cathedral_oak": build_cathedral_oak,
+    "silver_birch": build_silver_birch,
+    "shadowwood": build_shadowwood,
+    "autumn_poplar": build_autumn_poplar,
+    "elder_pale": build_elder_pale,
+    "titan_redwood": build_titan_redwood,
+    "frostspire_pine": build_frostspire_pine,
+    "jungle_titan": build_jungle_titan,
+    "elder_willow": build_elder_willow,
+    "umbrella_acacia": build_umbrella_acacia,
+    "oasis_palm": build_oasis_palm,
+    "badlands_ironwood": build_badlands_ironwood,
+    "imperial_cherry": build_imperial_cherry,
+    "highland_pine": build_highland_pine,
+    "giant_mycelium": build_giant_mycelium,
+}
 
+ARCHITECTS = {
+    "broadleaf": A.broadleaf,
+    "conifer": A.conifer,
+    "twin_conifer": A.twin_conifer,
+    "pine": A.pine,
+    "palm": A.palm,
+    "parasol": A.parasol,
+    "baobab": A.baobab,
+    "emergent": A.emergent,
+    "banyan": A.banyan,
+    "strangler": A.strangler,
+    "mangrove": A.mangrove,
+    "gnarled": A.gnarled,
+    "snag": A.snag,
+    "mushroom": A.mushroom,
+    "yucca": A.yucca,
+}
 
-def tag_ne(tag: str) -> dict:
-    return {"test": "has_biome_tag", "operator": "!=", "value": tag}
+# Largest template we allow (31 x 64 x 31 was verified to place across chunk borders intact)
+MAX_WIDTH, MAX_HEIGHT = 31, 64
 
-
-TREE_SPECS = [
-    # (id, builder_fn, iterations, scatter_num, scatter_den, biome_filter)
-    (
-        "tree_sovereign_oak",
-        build_sovereign_oak,
-        1, 1, 3,
-        [{"any_of": [tag_eq("plains"), tag_eq("meadow")]}],
-    ),
-    (
-        "tree_cathedral_oak",
-        build_cathedral_oak,
-        2, 3, 4,
-        [
-            {
-                "any_of": [
-                    tag_eq("oak_forest"),
-                    tag_eq("flower_forest"),
-                    {
-                        "all_of": [
-                            tag_eq("forest"),
-                            tag_eq("hills"),
-                            tag_ne("birch"),
-                            tag_ne("taiga"),
-                            tag_ne("cold"),
-                        ]
-                    },
-                ]
-            }
-        ],
-    ),
-    (
-        "tree_silver_birch",
-        build_silver_birch,
-        2, 3, 4,
-        [tag_eq("birch")],
-    ),
-    (
-        "tree_shadowwood",
-        build_shadowwood,
-        2, 3, 4,
-        [tag_eq("roofed")],
-    ),
-    (
-        "tree_autumn_poplar",
-        build_autumn_poplar,
-        2, 3, 4,
-        [tag_eq("dappled_forest")],
-    ),
-    (
-        "tree_elder_pale",
-        build_elder_pale,
-        2, 3, 4,
-        [tag_eq("pale_garden")],
-    ),
-    (
-        "tree_titan_redwood",
-        build_titan_redwood,
-        2, 4, 5,
-        [{"all_of": [tag_eq("taiga"), tag_ne("cold")]}],
-    ),
-    (
-        "tree_frostspire_pine",
-        build_frostspire_pine,
-        1, 2, 3,
-        [
-            {
-                "any_of": [
-                    {"all_of": [tag_eq("taiga"), tag_eq("cold")]},
-                    tag_eq("grove"),
-                    tag_eq("snowy_slopes"),
-                    {"all_of": [tag_eq("frozen"), tag_ne("ocean"), tag_ne("river")]},
-                    {"all_of": [tag_eq("beach"), tag_eq("cold")]},
-                ]
-            }
-        ],
-    ),
-    (
-        "tree_jungle_titan",
-        build_jungle_titan,
-        2, 4, 5,
-        [tag_eq("jungle")],
-    ),
-    (
-        "tree_elder_willow",
-        build_elder_willow,
-        2, 3, 4,
-        [{"any_of": [tag_eq("swamp"), tag_eq("mangrove_swamp")]}],
-    ),
-    (
-        "tree_umbrella_acacia",
-        build_umbrella_acacia,
-        1, 1, 2,
-        [tag_eq("savanna")],
-    ),
-    (
-        "tree_oasis_palm",
-        build_oasis_palm,
-        1, 1, 4,
-        [
-            {
-                "any_of": [
-                    tag_eq("desert"),
-                    {"all_of": [tag_eq("beach"), tag_eq("warm")]},
-                ]
-            }
-        ],
-    ),
-    (
-        "tree_badlands_ironwood",
-        build_badlands_ironwood,
-        1, 1, 3,
-        [tag_eq("mesa")],
-    ),
-    (
-        "tree_imperial_cherry",
-        build_imperial_cherry,
-        2, 3, 4,
-        [tag_eq("cherry_grove")],
-    ),
-    (
-        "tree_highland_pine",
-        build_highland_pine,
-        1, 1, 2,
-        [
-            {
-                "any_of": [
-                    tag_eq("extreme_hills"),
-                    {
-                        "all_of": [
-                            tag_eq("mountains"),
-                            tag_ne("frozen"),
-                            tag_ne("cold"),
-                            tag_ne("cherry_grove"),
-                            tag_ne("meadow"),
-                            tag_ne("snowy_slopes"),
-                        ]
-                    },
-                    {"all_of": [tag_eq("beach"), tag_eq("stone")]},
-                ]
-            }
-        ],
-    ),
-    (
-        "tree_giant_mycelium",
-        build_giant_mycelium,
-        1, 1, 2,
-        [tag_eq("mooshroom_island")],
-    ),
+PLANTS = [
+    "minecraft:short_grass", "minecraft:tall_grass", "minecraft:short_dry_grass", "minecraft:tall_dry_grass",
+    "minecraft:fern", "minecraft:large_fern", "minecraft:deadbush", "minecraft:bush", "minecraft:firefly_bush",
+    "minecraft:sweet_berry_bush", "minecraft:dandelion", "minecraft:golden_dandelion", "minecraft:poppy",
+    "minecraft:azure_bluet", "minecraft:oxeye_daisy", "minecraft:cornflower", "minecraft:lily_of_the_valley",
+    "minecraft:allium", "minecraft:blue_orchid", "minecraft:red_tulip", "minecraft:orange_tulip",
+    "minecraft:white_tulip", "minecraft:pink_tulip", "minecraft:sunflower", "minecraft:lilac",
+    "minecraft:rose_bush", "minecraft:peony", "minecraft:wildflowers", "minecraft:pink_petals",
+    "minecraft:leaf_litter", "minecraft:open_eyeblossom", "minecraft:closed_eyeblossom", "minecraft:cactus_flower",
+    "minecraft:brown_mushroom", "minecraft:red_mushroom", "minecraft:moss_carpet", "minecraft:pale_moss_carpet",
+    "minecraft:snow_layer", "minecraft:vine", "minecraft:glow_lichen", "minecraft:waterlily", "minecraft:seagrass",
+    "minecraft:reeds", "minecraft:pale_hanging_moss", "minecraft:hanging_roots", "minecraft:azalea",
+    "minecraft:flowering_azalea", "minecraft:cocoa", "minecraft:shelf_mushroom",
 ]
+# Soil and rock the sunken roots may displace (only roots and trunk bases sit below ground level)
+SOILS = [
+    "minecraft:grass_block", "minecraft:dirt", "minecraft:coarse_dirt", "minecraft:podzol", "minecraft:dirt_with_roots",
+    "minecraft:mycelium", "minecraft:mud", "minecraft:muddy_mangrove_roots", "minecraft:mangrove_roots",
+    "minecraft:moss_block", "minecraft:pale_moss_block", "minecraft:sand", "minecraft:red_sand", "minecraft:gravel",
+    "minecraft:clay", "minecraft:snow", "minecraft:powder_snow", "minecraft:stone", "minecraft:granite",
+    "minecraft:diorite", "minecraft:andesite", "minecraft:tuff", "minecraft:calcite", "minecraft:sandstone",
+    "minecraft:red_sandstone", "minecraft:hardened_clay", "minecraft:white_terracotta", "minecraft:orange_terracotta",
+    "minecraft:yellow_terracotta", "minecraft:brown_terracotta", "minecraft:red_terracotta",
+    "minecraft:light_gray_terracotta", "minecraft:packed_ice",
+]
+CUSTOM_LEAVES = [f"{NS}:{n}" for n in ("golden_autumn_leaves", "frost_pine_leaves", "shadowwood_leaves",
+                                        "elder_willow_leaves", "palm_frond_leaves", "wisteria_blossom_leaves",
+                                        "moonpetal_blossom_leaves")]
+TREE_INTERSECT_ALLOWLIST = (["minecraft:air", "minecraft:water", "minecraft:flowing_water"] + PLANTS
+                            + sorted(VANILLA_LEAVES) + CUSTOM_LEAVES + SOILS)
+
+ALL_LOGS = sorted({f"minecraft:{w}_{k}" for w in ("oak", "spruce", "birch", "jungle", "acacia", "dark_oak",
+                                                   "mangrove", "cherry", "pale_oak", "poplar")
+                   for k in ("log", "wood")})
+
+
+FIT_STEPS = (1.0, 0.94, 0.88, 0.82, 0.77, 0.72, 0.67, 0.62, 0.58, 0.54, 0.5)
+
+
+def _grow_once(key: str, snowy: bool, fit: float) -> Tree:
+    spec = SPECIES[key]
+    seed = spec["seed"] if spec["seed"] is not None else zlib.crc32(key.encode()) & 0xFFFF
+    if spec["arch"] == "legacy":
+        t = from_legacy(LEGACY_BUILDERS[key](), f"tree_{key}", ground=spec["ground"])
+        t.rng = random.Random(seed)
+    else:
+        t = Tree(f"tree_{key}", seed, ground=spec["ground"])
+        t.fit = fit
+        ARCHITECTS[spec["arch"]](t, **dict(spec["params"]))
+    for d in spec["deco"]:
+        decorate(t, d)
+    if snowy and not any(d[0] == "snow" for d in spec["deco"]):
+        t.deco_snow(0.75)
+    return t
+
+
+def _fits(t: Tree) -> bool:
+    x0, x1, y0, y1, z0, z1 = t.bounds()
+    half = (MAX_WIDTH - 1) // 2
+    return max(-x0, x1, -z0, z1) <= half and y1 + t.ground + 1 <= MAX_HEIGHT
+
+
+def grow(key: str, snowy: bool = False) -> Tree:
+    """Grow a species, shrinking its horizontal reach until it fits one 31x64x31 structure."""
+    t = None
+    for fit in FIT_STEPS:
+        t = _grow_once(key, snowy, fit)
+        if _fits(t) or SPECIES[key]["arch"] == "legacy":
+            break
+    if t.fit < 1.0:
+        t.notes.append(f"crown fitted at {t.fit:.2f}x reach")
+    if not _fits(t):
+        t.crop((MAX_WIDTH - 1) // 2)
+    return t
+
+
+def decorate(t: Tree, d: tuple) -> None:
+    kind = d[0]
+    if kind == "moss":
+        t.deco_on_top("minecraft:moss_carpet", d[1], of=("wood",), min_y=2)
+    elif kind == "mushrooms":
+        t.deco_on_top("minecraft:brown_mushroom", d[1] * 0.6, of=("wood",), min_y=2)
+        t.deco_on_top("minecraft:red_mushroom", d[1] * 0.4, of=("wood",), min_y=2)
+    elif kind == "snow":
+        t.deco_snow(d[1])
+    elif kind == "vines_leaves":
+        t.deco_vines_from_leaves(d[1], d[2])
+    elif kind == "vines_wood":
+        t.deco_vines_on_wood(d[1], d[2], min_y=1)
+    elif kind == "cocoa":
+        t.deco_side("cocoa", d[1], min_y=2)
+    elif kind == "shelf":
+        t.deco_side("shelf", d[1], min_y=d[2], max_y=d[3])
+    elif kind == "lichen":
+        t.deco_side("lichen", d[1], min_y=d[2], max_y=d[3])
+    elif kind == "lanterns":
+        t.deco_under("lantern", d[2], of="wood", max_n=d[1], length=(1, 3), min_y=5)
+    elif kind == "curtains":
+        t.deco_curtains(d[1], d[2], d[3])
+    elif kind == "pale_moss":
+        t.deco_under("minecraft:pale_hanging_moss", d[1], of="leaf", length=d[2], only={PALE})
+    elif kind == "propagules":
+        t.deco_under("propagule", d[1], of="leaf", only={MANGROVE})
+    elif kind == "hanging_roots":
+        t.deco_under("minecraft:hanging_roots", d[1], of="wood")
+    elif kind == "glow_berries":
+        t.deco_under("glow_berries", d[1], of="wood", length=d[2])
+    elif kind == "spore_blossoms":
+        t.deco_under("minecraft:spore_blossom", d[1], of="wood", min_y=6, max_n=5)
+    elif kind == "creaking":
+        place_creaking_heart(t, d[1])
+    else:
+        raise ValueError(f"unknown decoration {kind}")
+
+
+def place_creaking_heart(t: Tree, y_target: int) -> None:
+    """Embed a natural creaking heart in an exposed face of a pale oak trunk."""
+    log = "minecraft:pale_oak_log"
+    best = None
+    for (x, y, z), (b, s, p) in t.cells.items():
+        if b != log or p != TRUNK or not (y_target - 3 <= y <= y_target + 3):
+            continue
+        if t.name(x, y + 1, z) != log or t.name(x, y - 1, z) != log:
+            continue
+        exposed = sum(1 for ox, oz in ((1, 0), (-1, 0), (0, 1), (0, -1)) if t.empty(x + ox, y, z + oz))
+        if not exposed:
+            continue
+        score = abs(y - y_target) - exposed * 0.1
+        if best is None or score < best[0]:
+            best = (score, (x, y, z))
+    if best:
+        x, y, z = best[1]
+        t.cells[(x, y, z)] = ("minecraft:creaking_heart", {"natural": NBTByte(1), "pillar_axis": "y",
+                                                          "creaking_heart_state": "dormant"}, TRUNK)
+
+
+def tree_feature(sid: str, ground: int, steep: int) -> dict:
+    return {
+        "format_version": "1.26.70",
+        "minecraft:structure_template_feature": {
+            "description": {"identifier": f"{NS}:{sid}_feature"},
+            "structure_name": f"{NS}:{sid}",
+            "adjustment_radius": 2,
+            "facing_direction": "random",
+            "rotate_around_center": True,
+            "ground_level": ground,
+            "constraints": {
+                "grounded": {},
+                "unburied": {},
+                "leveled": {"max_steepness": steep},
+                "block_intersection": {"block_allowlist": TREE_INTERSECT_ALLOWLIST},
+            },
+        },
+    }
+
+
+def placements(per_chunk: float, tries: int | None, expected_success: float = 0.65) -> tuple[int, float]:
+    """Iterations per chunk and the chance each one picks a tree (the rest pick the no-op)."""
+    want = per_chunk / expected_success
+    k = tries or max(1, min(8, int(math.ceil(want / 0.6))))
+    return k, min(1.0, want / k)
+
+
+def feature_rule(ident: str, places: str, biome_filter: list, iterations: int, y: str | dict,
+                 placement_pass: str = "before_surface_pass") -> dict:
+    return {
+        "format_version": "1.13.0",
+        "minecraft:feature_rules": {
+            "description": {"identifier": ident, "places_feature": places},
+            "conditions": {"placement_pass": placement_pass, "minecraft:biome_filter": biome_filter},
+            "distribution": {
+                "iterations": iterations,
+                "coordinate_eval_order": "zxy",
+                "x": {"distribution": "uniform", "extent": [0, 16]},
+                "y": y,
+                "z": {"distribution": "uniform", "extent": [0, 16]},
+            },
+        },
+    }
+
+
+HEIGHTMAP = "query.heightmap(variable.worldx, variable.worldz)"
+TOP_SOLID = "query.above_top_solid(variable.worldx, variable.worldz)"
+
+# Every vanilla feature rule (1.26.70) that plants trees or huge mushrooms. Overriding a rule by its
+# identifier switches it off, but only when the override runs in the same placement pass.
+VANILLA_TREE_RULES = {
+    "surface_pass": [
+        "bamboo_jungle_surface_trees_feature", "birch_forest_mutated_surface_trees_feature",
+        "birch_forest_surface_trees_feature", "extreme_hills_plus_trees_surface_trees_feature",
+        "flower_forest_surface_trees_feature", "forest_surface_trees_feature", "grove_pine_tree_feature",
+        "grove_spruce_tree_feature", "ice_surface_trees_feature", "jungle_edge_surface_trees_feature",
+        "jungle_surface_trees_feature", "mangrove_swamp_mangrove_tree_feature",
+        "mangrove_swamp_mangrove_tree_with_beenest_feature", "mangrove_swamp_tall_mangrove_tree_with_beenest_feature",
+        "meadow_surface_trees_feature", "mega_taiga_surface_trees_feature",
+        "mesa_plateau_stone_surface_trees_feature", "mushroom_island_surface_huge_mushroom_feature",
+        "pale_garden_pale_oak_tree_feature_rules", "plains_surface_trees_feature",
+        "redwood_taiga_hills_mutated_surface_trees_feature", "redwood_taiga_mutated_surface_trees_feature",
+        "roofed_forest_surface_roofed_tree_feature_rules", "savanna_mutated_surface_trees_feature",
+        "savanna_surface_trees_feature", "scatter_tree_dappled_forest_feature_rules",
+        "swamp_surface_swamp_foliage_feature", "taiga_surface_trees_feature",
+    ],
+    "after_surface_pass": [
+        "cherry_grove_after_surface_cherry_tree_feature_rules",
+        "lush_caves_after_surface_azalea_root_system_feature",
+    ],
+}
+
+# Forest-floor cover that vanilla's own trees bring along: leaf litter under oaks, dark oaks, poplars
+# and badlands oaks, and the pale moss around pale oaks. With those trees gone it gets its own features.
+SOIL_TOP = ["minecraft:grass_block", "minecraft:dirt", "minecraft:coarse_dirt", "minecraft:podzol",
+            "minecraft:dirt_with_roots", "minecraft:moss_block", "minecraft:pale_moss_block"]
+
+
+def _plant(ident: str, blocks, *, attach_bottom, replace=("minecraft:air",), rotate: bool = False,
+           enforce: bool = True) -> dict:
+    """A single plant block, optionally picked from weighted variants."""
+    body = {
+        "description": {"identifier": ident},
+        "places_block": blocks,
+        "enforce_survivability_rules": enforce,
+        "enforce_placement_rules": enforce,
+        "may_replace": list(replace),
+        "may_attach_to": {"min_sides_must_attach": 1, "bottom": list(attach_bottom)},
+    }
+    if rotate:
+        body["randomize_rotation"] = True
+    return {"format_version": "1.21.40", "minecraft:single_block_feature": body}
+
+
+def _patch(ident: str, plant: str, ground: str, replaceable, chance: float, radius=(2, 4)) -> dict:
+    """A round patch of ground blocks with a plant on some of them."""
+    return {
+        "format_version": "1.13.0",
+        "minecraft:vegetation_patch_feature": {
+            "description": {"identifier": ident},
+            "replaceable_blocks": list(replaceable),
+            "ground_block": ground,
+            "vegetation_feature": plant,
+            "surface": "floor",
+            "depth": 1,
+            "vertical_range": 5,
+            "vegetation_chance": chance,
+            "horizontal_radius": {"range_min": radius[0], "range_max": radius[1]},
+            "extra_deep_block_chance": 0.0,
+            "extra_edge_column_chance": 0.35,
+        },
+    }
+
+
+def _clumps(name: str, weights) -> list:
+    """leaf_litter: 1 to 4 leaves per block (growth 0-3)."""
+    return [{"block": {"name": name, "states": {"growth": g}}, "weight": w} for g, w in enumerate(weights)]
+
+
+def ground_cover_files() -> dict:
+    """feature/rule files keyed by path, all prefixed ground_."""
+    out = {
+        "features/ground_leaf_litter_feature.json": _plant(
+            f"{NS}:ground_leaf_litter_feature", _clumps("minecraft:leaf_litter", (3, 3, 2, 2)),
+            attach_bottom=SOIL_TOP, rotate=True),
+        # (with placement rules enforced the carpet never places; may_attach_to keeps it on the moss)
+        "features/ground_pale_moss_carpet_feature.json": _plant(
+            f"{NS}:ground_pale_moss_carpet_feature", "minecraft:pale_moss_carpet",
+            attach_bottom=["minecraft:pale_moss_block"], enforce=False),
+        "features/ground_forest_leaf_litter_feature.json": _patch(
+            f"{NS}:ground_forest_leaf_litter_feature", f"{NS}:ground_leaf_litter_feature", "minecraft:grass_block",
+            ["minecraft:grass_block"], 0.4, (2, 3)),
+        "features/ground_dappled_forest_leaf_litter_feature.json": _patch(
+            f"{NS}:ground_dappled_forest_leaf_litter_feature", f"{NS}:ground_leaf_litter_feature",
+            "minecraft:grass_block", ["minecraft:grass_block"], 0.5, (2, 4)),
+        "features/ground_pale_garden_moss_feature.json": _patch(
+            f"{NS}:ground_pale_garden_moss_feature", f"{NS}:ground_pale_moss_carpet_feature",
+            "minecraft:pale_moss_block", ["minecraft:grass_block", "minecraft:dirt", "minecraft:coarse_dirt",
+                                          "minecraft:podzol", "minecraft:moss_block"], 0.35, (2, 5)),
+    }
+    # (rule suffix, forest, feature, iterations per chunk, pass); pale moss carpets go on the pale moss
+    # patches, so they are scattered one pass later
+    rules = [
+        ("forest_leaf_litter", "forest", "ground_forest_leaf_litter_feature", 3, "surface_pass"),
+        ("dark_forest_leaf_litter", "dark_forest", "ground_forest_leaf_litter_feature", 4, "surface_pass"),
+        ("wooded_badlands_leaf_litter", "wooded_badlands", "ground_forest_leaf_litter_feature", 2, "surface_pass"),
+        ("dappled_forest_leaf_litter", "dappled_forest", "ground_dappled_forest_leaf_litter_feature", 3,
+         "surface_pass"),
+        ("pale_garden_moss", "pale_garden", "ground_pale_garden_moss_feature", 2, "surface_pass"),
+        ("pale_garden_carpets", "pale_garden", "ground_pale_moss_carpet_feature", 16, "after_surface_pass"),
+    ]
+    filters = {f["key"]: f["filter"] for f in FORESTS}
+    for suffix, forest, feature, iters, placement_pass in rules:
+        out[f"feature_rules/ground_{suffix}_rule.json"] = feature_rule(
+            f"{NS}:ground_{suffix}_rule", f"{NS}:{feature}", filters[forest], iters, HEIGHTMAP,
+            placement_pass=placement_pass)
+    return out
 
 
 def eval_filter(filt, tags: set[str]) -> bool:
@@ -934,95 +1154,166 @@ def eval_filter(filt, tags: set[str]) -> bool:
         return any(eval_filter(item, tags) for item in filt["any_of"])
     if filt.get("test") == "has_biome_tag":
         val = filt["value"]
-        op = filt.get("operator", "==")
-        return (val in tags) if op == "==" else (val not in tags)
-    return False
+        return (val in tags) if filt.get("operator", "==") == "==" else (val not in tags)
+    raise ValueError(f"unsupported filter {filt}")
+
+
+def check_coverage() -> dict[str, list[str]]:
+    """Every Overworld surface biome must fall in exactly one forest group."""
+    owners: dict[str, list[str]] = {}
+    for biome, tag_str in SURFACE_BIOMES.items():
+        tags = set(tag_str.split())
+        owners[biome] = [f["key"] for f in FORESTS if eval_filter(f["filter"], tags)]
+    bad = {b: o for b, o in owners.items() if len(o) != 1}
+    if bad:
+        for b, o in bad.items():
+            print(f"  COVERAGE PROBLEM: {b} -> {o or 'no forest'}")
+        raise SystemExit(1)
+    return owners
+
+
+ALREADY_SNOWY = {"frostspire_pine"}
+
+
+def species_id(key: str, snowy_forest: bool) -> str:
+    """Snowy forests use a snow-dusted copy of any species that is not snowy already."""
+    spec = SPECIES[key]
+    if snowy_forest and key not in ALREADY_SNOWY and not any(d[0] == "snow" for d in spec["deco"]):
+        return f"tree_{key}_snowy"
+    return f"tree_{key}"
+
+
+def clean_previous_outputs() -> None:
+    for p in (BP / "feature_rules").glob("tree_*_rule.json"):
+        p.unlink()
+    for folder, patterns in ((BP / "features", ("tree_*_feature.json", "forest_*_feature.json",
+                                                 "ground_*_feature.json")),
+                             (BP / "feature_rules", ("forest_*_rule.json", "ground_*_rule.json")),
+                             (BP / "structures" / NS, ("tree_*.mcstructure",))):
+        for pat in patterns:
+            for p in folder.glob(pat):
+                p.unlink()
 
 
 def main() -> None:
+    owners = check_coverage()
+    clean_previous_outputs()
     struct_dir = BP / "structures" / NS
     struct_dir.mkdir(parents=True, exist_ok=True)
 
-    for tree_id, builder_fn, iterations, sc_num, sc_den, biome_filter in TREE_SPECS:
-        sb = builder_fn()
-        assert sb.sx <= 15 and sb.sz <= 15 and sb.sy <= 32, (
-            f"{tree_id} exceeds safe 15x32x15 footprint: {sb.sx}x{sb.sy}x{sb.sz}"
-        )
-        sb.save(struct_dir / f"{tree_id}.mcstructure")
+    # Which structures we need: every species of every forest, snow-dusted copies for snowy forests
+    # and copies carrying a bee nest for forests where bees live
+    needed: dict[str, tuple[str, bool, bool]] = {}
+    steepness: dict[str, int] = {}
+    for f in FORESTS:
+        for key, _w in f["species"]:
+            sid = species_id(key, f["snowy"])
+            variants = [(sid, False)] + ([(f"{sid}_bees", True)] if f["bees"] else [])
+            for vid, bees in variants:
+                needed[vid] = (key, sid.endswith("_snowy"), bees)
+                steepness[vid] = max(steepness.get(vid, 0), f["steep"])
 
-        # 1. Native Bedrock 1.26.70 structure_template_feature
-        feat = {
-            "format_version": "1.20.30",
-            "minecraft:structure_template_feature": {
-                "description": {
-                    "identifier": f"{NS}:{tree_id}_feature",
-                },
-                "structure_name": f"{NS}:{tree_id}",
-                "adjustment_radius": 4,
-                "facing_direction": "random",
-                "constraints": {
-                    "grounded": {},
-                    "unburied": {},
-                    "block_intersection": {
-                        "block_allowlist": TREE_INTERSECT_ALLOWLIST,
-                    },
-                },
-            },
-        }
-        write_json(BP / "features" / f"{tree_id}_feature.json", feat)
-
-        # 2. Biome-filtered feature_rules (before_surface_pass for clean open ground placement)
-        rule = {
-            "format_version": "1.13.0",
-            "minecraft:feature_rules": {
-                "description": {
-                    "identifier": f"{NS}:{tree_id}_rule",
-                    "places_feature": f"{NS}:{tree_id}_feature",
-                },
-                "conditions": {
-                    "placement_pass": "before_surface_pass",
-                    "minecraft:biome_filter": biome_filter,
-                },
-                "distribution": {
-                    "iterations": iterations,
-                    "scatter_chance": {"numerator": sc_num, "denominator": sc_den},
-                    "coordinate_eval_order": "zyx",
-                    "x": {"distribution": "uniform", "extent": [0, 16]},
-                    "y": "query.heightmap(variable.worldx, variable.worldz)",
-                    "z": {"distribution": "uniform", "extent": [0, 16]},
-                },
-            },
-        }
-        write_json(BP / "feature_rules" / f"{tree_id}_rule.json", rule)
-
-    print(f"Generated {len(TREE_SPECS)} tall custom biome trees (.mcstructure + features + feature_rules).")
-
-    # Verify 100% Overworld surface biome coverage if official Mojang biome files are present in scratch
-    bdir = Path(
-        "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/"
-        "404a15e5-c877-422b-9433-4b802c6bd66f/scratch/bedrock-samples/behavior_pack/biomes"
-    )
-    if bdir.exists():
-        uncovered = []
-        covered = 0
-        for bf in sorted(bdir.glob("*.json")):
-            d = json.loads(bf.read_text(encoding="utf-8"))
-            mb = d.get("minecraft:biome", {})
-            bid = mb.get("description", {}).get("identifier", bf.stem)
-            tags = set(mb.get("components", {}).get("minecraft:tags", {}).get("tags", []))
-            if ("overworld" in tags or "overworld_generation" in tags) and not (
-                tags & {"ocean", "river", "caves", "deep_dark", "lush_caves", "dripstone_caves", "the_end", "nether"}
-            ):
-                matched = [tid for tid, _, _, _, _, flt in TREE_SPECS if eval_filter(flt, tags)]
-                if matched:
-                    covered += 1
-                else:
-                    uncovered.append((bid, sorted(tags)))
-        print(f"Verified Overworld surface biome coverage: {covered}/{covered + len(uncovered)} biomes covered!")
-        if uncovered:
-            for bid, t in uncovered:
-                print(f"  UNCOVERED: {bid} {t}")
+    report = []
+    built = set()
+    for sid, (key, snowy, bees) in sorted(needed.items()):
+        t = grow(key, snowy)
+        if bees and not t.place_bee_nest():
+            print(f"  no spot for a bee nest on {key}, its forests use the plain tree")
+            continue
+        sb, ground = t.to_structure()
+        assert sb.sx <= MAX_WIDTH and sb.sz <= MAX_WIDTH and sb.sy <= MAX_HEIGHT, (
+            f"{sid} is {sb.sx}x{sb.sy}x{sb.sz}, over {MAX_WIDTH}x{MAX_HEIGHT}x{MAX_WIDTH}")
+        issues = sb.verify_physics(sid) if hasattr(sb, "verify_physics") else []
+        if issues:
+            for i in issues[:5]:
+                print("  physics:", i)
             raise SystemExit(1)
+        sb.save(struct_dir / f"{sid}.mcstructure")
+        write_json(BP / "features" / f"{sid}_feature.json", tree_feature(sid, ground, steepness[sid]))
+        built.add(sid)
+        st = t.stats()
+        report.append((sid, st["height"] - ground, st["width"], st["leaves"] + st["wood"] + st["decor"]))
+
+    # Shared helper: a no-op that lets a rule roll "no tree here"
+    write_json(BP / "features" / "no_tree_feature.json", {
+        "format_version": "1.13.0",
+        "minecraft:single_block_feature": {
+            "description": {"identifier": f"{NS}:no_tree_feature"},
+            "places_block": "minecraft:air",
+            "enforce_placement_rules": False,
+            "enforce_survivability_rules": False,
+            "may_replace": ["minecraft:barrier"],
+        },
+    })
+
+    # One weighted forest per biome group, scattered by one rule
+    for f in FORESTS:
+        # (about 40% of random heights in a chunk with lush caves hit the cave biome)
+        k, p = placements(f["per_chunk"], f["tries"], 0.65 * (0.4 if f["above_cave"] else 1.0))
+        total = sum(w for _, w in f["species"])
+        entries = []
+        for key, w in f["species"]:
+            sid = species_id(key, f["snowy"])
+            weight = w * 100
+            if f["bees"] and f"{sid}_bees" in built:
+                entries.append([f"{NS}:{sid}_feature", round(weight * (1 - f["bees"]))])
+                entries.append([f"{NS}:{sid}_bees_feature", max(1, round(weight * f["bees"]))])
+            else:
+                entries.append([f"{NS}:{sid}_feature", weight])
+        if p < 1.0:
+            entries.append([f"{NS}:no_tree_feature", max(1, round(total * 100 * (1 - p) / p))])
+        write_json(BP / "features" / f"forest_{f['key']}_feature.json", {
+            "format_version": "1.13.0",
+            "minecraft:weighted_random_feature": {
+                "description": {"identifier": f"{NS}:forest_{f['key']}_feature"},
+                "features": entries,
+            },
+        })
+        places, y = f"{NS}:forest_{f['key']}_feature", TOP_SOLID if f["wet"] else HEIGHTMAP
+        if f["above_cave"]:
+            # The rule probes the cave biome at a random depth, then this feature climbs to the surface
+            surface = f"forest_{f['key']}_surface"
+            write_json(BP / "features" / f"{surface}_feature.json", {
+                "format_version": "1.13.0",
+                "minecraft:scatter_feature": {
+                    "description": {"identifier": f"{NS}:{surface}_feature"},
+                    "iterations": 1,
+                    "coordinate_eval_order": "zxy",
+                    "x": 0,
+                    "y": f"{HEIGHTMAP} - variable.originy",
+                    "z": 0,
+                    "places_feature": places,
+                },
+            })
+            places, y = f"{NS}:{surface}_feature", {"distribution": "uniform", "extent": [-64, 256]}
+        write_json(BP / "feature_rules" / f"forest_{f['key']}_rule.json",
+                   feature_rule(f"{NS}:forest_{f['key']}_rule", places, f["filter"], k, y))
+    # Ground cover that would vanish together with vanilla's trees
+    for rel, data in ground_cover_files().items():
+        write_json(BP / rel, data)
+
+    # Switch off every vanilla tree
+    never = [{"test": "has_biome_tag", "operator": "==", "value": f"{NS}_no_vanilla_trees"}]
+    for placement_pass, rules in VANILLA_TREE_RULES.items():
+        for rule in rules:
+            write_json(BP / "feature_rules" / f"{rule}.json", {
+                "format_version": "1.13.0",
+                "minecraft:feature_rules": {
+                    "description": {"identifier": f"minecraft:{rule}", "places_feature": f"{NS}:no_tree_feature"},
+                    "conditions": {"placement_pass": placement_pass, "minecraft:biome_filter": never},
+                    "distribution": {"iterations": 1, "x": 0, "y": 0, "z": 0},
+                },
+            })
+
+    species_used = {k for f in FORESTS for k, _ in f["species"]}
+    surface_forests = [f for f in FORESTS if not f["above_cave"]]
+    print(f"Generated {len(needed)} tree templates for {len(species_used)} species in {len(surface_forests)} forests "
+          f"covering {len(owners)} Overworld surface biomes, plus azaleas above lush caves (tallest "
+          f"{max(r[1] for r in report)} blocks, widest {max(r[2] for r in report)}).")
+    print(f"Switched off {sum(map(len, VANILLA_TREE_RULES.values()))} vanilla tree rules.")
+    if "-v" in sys.argv:
+        for sid, h, w, n in report:
+            print(f"  {sid:38s} h={h:3d} w={w:3d} blocks={n}")
 
 
 if __name__ == "__main__":

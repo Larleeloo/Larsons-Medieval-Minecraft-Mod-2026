@@ -621,6 +621,66 @@ def make_biome_leaf_texture(kind: str) -> Image.Image:
             "4": (154, 198, 92),
             "5": (196, 228, 126),
         }
+    elif kind == "wisteria_blossom_leaves":
+        # Drooping lavender wisteria racemes hanging between small pinnate leaves
+        art = [
+            "gGg343gGhg2454gh",
+            "hG34543ghG34543g",
+            "g.2454.hg.24543.",
+            "gh2343gGh.12432g",
+            "G.1232.gG.g232.h",
+            "hg.12.ghGg.121gG",
+            "g2gg1hgG234g.1gh",
+            "34gh.g.3454gGh.g",
+            "54g.gGh24543hg.3",
+            "43hG.gg.3454.gh4",
+            "32.gG24h2343gGg3",
+            "21gh3454.122.g.2",
+            "1.gG24543.1.gGh1",
+            "g.hg.343g.gG.2gh",
+            "Gh.g.12.gGhg343g",
+            "hgG.g.1gh.g24543",
+        ]
+        cmap = {
+            "1": (84, 54, 138),
+            "2": (122, 88, 186),
+            "3": (160, 126, 220),
+            "4": (196, 168, 240),
+            "5": (232, 216, 255),
+            "g": (52, 96, 40),
+            "G": (78, 132, 52),
+            "h": (110, 162, 70),
+        }
+    elif kind == "moonpetal_blossom_leaves":
+        # Silver-white five-petal moonpetal blossoms with blush hearts on pale sage leaves
+        art = [
+            "g.343gGh.g343.Gg",
+            "h34p43gG.34p43hg",
+            "g.303.hg2.303.gG",
+            "Gg.2.gGhg2.2.ghg",
+            "hgG.g343Gg.gGh.g",
+            "g.gh34p43hg.g343",
+            "343g.303.gG34p43",
+            "4p43gG2hg.hg.303",
+            "303.hgGg343.g.2.",
+            ".2.gGh.34p43gGhg",
+            "gGhg.g.g303.hg.g",
+            "hg343Gg.g2.gG343",
+            "g34p43hgGg.g34p4",
+            "Gg303.g.h343.303",
+            "h.g2.gGh34p43g2.",
+            "gGhg.hg.g303.Ggh",
+        ]
+        cmap = {
+            "0": (168, 172, 196),
+            "2": (206, 210, 228),
+            "3": (234, 236, 248),
+            "4": (252, 252, 255),
+            "p": (240, 186, 212),
+            "g": (70, 110, 66),
+            "G": (102, 146, 90),
+            "h": (146, 184, 126),
+        }
     else:
         # palm_frond_leaves: sweeping overlapping tropical fern/palm blades!
         art = [
@@ -783,13 +843,15 @@ def gen_all_block_textures() -> None:
     make_crystal_block("citrine", True).save(BLK_TEX / "budding_citrine.png")
     make_citrine_lantern().save(BLK_TEX / "citrine_lantern.png")
 
-    # 5 Custom Biome Leaf Blocks
+    # 7 Custom Biome Leaf Blocks
     for leaf in (
         "golden_autumn_leaves",
         "frost_pine_leaves",
         "shadowwood_leaves",
         "elder_willow_leaves",
         "palm_frond_leaves",
+        "wisteria_blossom_leaves",
+        "moonpetal_blossom_leaves",
     ):
         make_biome_leaf_texture(leaf).save(BLK_TEX / f"{leaf}.png")
 
@@ -2075,6 +2137,8 @@ def gen_rp_lang() -> None:
         f"tile.{NS}:shadowwood_leaves.name=Shadowwood Leaves",
         f"tile.{NS}:elder_willow_leaves.name=Elder Willow Leaves",
         f"tile.{NS}:palm_frond_leaves.name=Palm Frond Leaves",
+        f"tile.{NS}:wisteria_blossom_leaves.name=Wisteria Blossom Leaves",
+        f"tile.{NS}:moonpetal_blossom_leaves.name=Moonpetal Blossom Leaves",
         f"tile.{NS}:strawberry_crop.name=Strawberry Plant",
         f"tile.{NS}:corn_crop.name=Golden Corn Stalk",
         f"tile.{NS}:turnip_crop.name=Turnip Plant",

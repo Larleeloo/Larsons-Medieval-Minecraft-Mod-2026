@@ -1,0 +1,14 @@
+{
+  "format_version": "1.13.0",
+  "minecraft:scatter_feature": {
+    "description": {
+      "identifier": "larsons_medieval:forest_lush_caves_surface_feature"
+    },
+    "iterations": 1,
+    "coordinate_eval_order": "zxy",
+    "x": 0,
+    "y": "query.heightmap(variable.worldx, variable.worldz) - variable.originy",
+    "z": 0,
+    "places_feature": "larsons_medieval:forest_lush_caves_feature"
+  }
+}

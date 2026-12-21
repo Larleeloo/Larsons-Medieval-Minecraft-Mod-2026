@@ -1,0 +1,42 @@
+{
+  "format_version": "1.13.0",
+  "minecraft:weighted_random_feature": {
+    "description": {
+      "identifier": "larsons_medieval:forest_desert_feature"
+    },
+    "features": [
+      [
+        "larsons_medieval:tree_oasis_palm_feature",
+        300
+      ],
+      [
+        "larsons_medieval:tree_date_palm_cluster_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_joshua_yucca_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_dragons_blood_feature",
+        100
+      ],
+      [
+        "larsons_medieval:tree_desert_ironwood_feature",
+        100
+      ],
+      [
+        "larsons_medieval:tree_dead_acacia_feature",
+        100
+      ],
+      [
+        "larsons_medieval:tree_twin_palms_feature",
+        200
+      ],
+      [
+        "larsons_medieval:no_tree_feature",
+        24800
+      ]
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "format_version": "1.13.0",
+  "minecraft:weighted_random_feature": {
+    "description": {
+      "identifier": "larsons_medieval:forest_windswept_feature"
+    },
+    "features": [
+      [
+        "larsons_medieval:tree_highland_pine_feature",
+        300
+      ],
+      [
+        "larsons_medieval:tree_crag_cedar_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_bristlecone_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_scots_pine_feature",
+        100
+      ],
+      [
+        "larsons_medieval:tree_mountain_hemlock_feature",
+        100
+      ],
+      [
+        "larsons_medieval:tree_old_juniper_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_wind_bent_spruce_feature",
+        200
+      ],
+      [
+        "larsons_medieval:no_tree_feature",
+        4736
+      ]
+    ]
+  }
+}

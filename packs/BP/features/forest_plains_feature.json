@@ -1,0 +1,70 @@
+{
+  "format_version": "1.13.0",
+  "minecraft:weighted_random_feature": {
+    "description": {
+      "identifier": "larsons_medieval:forest_plains_feature"
+    },
+    "features": [
+      [
+        "larsons_medieval:tree_sovereign_oak_feature",
+        225
+      ],
+      [
+        "larsons_medieval:tree_sovereign_oak_bees_feature",
+        75
+      ],
+      [
+        "larsons_medieval:tree_kingsward_elm_feature",
+        150
+      ],
+      [
+        "larsons_medieval:tree_kingsward_elm_bees_feature",
+        50
+      ],
+      [
+        "larsons_medieval:tree_wayfarers_linden_feature",
+        150
+      ],
+      [
+        "larsons_medieval:tree_wayfarers_linden_bees_feature",
+        50
+      ],
+      [
+        "larsons_medieval:tree_hedgeknight_hawthorn_feature",
+        150
+      ],
+      [
+        "larsons_medieval:tree_hedgeknight_hawthorn_bees_feature",
+        50
+      ],
+      [
+        "larsons_medieval:tree_twinned_crown_oak_feature",
+        150
+      ],
+      [
+        "larsons_medieval:tree_twinned_crown_oak_bees_feature",
+        50
+      ],
+      [
+        "larsons_medieval:tree_crimson_maple_feature",
+        75
+      ],
+      [
+        "larsons_medieval:tree_crimson_maple_bees_feature",
+        25
+      ],
+      [
+        "larsons_medieval:tree_shepherds_ash_feature",
+        150
+      ],
+      [
+        "larsons_medieval:tree_shepherds_ash_bees_feature",
+        50
+      ],
+      [
+        "larsons_medieval:no_tree_feature",
+        8711
+      ]
+    ]
+  }
+}

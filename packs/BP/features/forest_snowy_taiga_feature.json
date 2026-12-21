@@ -1,0 +1,42 @@
+{
+  "format_version": "1.13.0",
+  "minecraft:weighted_random_feature": {
+    "description": {
+      "identifier": "larsons_medieval:forest_snowy_taiga_feature"
+    },
+    "features": [
+      [
+        "larsons_medieval:tree_frostspire_pine_feature",
+        300
+      ],
+      [
+        "larsons_medieval:tree_snowcap_fir_feature",
+        300
+      ],
+      [
+        "larsons_medieval:tree_ice_crown_spruce_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_hoarfrost_birch_feature",
+        100
+      ],
+      [
+        "larsons_medieval:tree_golden_larch_snowy_feature",
+        100
+      ],
+      [
+        "larsons_medieval:tree_silver_fir_snowy_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_twin_spruce_snowy_feature",
+        200
+      ],
+      [
+        "larsons_medieval:no_tree_feature",
+        1400
+      ]
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "format_version": "1.13.0",
+  "minecraft:weighted_random_feature": {
+    "description": {
+      "identifier": "larsons_medieval:forest_lush_caves_feature"
+    },
+    "features": [
+      [
+        "larsons_medieval:tree_lushheart_azalea_feature",
+        300
+      ],
+      [
+        "larsons_medieval:tree_glowberry_arbor_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_rootbound_azalea_feature",
+        200
+      ],
+      [
+        "larsons_medieval:no_tree_feature",
+        2333
+      ]
+    ]
+  }
+}

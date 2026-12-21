@@ -1,0 +1,70 @@
+{
+  "format_version": "1.13.0",
+  "minecraft:weighted_random_feature": {
+    "description": {
+      "identifier": "larsons_medieval:forest_forest_feature"
+    },
+    "features": [
+      [
+        "larsons_medieval:tree_cathedral_oak_feature",
+        288
+      ],
+      [
+        "larsons_medieval:tree_cathedral_oak_bees_feature",
+        12
+      ],
+      [
+        "larsons_medieval:tree_grand_beech_feature",
+        192
+      ],
+      [
+        "larsons_medieval:tree_grand_beech_bees_feature",
+        8
+      ],
+      [
+        "larsons_medieval:tree_elderheart_oak_feature",
+        96
+      ],
+      [
+        "larsons_medieval:tree_elderheart_oak_bees_feature",
+        4
+      ],
+      [
+        "larsons_medieval:tree_twinned_crown_oak_feature",
+        192
+      ],
+      [
+        "larsons_medieval:tree_twinned_crown_oak_bees_feature",
+        8
+      ],
+      [
+        "larsons_medieval:tree_chestnut_tower_feature",
+        192
+      ],
+      [
+        "larsons_medieval:tree_chestnut_tower_bees_feature",
+        8
+      ],
+      [
+        "larsons_medieval:tree_hornbeam_feature",
+        192
+      ],
+      [
+        "larsons_medieval:tree_hornbeam_bees_feature",
+        8
+      ],
+      [
+        "larsons_medieval:tree_kingsward_elm_feature",
+        96
+      ],
+      [
+        "larsons_medieval:tree_kingsward_elm_bees_feature",
+        4
+      ],
+      [
+        "larsons_medieval:no_tree_feature",
+        1368
+      ]
+    ]
+  }
+}
