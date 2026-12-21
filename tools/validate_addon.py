@@ -15,9 +15,11 @@ Checks:
   8. Full binary little-endian NBT round-trip verification of all .mcstructure files
   9. JavaScript syntax check via `node --check`, import check, custom component cross-check
  10. Localization completeness (en_US.lang) & Pillow PNG verification across all textures
+ 11. Seasonal particle effects & fog settings (identifiers, textures, script references)
 """
 
 import json
+import os
 import re
 import struct
 import subprocess
@@ -859,6 +861,105 @@ def check_scripts(block_custom_components: set, item_custom_components: set, str
 
 
 # ---------------------------------------------------------------------------
+# 9b. Particle Effects & Fog Settings (Dynamic Seasons atmosphere)
+# ---------------------------------------------------------------------------
+PARTICLE_MATERIALS = {"particles_alpha", "particles_blend", "particles_opaque", "particles_add"}
+FOG_MEDIUMS = {"air", "weather", "water", "lava", "lava_resistance", "powder_snow"}
+
+
+def check_particles_and_fogs():
+    particle_ids = set()
+    for ppath in sorted((RP / "particles").glob("*.json")):
+        data = load_json(ppath)
+        if not data:
+            continue
+        if not isinstance(data.get("format_version"), str):
+            err(f"particles/{ppath.name}: format_version must be a string")
+        eff = data.get("particle_effect", {})
+        desc = eff.get("description", {})
+        pid = desc.get("identifier", "")
+        if not pid.startswith(f"{NS}:"):
+            err(f"particles/{ppath.name}: identifier '{pid}' must use the {NS}: namespace")
+        if pid in particle_ids:
+            err(f"particles/{ppath.name}: duplicate particle identifier {pid}")
+        particle_ids.add(pid)
+        brp = desc.get("basic_render_parameters", {})
+        if brp.get("material") not in PARTICLE_MATERIALS:
+            err(f"particles/{ppath.name}: unknown particle material {brp.get('material')}")
+        tex = brp.get("texture", "")
+        if tex.startswith("textures/") and tex.split("/")[1] == NS and not (RP / (tex + ".png")).exists():
+            err(f"particles/{ppath.name}: texture {tex}.png not found")
+        if not eff.get("components"):
+            err(f"particles/{ppath.name}: particle_effect has no components")
+
+    fog_ids = set()
+    for fpath in sorted((RP / "fogs").glob("*.json")):
+        data = load_json(fpath)
+        if not data:
+            continue
+        fs = data.get("minecraft:fog_settings", {})
+        fid = fs.get("description", {}).get("identifier", "")
+        if not fid.startswith(f"{NS}:"):
+            err(f"fogs/{fpath.name}: identifier '{fid}' must use the {NS}: namespace")
+        fog_ids.add(fid)
+        for medium, cfg in fs.get("distance", {}).items():
+            if medium not in FOG_MEDIUMS:
+                err(f"fogs/{fpath.name}: unknown fog medium '{medium}'")
+                continue
+            if cfg.get("render_distance_type") not in ("fixed", "render"):
+                err(f"fogs/{fpath.name}: {medium}.render_distance_type must be 'fixed' or 'render'")
+            if not re.match(r"^#[0-9A-Fa-f]{6}$", str(cfg.get("fog_color", ""))):
+                err(f"fogs/{fpath.name}: {medium}.fog_color must be #RRGGBB")
+            if float(cfg.get("fog_start", 0)) > float(cfg.get("fog_end", 0)):
+                err(f"fogs/{fpath.name}: {medium}.fog_start is greater than fog_end")
+
+    # Every custom particle / fog referenced from scripts must exist in the RP
+    for js in sorted((BP / "scripts").glob("*.js")):
+        code = js.read_text(encoding="utf-8")
+        for m in re.findall(r'(?:spawnParticle|spawnFor)\(\s*(?:player\s*,\s*)?[`"\']\$\{NS\}:([a-z0-9_]+)[`"\']', code):
+            if f"{NS}:{m}" not in particle_ids:
+                err(f"{js.name}: spawns unknown particle effect {NS}:{m}")
+        for m in re.findall(rf'(?:spawnParticle|spawnFor)\(\s*(?:player\s*,\s*)?["\']({NS}:[a-z0-9_]+)["\']', code):
+            if m not in particle_ids:
+                err(f"{js.name}: spawns unknown particle effect {m}")
+        for m in re.findall(r'`\$\{NS\}:([a-z0-9_]+_fog)`', code):
+            if f"{NS}:{m}" not in fog_ids:
+                err(f"{js.name}: references unknown fog setting {NS}:{m}")
+
+    print(f"[9b/11] Checked {len(particle_ids)} particle effects, {len(fog_ids)} fog settings & script references.")
+    return particle_ids
+
+
+def check_official_particle_schemas(samples_dir: Path):
+    try:
+        from jsonschema import Draft7Validator
+        from referencing import Registry, Resource
+    except ImportError:
+        return
+    schema_root = samples_dir / "metadata" / "json_schemas"
+    schema_path = schema_root / "client/particles/1.26.70/Particle Effect Data.json"
+    if not schema_path.exists():
+        return
+    resources = []
+    for p in schema_root.rglob("*.json"):
+        doc = json.loads(p.read_text(encoding="utf-8"))
+        sid = doc.get("$id")
+        if sid:
+            resources.append((sid, Resource.from_contents(harden_schema(doc))))
+    validator = Draft7Validator(
+        harden_schema(json.loads(schema_path.read_text(encoding="utf-8"))),
+        registry=Registry().with_resources(resources),
+    )
+    checked = 0
+    for ppath in sorted((RP / "particles").glob("*.json")):
+        checked += 1
+        eff = json.loads(ppath.read_text(encoding="utf-8")).get("particle_effect", {})
+        for e in validator.iter_errors(eff):
+            err(f"Official 1.26.70 particle schema error in {ppath.name} at {list(e.path)}: {e.message}")
+    print(f"[11b/11] Passed official Mojang v1.26.70 particle schema (hardened): {checked} particle effects.")
+
+
+# ---------------------------------------------------------------------------
 # 10. Localization (.lang strict ## comments) & PNG Integrity
 # ---------------------------------------------------------------------------
 def check_lang_and_pngs(block_ids: set, item_ids: set, entity_ids: set, spawnable_entities: set):
@@ -912,13 +1013,14 @@ def check_lang_and_pngs(block_ids: set, item_ids: set, entity_ids: set, spawnabl
 # ---------------------------------------------------------------------------
 def load_mojang_reference():
     candidates = [
+        Path(os.environ["BEDROCK_SAMPLES"]) if os.environ.get("BEDROCK_SAMPLES") else None,
         Path(
             "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/"
             "404a15e5-c877-422b-9433-4b802c6bd66f/scratch/bedrock-samples"
         ),
     ]
     for c in candidates:
-        if c.exists():
+        if c is not None and c.exists():
             return c
     return None
 
@@ -1012,9 +1114,11 @@ def main():
     check_recipes_and_loot(block_ids, item_ids)
     struct_names = check_structures(block_ids, vanilla_blocks)
     check_scripts(block_ccs, item_ccs, struct_names)
+    check_particles_and_fogs()
     check_lang_and_pngs(block_ids, item_ids, entity_ids, spawnable_entities)
     if samples_dir:
         check_official_mojang_schemas(samples_dir)
+        check_official_particle_schemas(samples_dir)
 
     print("\n" + "=" * 64)
     if WARNINGS:
