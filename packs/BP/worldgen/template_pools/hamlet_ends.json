@@ -1,0 +1,26 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:template_pool": {
+    "description": {
+      "identifier": "larsons_medieval:hamlet/ends"
+    },
+    "elements": [
+      {
+        "element": {
+          "element_type": "minecraft:single_pool_element",
+          "location": "larsons_medieval/jigsaw/hamlet/end_fishing",
+          "projection": "rigid"
+        },
+        "weight": 1
+      },
+      {
+        "element": {
+          "element_type": "minecraft:single_pool_element",
+          "location": "larsons_medieval/jigsaw/hamlet/end_garden",
+          "projection": "rigid"
+        },
+        "weight": 1
+      }
+    ]
+  }
+}

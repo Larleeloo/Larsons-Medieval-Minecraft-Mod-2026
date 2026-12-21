@@ -1,0 +1,18 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:template_pool": {
+    "description": {
+      "identifier": "larsons_medieval:mine/shaft"
+    },
+    "elements": [
+      {
+        "element": {
+          "element_type": "minecraft:single_pool_element",
+          "location": "larsons_medieval/jigsaw/mine/shaft",
+          "projection": "rigid"
+        },
+        "weight": 1
+      }
+    ]
+  }
+}

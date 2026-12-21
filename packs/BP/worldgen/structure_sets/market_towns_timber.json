@@ -1,0 +1,21 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:structure_set": {
+    "description": {
+      "identifier": "larsons_medieval:market_towns_timber"
+    },
+    "placement": {
+      "type": "minecraft:random_spread",
+      "salt": 20269140,
+      "spacing": 34,
+      "separation": 16,
+      "spread_type": "triangular"
+    },
+    "structures": [
+      {
+        "structure": "larsons_medieval:market_town_timber",
+        "weight": 1
+      }
+    ]
+  }
+}

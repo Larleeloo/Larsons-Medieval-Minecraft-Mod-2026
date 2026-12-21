@@ -1,0 +1,21 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:structure_set": {
+    "description": {
+      "identifier": "larsons_medieval:brigand_watchforts"
+    },
+    "placement": {
+      "type": "minecraft:random_spread",
+      "salt": 1215,
+      "spacing": 30,
+      "separation": 12,
+      "spread_type": "triangular"
+    },
+    "structures": [
+      {
+        "structure": "larsons_medieval:brigand_watchfort",
+        "weight": 1
+      }
+    ]
+  }
+}
