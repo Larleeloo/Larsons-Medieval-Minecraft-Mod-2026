@@ -1,0 +1,22 @@
+{
+  "format_version": "1.16.100",
+  "minecraft:fog_settings": {
+    "description": {
+      "identifier": "larsons_medieval:winter_blizzard_fog"
+    },
+    "distance": {
+      "air": {
+        "fog_start": 1.0,
+        "fog_end": 30.0,
+        "fog_color": "#DCE3EA",
+        "render_distance_type": "fixed"
+      },
+      "weather": {
+        "fog_start": 1.0,
+        "fog_end": 30.0,
+        "fog_color": "#DCE3EA",
+        "render_distance_type": "fixed"
+      }
+    }
+  }
+}
