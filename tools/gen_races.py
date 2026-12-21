@@ -1274,6 +1274,54 @@ def build_vanilla_overrides() -> int:
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
+MARKER_ID = "race_marker"
+
+
+def write_marker_entity() -> None:
+    """Invisible marker that stronghold templates carry (tools/gen_race_strongholds.py).
+
+    Each one is named ``lmrace:<race>:<count>``, ``lmboss:<race>`` or ``lmsite:<race>``;
+    packs/BP/scripts/races.js turns it into the stronghold's garrison or boss, or records
+    the stronghold for the codex, and then removes it.
+    """
+    write_json(BP / "entities" / f"{MARKER_ID}.json", {
+        "format_version": FMT,
+        "minecraft:entity": {
+            "description": {"identifier": f"{NS}:{MARKER_ID}", "is_spawnable": False, "is_summonable": True,
+                            "is_experimental": False},
+            "components": {
+                "minecraft:type_family": {"family": ["inanimate", "stronghold_marker"]},
+                "minecraft:collision_box": {"width": 0.1, "height": 0.1},
+                "minecraft:health": {"value": 1, "max": 1},
+                "minecraft:damage_sensor": {"triggers": [{"cause": "all", "deals_damage": "no"}]},
+                "minecraft:physics": {"has_gravity": False, "has_collision": False},
+                "minecraft:knockback_resistance": {"value": 1.0},
+                "minecraft:persistent": {},
+                "minecraft:nameable": {"always_show": False, "allow_name_tag_renaming": False},
+            },
+        },
+    })
+    write_json(RP / "entity" / f"{MARKER_ID}.entity.json", {
+        "format_version": "1.10.0",
+        "minecraft:client_entity": {"description": {
+            "identifier": f"{NS}:{MARKER_ID}",
+            "materials": {"default": "entity_alphatest"},
+            "textures": {"default": f"textures/{NS}/entity/arcane_bolt"},
+            "geometry": {"default": f"geometry.{NS}.{MARKER_ID}"},
+            "render_controllers": [f"controller.render.{NS}.entity"],
+        }},
+    })
+    write_json(RP / "models" / "entity" / f"{MARKER_ID}.geo.json", {
+        "format_version": "1.12.0",
+        "minecraft:geometry": [{
+            "description": {"identifier": f"geometry.{NS}.{MARKER_ID}", "texture_width": 16, "texture_height": 16,
+                            "visible_bounds_width": 1, "visible_bounds_height": 1,
+                            "visible_bounds_offset": [0, 0.5, 0]},
+            "bones": [{"name": "root", "pivot": [0, 0, 0]}],
+        }],
+    })
+
+
 def main() -> None:
     lang = []
     render_controllers = {}
@@ -1352,6 +1400,9 @@ def main() -> None:
             }},
         })
         lang.append(f"entity.{NS}:{pid}.name={pid.replace('_', ' ').title()}")
+
+    write_marker_entity()
+    lang.append(f"entity.{NS}:{MARKER_ID}.name=Stronghold Marker")
 
     write_json(RP / "animations" / ANIM_FILE, animations())
     write_json(RP / "render_controllers" / RC_FILE, {"format_version": "1.10.0",

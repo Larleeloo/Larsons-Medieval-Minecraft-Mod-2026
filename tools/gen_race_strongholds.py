@@ -2687,50 +2687,50 @@ def biomes_all(*tests):
 
 
 STRONGHOLDS = {
-    # race: dict(core builder, wing builder, biome filter, spacing/separation in chunks, dim, title)
+    # race: dict(core builder, wing builder, biome filter, weight in its structure set, dim, title)
     "goblin": dict(core=build_goblin, wings=build_goblin_wings, wing_empty=2, depth=1,
-                   biomes=biomes_any("forest", "taiga", "plains", "birch"), spacing=44, separation=14,
+                   biomes=biomes_any("forest", "taiga", "plains", "birch"), weight=3,
                    title="Goblin Warren"),
     "dark_elf": dict(core=build_dark_elf, biomes=biomes_any("roofed", "pale_garden", "taiga", "dappled_forest"),
-                     spacing=48, separation=16, title="Dark Elf Citadel"),
+                     weight=2, title="Dark Elf Citadel"),
     "high_elf": dict(core=build_high_elf, biomes=biomes_any("plains", "meadow", "cherry_grove", "birch",
                                                               "flower_forest"),
-                     spacing=52, separation=18, title="High Elf Spire"),
+                     weight=2, title="High Elf Spire"),
     "wood_elf": dict(core=build_wood_elf, wings=build_wood_elf_wings, wing_empty=0, depth=1,
                      biomes=biomes_any("forest", "birch", "jungle", "taiga", "dappled_forest"),
-                     spacing=46, separation=16, title="Wood Elf Treehold"),
+                     weight=2, title="Wood Elf Treehold"),
     "vampire": dict(core=build_vampire, biomes=biomes_any("roofed", "taiga", "pale_garden", "extreme_hills", "mountains"),
-                    spacing=50, separation=18, title="Vampire Manor"),
-    "centaur": dict(core=build_centaur, biomes=biomes_any("plains", "savanna", "meadow"), spacing=46, separation=16,
+                    weight=2, title="Vampire Manor"),
+    "centaur": dict(core=build_centaur, biomes=biomes_any("plains", "savanna", "meadow"), weight=2,
                     title="Centaur Encampment"),
     "minotaur": dict(core=build_minotaur, biomes=biomes_any("savanna", "mesa", "desert", "extreme_hills"),
-                     spacing=50, separation=18, title="Minotaur Labyrinth"),
+                     weight=2, title="Minotaur Labyrinth"),
     "gargoyle": dict(core=build_gargoyle, biomes=biomes_any("mountains", "extreme_hills", "stony_peaks", "mesa",
                                                               "meadow"),
-                     spacing=50, separation=18, title="Gargoyle Cathedral"),
+                     weight=2, title="Gargoyle Cathedral"),
     "giant_snake": dict(core=build_giant_snake, biomes=biomes_any("jungle", "swamp", "mangrove_swamp", "savanna"),
-                        spacing=48, separation=18, title="Serpent Temple"),
+                        weight=2, title="Serpent Temple"),
     "harpy": dict(core=build_harpy, biomes=biomes_any("mountains", "extreme_hills", "stony_peaks", "meadow"),
-                  spacing=48, separation=18, title="Harpy Aerie"),
+                  weight=2, title="Harpy Aerie"),
     "treant": dict(core=build_treant, biomes=biomes_any("forest", "roofed", "taiga", "dappled_forest"),
-                   spacing=52, separation=20, title="Treant Heartgrove"),
+                   weight=2, title="Treant Heartgrove"),
     "frost_wyrm": dict(core=build_frost_wyrm, biomes=biomes_any("frozen_peaks", "jagged_peaks", "snowy_slopes",
                                                                   "ice_plains", "grove"),
-                       spacing=56, separation=22, title="Frost Wyrm Lair"),
+                       weight=1, title="Frost Wyrm Lair"),
     "void_drake": dict(core=build_void_drake, biomes=biomes_any("stony_peaks", "extreme_hills", "mesa", "jagged_peaks"),
-                       spacing=60, separation=24, title="Void Drake Sanctum"),
+                       weight=1, title="Void Drake Sanctum"),
     "dartatzal": dict(core=build_dartatzal, dim="nether", start_y=33,
                       biomes=biomes_any("nether_wastes", "basalt_deltas", "soulsand_valley", "crimson_forest"),
-                      spacing=34, separation=12, title="Dartatzal Forge-Citadel"),
+                      weight=2, title="Dartatzal Forge-Citadel"),
     "neanae": dict(core=build_neanae, dim="nether", start_y=33,
                    biomes=biomes_any("crimson_forest", "warped_forest", "nether_wastes"),
-                   spacing=34, separation=12, title="Neanae Horned Temple"),
+                   weight=2, title="Neanae Horned Temple"),
     "infernal_wyrm": dict(core=build_infernal_wyrm, dim="nether", start_y=33,
                           biomes=biomes_any("basalt_deltas", "soulsand_valley", "nether_wastes"),
-                          spacing=40, separation=14, title="Infernal Wyrm Caldera"),
+                          weight=1, title="Infernal Wyrm Caldera"),
     "druid": dict(core=build_druid, biomes=biomes_any("forest", "flower_forest", "meadow", "taiga", "swamp",
                                                         "dappled_forest"),
-                  spacing=46, separation=16, title="Druid Grove"),
+                  weight=2, title="Druid Grove"),
 }
 
 
@@ -2904,6 +2904,13 @@ def write_json(path: Path, data):
 def build(race: str, spec: dict, salt: int):
     core = spec["core"]()
     wings = spec["wings"]() if spec.get("wings") else []
+    if not core.jigsaws:
+        # Bedrock never generates a jigsaw structure whose start piece has no jigsaw
+        # block (verified on BDS 1.26.71), so a single-piece core gets one anchor
+        # connector whose pool only holds an empty element.
+        cx, cz = core.sx // 2, core.sz // 2
+        core.jigsaw(cx, 0, cz, "n", name=f"{NS}:race_core_anchor", target=f"{NS}:race_{race}_wing",
+                    pool=f"{NS}:race_{race}/wings")
     for piece in [core] + wings:
         piece.save()
     pools = {}
@@ -2911,6 +2918,8 @@ def build(race: str, spec: dict, salt: int):
     if wings:
         pools[f"{NS}:race_{race}/wings"] = [(w, 2) for w in wings] + \
             ([(None, spec["wing_empty"])] if spec.get("wing_empty", 1) else [])
+    else:
+        pools[f"{NS}:race_{race}/wings"] = [(None, 1)]
     for pid, elems in pools.items():
         els = []
         for piece, w in elems:
@@ -2928,7 +2937,7 @@ def build(race: str, spec: dict, salt: int):
         "step": "surface_structures",
         "terrain_adaptation": spec.get("terrain", "beard_thin"),
         "start_pool": f"{NS}:race_{race}/core",
-        "max_depth": spec.get("depth", 1) if wings else 0,
+        "max_depth": spec.get("depth", 1),
         "start_height": {"type": "constant", "value": {"absolute": spec.get("start_y", 0)}},
         "max_distance_from_center": 116,
         "biome_filters": spec["biomes"],
@@ -2936,18 +2945,36 @@ def build(race: str, spec: dict, salt: int):
     if not nether:
         js["heightmap_projection"] = "world_surface"
     write_json(WORLDGEN / "structures" / f"race_{race}.json", {"format_version": FORMAT, "minecraft:jigsaw": js})
-    write_json(WORLDGEN / "structure_sets" / f"race_{race}.json", {"format_version": FORMAT, "minecraft:structure_set": {
-        "description": {"identifier": f"{NS}:race_{race}"},
-        "placement": {"type": "minecraft:random_spread", "salt": salt, "spacing": spec["spacing"],
-                      "separation": spec["separation"], "spread_type": "triangular"},
-        "structures": [{"structure": f"{NS}:race_{race}", "weight": 1}]}})
     return core, wings
+
+
+# All overworld strongholds share one structure set and all Nether strongholds another:
+# a set places at most one structure per grid cell (the game picks one whose biome
+# fits), so strongholds never overlap each other the way separate sets would.
+STRONGHOLD_SETS = {
+    "race_strongholds": dict(dim="overworld", salt=7100, spacing=26, separation=9),
+    "race_nether_strongholds": dict(dim="nether", salt=7101, spacing=22, separation=7),
+}
+
+
+def write_structure_sets():
+    for old in (WORLDGEN / "structure_sets").glob("race_*.json"):
+        old.unlink()
+    for sid, cfg in STRONGHOLD_SETS.items():
+        members = [{"structure": f"{NS}:race_{race}", "weight": spec.get("weight", 2)}
+                   for race, spec in STRONGHOLDS.items() if spec.get("dim", "overworld") == cfg["dim"]]
+        write_json(WORLDGEN / "structure_sets" / f"{sid}.json", {"format_version": FORMAT, "minecraft:structure_set": {
+            "description": {"identifier": f"{NS}:{sid}"},
+            "placement": {"type": "minecraft:random_spread", "salt": cfg["salt"], "spacing": cfg["spacing"],
+                          "separation": cfg["separation"], "spread_type": "triangular"},
+            "structures": members}})
 
 
 def main(argv):
     only = set(argv)
     write_loot()
     write_sites_js()
+    write_structure_sets()
     for i, (race, spec) in enumerate(STRONGHOLDS.items()):
         if only and race not in only:
             continue

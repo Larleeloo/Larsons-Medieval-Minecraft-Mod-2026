@@ -1,6 +1,7 @@
 import { world, system, StructureRotation, BlockPermutation } from "@minecraft/server";
 import { NS, getPackSetting } from "./seasons.js";
 import { equipCastleGarrisonMob } from "./mobs.js";
+import { isNearRaceStronghold } from "./races.js";
 
 const REGION_SIZE = 224; // 14x14 chunks per medieval landmark region
 const STRUCTURES_PROP = `${NS}:placed_structures_v2`;
@@ -646,7 +647,8 @@ function tryGenerateRegion(dim, rx, rz) {
   }
 
   const groundY = findGroundY(dim, plan.x, plan.z);
-  if (groundY === null) {
+  // Never stamp a landmark over a race stronghold (they generate natively from BP/worldgen)
+  if (groundY === null || isNearRaceStronghold({ x: plan.x, z: plan.z }, halfPad + 48)) {
     placedMap.set(plan.key, { key: plan.key, type: plan.type, x: plan.x, y: 64, z: plan.z, skipped: true });
     savePersistedState();
     return;

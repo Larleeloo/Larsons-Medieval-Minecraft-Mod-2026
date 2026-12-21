@@ -1,0 +1,73 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:structure_set": {
+    "description": {
+      "identifier": "larsons_medieval:race_strongholds"
+    },
+    "placement": {
+      "type": "minecraft:random_spread",
+      "salt": 7100,
+      "spacing": 26,
+      "separation": 9,
+      "spread_type": "triangular"
+    },
+    "structures": [
+      {
+        "structure": "larsons_medieval:race_goblin",
+        "weight": 3
+      },
+      {
+        "structure": "larsons_medieval:race_dark_elf",
+        "weight": 2
+      },
+      {
+        "structure": "larsons_medieval:race_high_elf",
+        "weight": 2
+      },
+      {
+        "structure": "larsons_medieval:race_wood_elf",
+        "weight": 2
+      },
+      {
+        "structure": "larsons_medieval:race_vampire",
+        "weight": 2
+      },
+      {
+        "structure": "larsons_medieval:race_centaur",
+        "weight": 2
+      },
+      {
+        "structure": "larsons_medieval:race_minotaur",
+        "weight": 2
+      },
+      {
+        "structure": "larsons_medieval:race_gargoyle",
+        "weight": 2
+      },
+      {
+        "structure": "larsons_medieval:race_giant_snake",
+        "weight": 2
+      },
+      {
+        "structure": "larsons_medieval:race_harpy",
+        "weight": 2
+      },
+      {
+        "structure": "larsons_medieval:race_treant",
+        "weight": 2
+      },
+      {
+        "structure": "larsons_medieval:race_frost_wyrm",
+        "weight": 1
+      },
+      {
+        "structure": "larsons_medieval:race_void_drake",
+        "weight": 1
+      },
+      {
+        "structure": "larsons_medieval:race_druid",
+        "weight": 2
+      }
+    ]
+  }
+}
