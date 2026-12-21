@@ -16,13 +16,19 @@ A complete, standalone **Minecraft Bedrock Edition 26.70 (`1.26.70`)** Add-On pa
 
 ## Features
 
-### 1. Grand Medieval Structures & Connected Villages
-Generated deterministically across Overworld regions (with deep stone/cobblestone foundation skirts and solid interior staircases — zero floating ladders) and discoverable via the **Medieval Wayfinder** or **Medieval Codex**:
-- **Grand Medieval Castles** (`41×34×41`) — Twin barbican gatehouse with portcullis, 4 towering spire corner keeps, crenellated curtain walls, courtyard fountain, stables, smithy, vaulted Royal Great Hall & Throne Room with stained glass, chandeliers, second-floor Royal Treasury, and heavily armored Zombie/Skeleton & Orc garrisons.
+### 1. Grand Medieval Structures: Jigsaw Towns, Citadels & Forts
+The largest landmarks are built from **connected jigsaw pieces** that generate natively with the world (data-driven `BP/worldgen`, zero experimental toggles), so every one is laid out differently. They **replace vanilla villages and pillager outposts** and fill biomes that never had structures ([preview](./docs/jigsaw_structures_preview.png)):
+- **Market Towns** (up to ~230 blocks across) — Replace every vanilla village in four regional styles: **Heartland** (plains & meadows: stone ground floors, dark oak frames, white plaster, spruce gables), **Northern Timber** (taiga & snowy plains: steep spruce and dark oak), **Sandstone** (deserts: flat roofs, awnings, palms) and **Savanna** (mud brick, terracotta & thatch). Each grows from a 37×37 fountain market plaza with stalls, a bell frame and a pillory, ringed by a cruciform **church** with a spire and stained glass, a clock-tower **town hall**, a **tavern** with a beer garden, a **market hall**, a round **watchtower** or **stable** and workshops (smithy, bakery, apothecary, scriptorium, cartographer and more). Winding lamplit streets branch from the plaza into cottages, jettied townhouses, L-shaped hall houses and round tower houses in two colourways per style, plus farms with the mod's seasonal crops, animal pens, garden greens, round **windmills** with cloth sails and walled **glass greenhouses**.
+- **Royal Citadels** (forests) — The `41×34×41` Grand Castle at the heart of walled **baileys** (garden, barracks, stables, orchard) with round corner towers, a moated twin-tower **barbican** with drawbridge, and a castle town of streets and houses outside the gate.
+- **Brigand Watchforts** (hills, mega taigas, dark forests) — A 36-tall timber keep on a stone plinth with an overhanging lookout, ringed by raider camps (tents, prisoner cages with captive villagers and golems, an archery range, a palisade gate). **Every vanilla pillager outpost is taken over**: as the outpost generates, its tower is rebuilt as a brigand keep and its pillagers man the floors.
+- **Mountain Monasteries** (groves, snowy slopes, cherry groves, peaks) — A cloister with lean-to walks and a well garth, joined to a church, dormitory, scriptorium with an enchanting nook, bell tower, terraced herb gardens and a cemetery.
+- **Swamp Stilt Hamlets** (swamps & mangroves) — A mangrove longhouse on stilts with boardwalks to fisher, herbalist and smokehouse huts above the water.
+- **Badlands Mining Holds** (mesas) — A walled pithead with a headframe and winding wheel, smelters and a bunkhouse, over a 30-deep shaft into rail galleries lined with ruby and sapphire ore (watch for the cave spider chamber).
+
+Script-placed landmarks still appear across Overworld regions (with deep stone/cobblestone foundation skirts and solid interior staircases — zero floating ladders), keeping clear of the jigsaw towns. All of them are discoverable via the **Medieval Wayfinder** or **Medieval Codex**, which also lists every market town, citadel, watchfort, monastery, hamlet and mining hold you have come across:
 - **Fortified Citadel Keeps** (`25×30×25`) — Buttressed Norman stone citadel with arched forebuilding entry, 4 stair-linked interior floors (Guardhouse, Feast Hall with brick hearth, Lord's War Room, and roof Watch Belfry).
 - **Grand Wizard Towers** (`19×38×19`) — Flying-buttressed deepslate arcane spire with 4 spiral-stair floors (Alchemy Atrium, Grand Library, Crystal Conservatory with Budding Quartz/Citrine, and Celestial Observatory) topped by a towering conical spire.
 - **Sprawling Catacomb Dungeons** — Overgrown Gothic Mausoleum (`13×12×13`) connected via a **solid stone spiral staircase shaft** directly into a 4-wing subterranean catacomb (`31×13×31`: Royal Crypt, Flooded Cistern, Iron-Barred Vault, and Arcane Reliquary).
-- **Connected Medieval Villages** — Level-terraced towns linked by paved cobblestone/gravel streets & streetlamps featuring a **3-tier Fountain Town Square** (`17×13×17`), **2-story Tudor Tavern** (`19×16×15`), **Blacksmith Forge** (`17×13×13`), **Giant-Sailed Windmill** (`15×25×15`), **2-story Half-Timbered Houses** (`13×14×13`), and a **Seasonal Farm with built-in Glass Medieval Greenhouse** (`15×10×15`).
 - **Grand Dragon Lairs & Treasure Hoards** (`29×19×29`) — Scorched obsidian-ribbed ruined amphitheaters piled high with gold, emerald, ruby, sapphire, bronze, and crystal clusters plus 5 hoard chests guarded by an Overworld Dragon.
 
 ### 2. Grand Open Forests: 111 Custom Tree Species Replace Every Vanilla Tree
@@ -85,7 +91,7 @@ Craftable across **Iron, Bronze, Emerald, Diamond, Ruby, and Sapphire** tiers (p
 - **Wild Boars** — Hostile tusked pigs roaming forests, plains, and taigas; drop porkchops, leather, and Boar Tusks.
 - **Orcs** — Brutal 34 HP green warriors spawning with custom battleaxes/warhammers in Overworld wilderness and castles.
 - **Wizards** — 28 HP arcane spellcasters inhabiting Wizard Towers & dark forests with ranged Arcane Bolts and defensive blink-teleportation.
-- **Armored Castle & Tower Undead** — Zombies and Skeletons spawning inside or near Castles, Keeps, Wizard Towers, and Catacomb Dungeons spawn heavily armored (~82% natural spawn chance, 100% on structure garrisons).
+- **Armored Castle & Tower Undead** — Zombies and Skeletons spawning inside or near Royal Citadels, Brigand Watchforts, Keeps, Wizard Towers, and Catacomb Dungeons spawn heavily armored (~82% natural spawn chance, 100% on structure garrisons).
 
 ### 5. New Ores, Alloys, Geodes & Handcrafted Pixel Art
 - **Handcrafted Hue-Shifted Pixel Art** — Every custom block, ore, gem block, biome leaf, crop stage, weapon, staff (with 3D held models), tool, 3D armor set, custom mob, and pack crest features bespoke, vibrant pixel art.
@@ -100,12 +106,12 @@ Craftable across **Iron, Bronze, Emerald, Diamond, Ruby, and Sapphire** tiers (p
   - **Autumn — Windy Season**: a shifting wind with gusts sends pixel-art wind streaks and tumbling leaves racing across the land, leaves flutter down from deciduous canopies, and strong gusts rustle the trees.
   - **Winter — Snow Everywhere**: every rain becomes **snowfall** and every thunderstorm a **blizzard** in **every biome** (deserts, jungles and plains included), with wind-driven snow curtains and snow haze fog. Snow piles up on the ground and trees, ponds & rivers freeze from the shoreline in, and it all melts again in spring (naturally snowy biomes keep their snow).
   - `/weather` commands are respected (in winter they become snow), `doWeatherCycle` / `doDaylightCycle` game rules are honored, and map makers can force weather with `/scriptevent larsons_medieval:weather <clear|rain|thunder|snow|blizzard> [seconds]`.
-- **4 Seasonal Crops** (obtain seeds from tall grass/ferns or Medieval Village farms; right-click mature crops to harvest & replant):
+- **4 Seasonal Crops** (obtain seeds from tall grass/ferns or Market Town farms and greenhouses; right-click mature crops to harvest & replant):
   - **Spring**: Strawberries → *Strawberry Pie* (Regeneration)
   - **Summer**: Golden Corn → *Roasted Corn*
   - **Autumn**: Turnips → *Medieval Turnip Stew* (Regeneration + Absorption)
   - **Winter**: Frostberries → *Frostberry Tart* (Speed + Resistance)
-- **Medieval Greenhouses** — Place Glass overhead (or use the built-in village Glass Greenhouses!) to boost off-season crop growth indoors.
+- **Medieval Greenhouses** — Place Glass overhead (or use the Glass Greenhouses in Market Towns!) to boost off-season crop growth indoors.
 
 ---
 
@@ -126,13 +132,19 @@ python3 tools/gen_staff_models.py
 # Render docs/staff_models_preview.png (close-ups, third & first person) from the pack files
 python3 tools/preview_staves.py docs/staff_models_preview.png
 
-# Regenerate the 111 tree species, forest features, vanilla tree overrides & biome files
+# Regenerate the 114 tree species, the forests they grow in & the rules that switch vanilla trees off
 # (species recipes: tools/tree_species.py, growth models: tools/tree_architects.py)
 python3 tools/gen_trees.py -v
 
 # Render docs/forest_preview.png, or one species sheet per forest into a folder
 python3 tools/preview_trees.py
 python3 tools/preview_trees.py --sheets /tmp/forest_sheets
+
+# Regenerate the jigsaw towns, citadels, forts & wild landmarks (templates, pools, structures, sets, loot).
+# With a bedrock-samples checkout it also rewrites the 10 village biomes without minecraft:village_type,
+# which is what switches vanilla villages off.
+python3 tools/gen_jigsaw_structures.py
+BEDROCK_SAMPLES=/path/to/bedrock-samples python3 tools/gen_jigsaw_structures.py
 
 # Rebuild Larsons-Medieval-Mod-2026.mcaddon
 python3 tools/build_mcaddon.py

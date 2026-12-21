@@ -45,6 +45,7 @@ entity.larsons_medieval:wizard.name=Wizard
 item.spawn_egg.entity.larsons_medieval:wizard.name=Spawn Wizard
 entity.larsons_medieval:dragon_fireball.name=Dragon Fireball
 entity.larsons_medieval:arcane_bolt.name=Arcane Bolt
+entity.larsons_medieval:landmark_marker.name=Landmark Marker
 
 ## Custom Items
 item.larsons_medieval:boar_tusk=Boar Tusk

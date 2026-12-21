@@ -1,0 +1,20 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "larsons_medieval:landmark_marker",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/larsons_medieval/entity/arcane_bolt"
+      },
+      "geometry": {
+        "default": "geometry.larsons_medieval.landmark_marker"
+      },
+      "render_controllers": [
+        "controller.render.larsons_medieval.entity"
+      ]
+    }
+  }
+}

@@ -16,6 +16,8 @@ Checks:
   9. JavaScript syntax check via `node --check`, import check, custom component cross-check
  10. Localization completeness (en_US.lang) & Pillow PNG verification across all textures
  11. Seasonal particle effects & fog settings (identifiers, textures, script references)
+  8b. Jigsaw worldgen: pools, structures and structure sets resolve; jigsaw blocks in templates
+      target real pools; one configuration per template; separation under half of spacing
 """
 
 import json
@@ -794,20 +796,23 @@ def check_structures(block_ids: set, vanilla_blocks: dict | None = None):
             st.update(traits["minecraft:placement_position"].get("enabled_states", []))
         custom_states[desc.get("identifier", "")] = st
 
-    for spath in sorted(struct_dir.glob("*.mcstructure")):
-        struct_names.add(spath.stem)
+    # Top-level templates are placed by name (larsons_medieval:castle); templates in sub-folders
+    # (jigsaw pieces, race strongholds) by their path (larsons_medieval:jigsaw/fort/keep_converted).
+    for spath in sorted(struct_dir.rglob("*.mcstructure")):
+        label = spath.relative_to(struct_dir).as_posix()
+        struct_names.add(spath.relative_to(struct_dir).with_suffix("").as_posix())
         data = spath.read_bytes()
         try:
             root = NBTReader(data).parse_root()
         except Exception as e:
-            err(f"Corrupt NBT in {spath.name}: {e}")
+            err(f"Corrupt NBT in {label}: {e}")
             continue
 
         if root.get("format_version") != 1:
-            err(f"{spath.name}: format_version must be 1, got {root.get('format_version')}")
+            err(f"{label}: format_version must be 1, got {root.get('format_version')}")
         size = root.get("size")
         if not isinstance(size, list) or len(size) != 3 or any(s <= 0 for s in size):
-            err(f"{spath.name}: invalid size {size}")
+            err(f"{label}: invalid size {size}")
             continue
         sx, sy, sz = size
         vol = sx * sy * sz
@@ -815,7 +820,7 @@ def check_structures(block_ids: set, vanilla_blocks: dict | None = None):
         st = root.get("structure", {})
         indices = st.get("block_indices", [])
         if len(indices) != 2 or len(indices[0]) != vol or len(indices[1]) != vol:
-            err(f"{spath.name}: block_indices shape mismatch (expected 2 x {vol})")
+            err(f"{label}: block_indices shape mismatch (expected 2 x {vol})")
             continue
 
         palette_default = st.get("palette", {}).get("default", {})
@@ -824,7 +829,7 @@ def check_structures(block_ids: set, vanilla_blocks: dict | None = None):
         for layer_i, layer in enumerate(indices):
             for idx in layer:
                 if idx != -1 and not (0 <= idx < n_pal):
-                    err(f"{spath.name}: out-of-range palette index {idx} in layer {layer_i} (palette size {n_pal})")
+                    err(f"{label}: out-of-range palette index {idx} in layer {layer_i} (palette size {n_pal})")
                     break
 
         for entry in block_palette:
@@ -832,18 +837,18 @@ def check_structures(block_ids: set, vanilla_blocks: dict | None = None):
             bstates = set(entry.get("states", {}).keys())
             if bname.startswith(f"{NS}:"):
                 if bname not in block_ids:
-                    err(f"{spath.name}: palette references unknown custom block '{bname}'")
+                    err(f"{label}: palette references unknown custom block '{bname}'")
                 else:
                     bad_s = bstates - custom_states.get(bname, set())
                     if bad_s:
-                        err(f"{spath.name}: custom block '{bname}' has unknown states {bad_s}")
+                        err(f"{label}: custom block '{bname}' has unknown states {bad_s}")
             elif vanilla_blocks is not None and bname.startswith("minecraft:"):
                 if bname not in vanilla_blocks:
-                    err(f"{spath.name}: palette references UNKNOWN 1.26.70 vanilla block '{bname}'")
+                    err(f"{label}: palette references UNKNOWN 1.26.70 vanilla block '{bname}'")
                 else:
                     bad_s = bstates - vanilla_blocks[bname]
                     if bad_s:
-                        err(f"{spath.name}: vanilla block '{bname}' has unknown 1.26.70 states {bad_s}")
+                        err(f"{label}: vanilla block '{bname}' has unknown 1.26.70 states {bad_s}")
 
         # Full 3D physical-support check directly on the decoded binary NBT grid!
         layer0 = indices[0]
@@ -866,35 +871,35 @@ def check_structures(block_ids: set, vanilla_blocks: dict | None = None):
                     below, _ = get_blk(x, y - 1, z)
                     above, _ = get_blk(x, y + 1, z)
                     if name == "minecraft:ladder":
-                        err(f"{spath.name}: ladder at ({x},{y},{z}) — fragile; use solid stairs")
+                        err(f"{label}: ladder at ({x},{y},{z}) — fragile; use solid stairs")
                         phys_errs += 1
                     elif name in ("minecraft:lantern", "minecraft:soul_lantern"):
                         if bstates.get("hanging"):
                             if above in NON_SUPPORT:
-                                err(f"{spath.name}: unsupported hanging {name} at ({x},{y},{z})")
+                                err(f"{label}: unsupported hanging {name} at ({x},{y},{z})")
                                 phys_errs += 1
                         elif y > 0 and below in NON_SUPPORT:
-                            err(f"{spath.name}: unsupported standing {name} at ({x},{y},{z})")
+                            err(f"{label}: unsupported standing {name} at ({x},{y},{z})")
                             phys_errs += 1
                     elif name.endswith("_carpet") or name == "minecraft:moss_carpet":
                         if y > 0 and below in NON_SUPPORT:
-                            err(f"{spath.name}: unsupported carpet {name} at ({x},{y},{z})")
+                            err(f"{label}: unsupported carpet {name} at ({x},{y},{z})")
                             phys_errs += 1
                     elif name.endswith("_crop"):
                         if below != "minecraft:farmland":
-                            err(f"{spath.name}: crop {name} not on farmland at ({x},{y},{z})")
+                            err(f"{label}: crop {name} not on farmland at ({x},{y},{z})")
                             phys_errs += 1
                     elif name == "minecraft:snow_layer":
                         if y > 0 and (below in NON_SUPPORT or below == "minecraft:snow_layer"):
-                            err(f"{spath.name}: unsupported snow_layer at ({x},{y},{z})")
+                            err(f"{label}: unsupported snow_layer at ({x},{y},{z})")
                             phys_errs += 1
                     elif name == "minecraft:pale_hanging_moss":
                         if above not in ("minecraft:pale_oak_leaves", "minecraft:pale_oak_log", "minecraft:pale_hanging_moss"):
-                            err(f"{spath.name}: unsupported pale_hanging_moss at ({x},{y},{z})")
+                            err(f"{label}: unsupported pale_hanging_moss at ({x},{y},{z})")
                             phys_errs += 1
                     elif name in ("minecraft:sand", "minecraft:red_sand", "minecraft:gravel", "minecraft:anvil"):
                         if y > 0 and below in NON_SUPPORT:
-                            err(f"{spath.name}: unsupported gravity block {name} at ({x},{y},{z})")
+                            err(f"{label}: unsupported gravity block {name} at ({x},{y},{z})")
                             phys_errs += 1
                     if phys_errs >= 10:
                         break
@@ -906,14 +911,99 @@ def check_structures(block_ids: set, vanilla_blocks: dict | None = None):
         bpd = palette_default.get("block_position_data", {})
         for idx_str, rec in bpd.items():
             bed = rec.get("block_entity_data", {})
+            if bed.get("id") == "JigsawBlock":
+                JIGSAW_BLOCKS.append((label, bed.get("name", ""), bed.get("target", ""), bed.get("target_pool", "")))
             lt = bed.get("LootTable")
             if lt:
                 total_chests += 1
                 if not (BP / lt).exists():
-                    err(f"{spath.name}: chest references missing LootTable '{lt}'")
+                    err(f"{label}: chest references missing LootTable '{lt}'")
 
     print(f"[8/11] Verified {len(struct_names)} binary NBT .mcstructure files ({total_chests} loot chests, 0 physics flaws).")
     return struct_names
+
+
+# ---------------------------------------------------------------------------
+# 8b. Data-driven jigsaw worldgen (BP/worldgen) cross-checks
+# ---------------------------------------------------------------------------
+JIGSAW_BLOCKS: list[tuple[str, str, str, str]] = []  # (template, name, target, target_pool)
+
+
+def check_worldgen(struct_names: set):
+    wg = BP / "worldgen"
+    pools, structures, sets = {}, {}, {}
+    for folder, key, store in (("template_pools", "minecraft:template_pool", pools),
+                               ("structures", "minecraft:jigsaw", structures),
+                               ("structure_sets", "minecraft:structure_set", sets)):
+        for fp in sorted((wg / folder).glob("*.json")):
+            d = load_json(fp)
+            if not d:
+                continue
+            body = d.get(key)
+            if not isinstance(body, dict):
+                err(f"worldgen/{folder}/{fp.name}: missing '{key}'")
+                continue
+            ident = body.get("description", {}).get("identifier", "")
+            if ident in store:
+                err(f"worldgen/{folder}/{fp.name}: duplicate identifier {ident}")
+            store[ident] = (fp.name, body)
+
+    configs: dict[str, set] = {}
+    names_in_pool: dict[str, set] = {}
+    templates_by_location = {}
+    for ident, (fname, body) in pools.items():
+        names_in_pool[ident] = set()
+        fb = body.get("fallback")
+        if fb and fb not in pools and fb != "minecraft:empty":
+            err(f"template pool {ident}: fallback {fb} does not exist")
+        for e in body.get("elements", []):
+            el = e.get("element", {})
+            if el.get("element_type") != "minecraft:single_pool_element":
+                continue
+            loc = el.get("location", "")
+            if el.get("projection", "rigid") != "rigid":
+                err(f"template pool {ident}: {loc} uses projection {el.get('projection')} (only rigid places reliably)")
+            configs.setdefault(loc, set()).add((el.get("projection", "rigid"), json.dumps(el.get("processors"))))
+            rel = loc.split("/", 1)[1] if loc.startswith(NS + "/") else None
+            if rel is None or rel not in struct_names:
+                err(f"template pool {ident}: template '{loc}' not found under BP/structures/")
+            else:
+                templates_by_location[loc] = rel
+    for loc, cfg in configs.items():
+        if len(cfg) > 1:
+            err(f"template '{loc}' is registered with {len(cfg)} different configurations (Bedrock allows one)")
+
+    # jigsaw blocks inside templates must target real pools, and their targets must exist there
+    names_by_template: dict[str, set] = {}
+    for tmpl, name, target, tpool in JIGSAW_BLOCKS:
+        names_by_template.setdefault(tmpl[:-len(".mcstructure")], set()).add(name)
+    for ident, (fname, body) in pools.items():
+        for e in body.get("elements", []):
+            rel = templates_by_location.get(e.get("element", {}).get("location", ""))
+            if rel:
+                names_in_pool[ident] |= names_by_template.get(rel, set())
+    for tmpl, name, target, tpool in JIGSAW_BLOCKS:
+        if tpool in ("", "minecraft:empty"):
+            continue
+        if tpool not in pools:
+            err(f"{tmpl}: jigsaw '{name}' targets missing pool {tpool}")
+        elif target and names_in_pool[tpool] and target not in names_in_pool[tpool]:
+            err(f"{tmpl}: jigsaw '{name}' targets '{target}' but no template in {tpool} has that jigsaw")
+
+    for ident, (fname, body) in structures.items():
+        if body.get("start_pool") not in pools:
+            err(f"jigsaw structure {ident}: start_pool {body.get('start_pool')} does not exist")
+    for ident, (fname, body) in sets.items():
+        pl = body.get("placement", {})
+        spacing, separation = pl.get("spacing", 0), pl.get("separation", 0)
+        if not separation * 2 < spacing:
+            err(f"structure set {ident}: separation {separation} must be under half of spacing {spacing}")
+        for entry in body.get("structures", []):
+            if entry.get("structure") not in structures:
+                err(f"structure set {ident}: unknown structure {entry.get('structure')}")
+
+    print(f"[8b/11] Cross-checked jigsaw worldgen: {len(pools)} template pools, {len(structures)} structures, "
+          f"{len(sets)} structure sets, {len(JIGSAW_BLOCKS)} jigsaw blocks.")
 
 
 # ---------------------------------------------------------------------------
@@ -960,6 +1050,11 @@ def check_scripts(block_custom_components: set, item_custom_components: set, str
     for cc in sorted(item_custom_components):
         if cc not in registered_item_comps:
             err(f"Item custom component '{cc}' used in JSON is NOT registered in BP/scripts/")
+
+    for js in js_files:
+        for sref in re.findall(r'`\$\{NS\}:(jigsaw/[a-z0-9_/]+)`', js.read_text(encoding="utf-8")):
+            if sref not in struct_names:
+                err(f"{js.name} places missing structure template '{NS}:{sref}'")
 
     s_code = (scripts_dir / "structures.js").read_text(encoding="utf-8")
     for sref in re.findall(r'safePlace\(\s*`\$\{NS\}:([a-z0-9_]+)`', s_code):
@@ -1228,6 +1323,7 @@ def main():
     check_features(block_ids, vanilla_blocks)
     check_recipes_and_loot(block_ids, item_ids)
     struct_names = check_structures(block_ids, vanilla_blocks)
+    check_worldgen(struct_names)
     check_scripts(block_ccs, item_ccs, struct_names)
     check_particles_and_fogs()
     check_lang_and_pngs(block_ids, item_ids, entity_ids, spawnable_entities)
