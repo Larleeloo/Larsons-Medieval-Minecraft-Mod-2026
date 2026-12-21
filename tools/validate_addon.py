@@ -399,8 +399,10 @@ def check_items(block_ids: set):
             if not png.exists():
                 err(f"item_texture.json '{key}' references missing PNG: {tpath}.png")
 
-    # Validate attachables cover every wearable armor item
+    # Validate attachables: worn armor layers + held 3D item models (e.g. the Arcane Staves)
     attachable_ids = set()
+    armor_attachables = 0
+    held_attachables = 0
     for apath in sorted((RP / "attachables").glob("*.json")):
         att = load_json(apath)
         if not att:
@@ -409,22 +411,130 @@ def check_items(block_ids: set):
         ident = desc.get("identifier")
         if ident:
             attachable_ids.add(ident)
-        tex_default = desc.get("textures", {}).get("default")
-        if tex_default:
-            png = RP / (tex_default + ".png")
-            if not png.exists():
-                err(f"Attachable {apath.name}: missing armor texture {tex_default}.png")
-            else:
-                with Image.open(png) as im:
-                    if im.size != (64, 32):
-                        err(f"Attachable {apath.name}: armor layer {tex_default}.png is {im.size}, expected (64, 32)")
+            if ident.startswith(f"{NS}:") and ident not in item_ids:
+                err(f"Attachable {apath.name}: identifier {ident} has no matching BP item")
+        geos = desc.get("geometry", {})
+        is_armor = bool(geos) and all(str(g).startswith("geometry.humanoid.armor") for g in geos.values())
+        if is_armor:
+            armor_attachables += 1
+            tex_default = desc.get("textures", {}).get("default")
+            if tex_default:
+                png = RP / (tex_default + ".png")
+                if not png.exists():
+                    err(f"Attachable {apath.name}: missing armor texture {tex_default}.png")
+                else:
+                    with Image.open(png) as im:
+                        if im.size != (64, 32):
+                            err(f"Attachable {apath.name}: armor layer {tex_default}.png is {im.size}, expected (64, 32)")
+        else:
+            held_attachables += 1
+            check_held_attachable(apath, desc)
 
     for wid in sorted(wearable_ids):
         if wid not in attachable_ids:
             err(f"Wearable armor item {wid} missing RP attachable")
 
-    print(f"[4/10] Checked {len(item_ids)} custom items, {len(item_tex_data)} item textures, and {len(attachable_ids)} armor attachables.")
+    print(
+        f"[4/10] Checked {len(item_ids)} custom items, {len(item_tex_data)} item textures, "
+        f"{armor_attachables} armor attachables & {held_attachables} held 3D model attachables."
+    )
     return item_ids, item_custom_components
+
+
+VANILLA_RENDER_CONTROLLERS = {"controller.render.item_default", "controller.render.armor"}
+
+
+def index_rp(folder: str, key: str) -> dict:
+    out = {}
+    for p in (RP / folder).glob("*.json"):
+        data = load_json(p)
+        if data:
+            for k, v in data.get(key, {}).items():
+                out[k] = v
+    return out
+
+
+def check_held_attachable(apath: Path, desc: dict):
+    """Held 3D attachable: geometry, binding, texture atlas bounds, animations, render controllers."""
+    geo_index = {}
+    for gpath in (RP / "models").rglob("*.geo.json"):
+        g = load_json(gpath)
+        for entry in (g or {}).get("minecraft:geometry", []):
+            gid = entry.get("description", {}).get("identifier")
+            if gid:
+                geo_index[gid] = entry
+    anim_index = index_rp("animations", "animations")
+    rc_index = index_rp("render_controllers", "render_controllers")
+
+    textures = desc.get("textures", {})
+    materials = {k.lower() for k in desc.get("materials", {})}
+    bone_names = set()
+    for short, gid in desc.get("geometry", {}).items():
+        entry = geo_index.get(gid)
+        if entry is None:
+            err(f"Attachable {apath.name}: geometry '{gid}' not found in RP/models/")
+            continue
+        gdesc = entry.get("description", {})
+        tw, th = gdesc.get("texture_width"), gdesc.get("texture_height")
+        bones = entry.get("bones", [])
+        geo_bones = {b.get("name") for b in bones}
+        bone_names.update(geo_bones)
+        if not any("binding" in b for b in bones):
+            err(f"Attachable {apath.name}: geometry '{gid}' has no bone bound to the holder (binding)")
+        for b in bones:
+            parent = b.get("parent")
+            if parent and parent not in geo_bones:
+                err(f"Attachable {apath.name}: bone '{b.get('name')}' has unknown parent '{parent}'")
+            for cube in b.get("cubes", []):
+                uv = cube.get("uv")
+                if isinstance(uv, dict):
+                    for face, fuv in uv.items():
+                        u, v = fuv.get("uv", [0, 0])
+                        du, dv = fuv.get("uv_size", [0, 0])
+                        if min(u, v, u + du, v + dv) < 0 or max(u, u + du) > tw or max(v, v + dv) > th:
+                            err(f"Attachable {apath.name}: {b.get('name')} {face} UV {fuv} outside {tw}x{th} texture")
+        tex = textures.get("default")
+        if tex:
+            png = RP / (tex + ".png")
+            if not png.exists():
+                err(f"Attachable {apath.name}: missing model texture {tex}.png")
+            else:
+                with Image.open(png) as im:
+                    if im.size != (tw, th):
+                        err(f"Attachable {apath.name}: {tex}.png is {im.size}, geometry expects ({tw}, {th})")
+
+    anim_shorts = desc.get("animations", {})
+    for short, aid in anim_shorts.items():
+        anim = anim_index.get(aid)
+        if anim is None:
+            err(f"Attachable {apath.name}: animation '{aid}' not found in RP/animations/")
+            continue
+        for bname in anim.get("bones", {}):
+            if bname not in bone_names:
+                err(f"Attachable {apath.name}: animation '{aid}' targets missing bone '{bname}'")
+    for entry in desc.get("scripts", {}).get("animate", []):
+        names = [entry] if isinstance(entry, str) else list(entry.keys())
+        for n in names:
+            if n not in anim_shorts:
+                err(f"Attachable {apath.name}: scripts.animate uses undefined animation '{n}'")
+
+    for rc in desc.get("render_controllers", []):
+        rc_name = rc if isinstance(rc, str) else list(rc.keys())[0]
+        if rc_name in VANILLA_RENDER_CONTROLLERS:
+            continue
+        rcd = rc_index.get(rc_name)
+        if rcd is None:
+            err(f"Attachable {apath.name}: render_controller '{rc_name}' not found in RP/render_controllers/")
+            continue
+        for mat_entry in rcd.get("materials", []):
+            for expr in mat_entry.values():
+                for m in re.findall(r"material\.(\w+)", str(expr), flags=re.IGNORECASE):
+                    if m.lower() not in materials:
+                        err(f"Attachable {apath.name}: render controller uses Material.{m} not defined by attachable")
+        for texpr in rcd.get("textures", []):
+            for t in re.findall(r"texture\.(\w+)", str(texpr), flags=re.IGNORECASE):
+                if t.lower() not in {k.lower() for k in textures}:
+                    err(f"Attachable {apath.name}: render controller uses Texture.{t} not defined by attachable")
 
 
 # ---------------------------------------------------------------------------
