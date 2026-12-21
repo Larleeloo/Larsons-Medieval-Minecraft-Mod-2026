@@ -417,7 +417,7 @@ def mining_hold():
     N = 31
     c = N // 2
     p = Piece("mine/hold", N, 34, N)
-    p.mix(0, 0, 0, N - 1, 0, N - 1, [(MC + "coarse_dirt", 2), (MC + "gravel", 1), (MC + "red_sandstone", 1)])
+    p.mix(0, 0, 0, N - 1, 0, N - 1, [(MC + "packed_mud", 2), (MC + "gravel", 1), (MC + "red_sandstone", 1)])
     # perimeter wall with corner bastions
     for i in range(N):
         for (x, z) in ((i, 0), (i, N - 1), (0, i), (N - 1, i)):

@@ -1,0 +1,18 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:template_pool": {
+    "description": {
+      "identifier": "larsons_medieval:towns/savanna/civic_smithy"
+    },
+    "elements": [
+      {
+        "element": {
+          "element_type": "minecraft:single_pool_element",
+          "location": "larsons_medieval/jigsaw/towns/savanna/shop_smithy",
+          "projection": "rigid"
+        },
+        "weight": 1
+      }
+    ]
+  }
+}

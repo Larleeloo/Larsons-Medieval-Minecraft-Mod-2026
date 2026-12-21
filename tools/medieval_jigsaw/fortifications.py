@@ -388,12 +388,13 @@ def fort_keep(converted=False):
     p.chest(c - 3, 1, c + 3, "east", "brigand_loot")
     p.barrel(c + 3, 1, c + 3, None)
     p.barrel(c + 3, 2, c + 3, None)
-    if not converted:
-        p.marker(c, 1, c, "brigand_watchfort")
-        for (x, y, z) in ((c, 25, c - 4), (c - 1, 11, c + 1), (c + 1, 17, c - 1), (c + 2, 1, c)):
-            p.ent("pillager", x, y, z)
-    else:
-        p.marker(c, 1, c, "brigand_watchfort")
+    p.marker(c, 1, c, "brigand_watchfort")
+    if converted:
+        # Placed by script (structures.js) over a vanilla pillager outpost tower: the outpost's own
+        # pillagers become the garrison and its tents and cages become the camp, so no jigsaws here.
+        return p
+    for (x, y, z) in ((c, 25, c - 4), (c - 1, 11, c + 1), (c + 1, 17, c - 1), (c + 2, 1, c)):
+        p.ent("pillager", x, y, z)
     for (x, z, f) in ((c, 0, "north"), (c, N - 1, "south"), (0, c, "west"), (N - 1, c, "east")):
         p.jig(x, 0, z, f, "lm:out", target="lm:camp", pool=f"{NS}:fort/camp", final=MC + "coarse_dirt")
     return p
@@ -490,15 +491,11 @@ def register(reg: Registry):
                       separation=20)
 
     keep = reg.add(fort_keep(False))
-    keep_c = reg.add(fort_keep(True))
+    reg.add(fort_keep(True))  # template only: structures.js swaps it in for vanilla outpost towers
     camps = [reg.add(camp(k)) for k in ("tents", "cages", "archery", "gate")]
     reg.pool(f"{NS}:fort/keep", [(keep, 1)])
-    reg.pool(f"{NS}:fort/keep_converted", [(keep_c, 1)])
     reg.pool(f"{NS}:fort/camp", [(camps[0], 3), (camps[1], 2), (camps[2], 2), (camps[3], 2)])
     reg.structure(f"{NS}:brigand_watchfort", f"{NS}:fort/keep",
                   [any_of(tag("extreme_hills"), tag("mega"), tag("roofed"))], 2, max_distance=64)
-    # script-placed over vanilla pillager outposts (never generates on its own: no biome matches)
-    reg.structure(f"{NS}:brigand_watchfort_converted", f"{NS}:fort/keep_converted",
-                  [tag("larsons_medieval_never")], 2, max_distance=64, terrain="none")
     reg.structure_set(f"{NS}:brigand_watchforts", [(f"{NS}:brigand_watchfort", 1)], salt=1215, spacing=30,
                       separation=12)

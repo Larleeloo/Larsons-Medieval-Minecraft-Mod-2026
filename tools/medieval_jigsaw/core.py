@@ -81,6 +81,18 @@ def _is_solid(name):
     return not any(t in name for t in _THIN)
 
 
+# Vanilla blocks that carry pillar_axis besides *_log/_wood/_stem/_hyphae (from mojang-blocks.json 1.26.70)
+_AXIS_BLOCKS = {MC + n for n in (
+    "bamboo_block", "stripped_bamboo_block", "basalt", "polished_basalt", "bone_block", "calcite_pillar",
+    "chiseled_quartz_block", "quartz_block", "quartz_pillar", "smooth_quartz", "purpur_block", "purpur_pillar",
+    "deepslate", "infested_deepslate", "hay_block", "iron_chain", "muddy_mangrove_roots", "creaking_heart",
+    "ochre_froglight", "pearlescent_froglight", "verdant_froglight")}
+
+
+def has_axis(block: str) -> bool:
+    return block.endswith(("_log", "_wood", "_stem", "_hyphae", "copper_chain")) or block in _AXIS_BLOCKS
+
+
 class Piece(StructureBuilder):
     """A jigsaw-ready template piece."""
 
@@ -98,6 +110,9 @@ class Piece(StructureBuilder):
 
     # -- raw block access --------------------------------------------------
     def set(self, x, y, z, block, states=None):  # noqa: A003 - mirrors StructureBuilder
+        if states and "pillar_axis" in states and block and not has_axis(block):
+            # style palettes swap logs for stone (e.g. cut sandstone frames): drop the axis there
+            states = {k: v for k, v in states.items() if k != "pillar_axis"} or None
         if 0 <= x < self.sx and 0 <= y < self.sy and 0 <= z < self.sz:
             i = self._idx(x, y, z)
             self.grid[i] = -1 if block is None else self._pal(block, states)

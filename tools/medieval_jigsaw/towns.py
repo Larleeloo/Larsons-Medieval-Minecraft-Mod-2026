@@ -245,6 +245,8 @@ def register(reg: Registry):
         shops = {j: P(TB.workshop(S, j)) for j in TB.JOBS}
         farms = [P(TB.farm(S, 0)), P(TB.farm(S, 1)), P(TB.pen(S, 0)), P(TB.pen(S, 1))]
         greens = [P(TB.garden_square(S, 0)), P(TB.garden_square(S, 1))]
+        mill = P(TB.windmill(S))
+        glasshouse = P(TB.greenhouse(S))
         church = P(civic.church(S))
         tavern = P(civic.tavern(S))
         hall = P(civic.town_hall(S))
@@ -263,7 +265,7 @@ def register(reg: Registry):
         house_elems = [(piece, weights[k.replace("_b", "")]) for k, piece in homes.items()]
         house_elems += [(sh, 1) for sh in shops.values()]
         house_elems += [(farms[0], 2), (farms[1], 2), (farms[2], 1), (farms[3], 1), (greens[0], 1), (greens[1], 1),
-                        (None, 2)]
+                        (mill, 1), (glasshouse, 1), (None, 2)]
         reg.pool(_pool(S, "houses"), house_elems)
         reg.pool(_pool(S, "civic_wing"), [(tavern, 1)])
         reg.pool(_pool(S, "civic_church"), [(church, 1)])

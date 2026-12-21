@@ -466,3 +466,158 @@ def garden_square(S, variant=0):
     lamp_post(p, S, 3, 0, 1)
     p.jig(4, 0, 0, "north", B_NAME, final=S["path"])
     return p
+
+
+# ---------------------------------------------------------------------------
+# Landmark outskirts: windmill and seasonal greenhouse
+# ---------------------------------------------------------------------------
+def windmill(S):
+    """Round tower mill: tapering stone base, timbered cap, cone roof and four cloth sails over the door."""
+    w, h, d = 15, 27, 15
+    cx, cz = 7, 8
+    p = Piece(f"towns/{S['name']}/windmill", w, h, d)
+    p.box(0, 0, 0, w - 1, 0, d - 1, MC + "grass_block")
+    stones = [(S["stone"], 4), (S["plinth"], 2)] + ([(MC + "mossy_cobblestone", 1)] if S["name"] != "sandstone" else [])
+    infill = S["infill"] if isinstance(S["infill"], list) else [(S["infill"], 1)]
+    for y in range(0, 20):
+        rad = 4.6 if y <= 7 else (4.1 if y <= 13 else 3.6)
+        for x in range(w):
+            for z in range(d):
+                dist = math.hypot(x - cx, z - cz)
+                if y == 0:
+                    if dist <= 5.2:
+                        p.set(x, 0, z, S["plinth"])
+                elif rad - 1.05 <= dist <= rad:
+                    if y <= 7:
+                        p.mix(x, y, z, x, y, z, stones)
+                    elif y in (8, 13, 18):
+                        p.log(x, y, z, S["frame"])
+                    else:
+                        p.mix(x, y, z, x, y, z, infill)
+                elif dist < rad - 1.05 and y < 19:
+                    p.set(x, y, z, AIR)
+    # cone roof with a finial
+    for dy in range(6):
+        r = 4.5 - dy * 0.8
+        for x in range(w):
+            for z in range(d):
+                if math.hypot(x - cx, z - cz) <= max(r, 0.5):
+                    p.set(x, 19 + dy, z, S["roof_block"])
+    p.set(cx, 25, cz, S["fence"])
+    p.lantern(cx, 26, cz)
+    # floors, axle and a spiral stair around it
+    for fy in (6, 12):
+        for x in range(w):
+            for z in range(d):
+                if math.hypot(x - cx, z - cz) < 3.4:
+                    p.set(x, fy, z, S["floor"])
+    ring = ([(cx - 2 + i, cz - 2) for i in range(4)] + [(cx + 2, cz - 2 + i) for i in range(4)] +
+            [(cx + 2 - i, cz + 2) for i in range(4)] + [(cx - 2, cz + 2 - i) for i in range(4)])
+    dirs = {(1, 0): "east", (-1, 0): "west", (0, 1): "south", (0, -1): "north"}
+    for i, y in enumerate(range(1, 13)):
+        (px, pz), (nx, nz) = ring[(i + 6) % 16], ring[(i + 7) % 16]
+        p.stairs(px, y, pz, S["trim"], dirs[(nx - px, nz - pz)])
+        for hy in (y + 1, y + 2, y + 3):
+            if hy <= 12:
+                p.set(px, hy, pz, AIR)
+    p.logs(cx, 1, cz, cx, 18, cz, S["frame"])
+    # door, path and lamp posts
+    p.box(cx, 0, 0, cx, 0, 4, S["path"])
+    p.door(cx, 1, 4, S["door"], "north")
+    for x in (cx - 2, cx + 2):
+        p.set(x, 1, 3, S["fence"])
+        p.lantern(x, 2, 3)
+    # windows in the timber cap
+    for (x, z) in ((cx - 4, cz), (cx + 4, cz), (cx, cz + 4)):
+        p.set(x, 10, z, S["window"])
+    for (x, z) in ((cx - 3, cz), (cx + 3, cz), (cx, cz + 3)):
+        p.set(x, 16, z, S["window"])
+    # sails: axle through the front wall, four cloth blades in the plane z = 2 (pinwheel offsets)
+    for z in range(2, cz):
+        p.log(cx, 15, z, S["frame"], "z")
+    for k in range(1, 8):
+        p.set(cx, 15 + k, 2, S["fence"])
+        p.set(cx, 15 - k, 2, S["fence"])
+        p.set(cx - k, 15, 2, S["fence"])
+        p.set(cx + k, 15, 2, S["fence"])
+        if k >= 2:
+            for o in (1, 2):
+                p.set(cx + o, 15 + k, 2, MC + "white_wool")
+                p.set(cx - o, 15 - k, 2, MC + "white_wool")
+                p.set(cx - k, 15 + o, 2, MC + "white_wool")
+                p.set(cx + k, 15 - o, 2, MC + "white_wool")
+    # mill floors: grain store, millstones, miller's chest
+    p.hay(cx - 2, 1, cz - 1)
+    p.hay(cx - 2, 2, cz - 1)
+    p.hay(cx + 2, 1, cz + 1)
+    p.barrel(cx + 1, 1, cz - 2, "village_loot")
+    p.set(cx - 1, 1, cz + 2, MC + "composter", {"composter_fill_level": 6})
+    p.set(cx + 1, 7, cz + 1, MC + "grindstone", {"attachment": "standing", "direction": 0})
+    p.set(cx - 1, 7, cz - 1, MC + "stonecutter_block", {"minecraft:cardinal_direction": "north"})
+    p.chest(cx + 1, 13, cz - 1, "west", "village_loot")
+    p.barrel(cx - 1, 13, cz + 1)
+    p.lantern(cx + 1, 7, cz - 1)
+    p.lantern(cx - 1, 13, cz - 1)
+    p.jig(cx, 0, 0, "north", B_NAME, final=S["path"])
+    p.ent("villager_v2", cx + 2, 1, cz)
+    return p
+
+
+def greenhouse(S):
+    """Walled seasonal garden: open beds in front, a timber-framed glass house behind for off-season crops."""
+    w, d = 15, 15
+    cx = 7
+    p = Piece(f"towns/{S['name']}/greenhouse", w, 10, d)
+    p.box(0, 0, 0, w - 1, 0, d - 1, MC + "dirt")
+    walls = [(S["stone"], 3), (S["plinth"], 1)]
+    for x in range(w):
+        for z in range(d):
+            if x in (0, w - 1) or z in (0, d - 1):
+                p.mix(x, 0, z, x, 1, z, walls)
+    p.box(cx - 1, 1, 0, cx + 1, 1, 0, AIR)
+    p.box(cx - 1, 0, 0, cx + 1, 0, 1, S["path"])
+    for x in (0, w - 1, cx - 2, cx + 2):
+        p.box(x, 2, 0, x, 2, 0, S["fence"])
+        p.lantern(x, 3, 0)
+    # irrigation channel down the middle, cross walk at z = 7
+    for z in range(2, d - 1):
+        p.water(cx, 0, z)
+    p.box(1, 0, 7, w - 2, 0, 7, S["path"])
+    p.set(cx, 0, 7, S["stone"])
+    quads = [(1, cx - 1, 1, 6, f"{NS}:strawberry_crop"), (cx + 1, w - 2, 1, 6, f"{NS}:corn_crop"),
+             (1, cx - 1, 8, 13, f"{NS}:turnip_crop"), (cx + 1, w - 2, 8, 13, f"{NS}:frostberry_crop")]
+    for x1, x2, z1, z2, crop in quads:
+        for x in range(x1, x2 + 1):
+            for z in range(z1, z2 + 1):
+                if z == 1 and x in (cx - 1, cx + 1):
+                    continue
+                p.farmland(x, 0, z)
+                p.crop(x, 1, z, crop, 3 + (x * 5 + z * 3) % 3)
+    # glass house over the rear half (z 7..14): log frame, glass walls, pitched glass roof, ridge beam
+    for x in (0, cx, w - 1):
+        for z in (7, d - 1):
+            p.logs(x, 1, z, x, 5, z, S["frame"])
+    for z in range(8, d - 1):
+        p.box(0, 2, z, 0, 5, z, MC + "glass")
+        p.box(w - 1, 2, z, w - 1, 5, z, MC + "glass")
+    for x in range(1, w - 1):
+        if x != cx:
+            p.box(x, 2, d - 1, x, 5, d - 1, MC + "glass")
+            p.box(x, 2, 7, x, 5, 7, MC + "glass")
+    p.box(cx - 1, 1, 7, cx + 1, 3, 7, AIR)
+    for z in range(7, d):
+        p.log(0, 6, z, S["frame"], "z")
+        p.log(w - 1, 6, z, S["frame"], "z")
+        p.box(1, 6, z, 2, 6, z, MC + "glass")
+        p.box(w - 3, 6, z, w - 2, 6, z, MC + "glass")
+        p.box(3, 7, z, w - 4, 7, z, MC + "glass")
+        p.log(cx, 8, z, S["frame"], "z")
+    p.box(3, 6, 7, w - 4, 6, 7, MC + "glass")
+    p.box(3, 6, d - 1, w - 4, 6, d - 1, MC + "glass")
+    p.chandelier(cx, 8, 11, drop=3)
+    # gardener's corner
+    p.set(cx - 2, 1, 1, MC + "composter", {"composter_fill_level": 4})
+    p.chest(cx + 2, 1, 1, "south", "village_loot")
+    p.jig(cx, 0, 0, "north", B_NAME, final=S["path"])
+    p.ent("villager_v2", cx, 1, 7)
+    return p
