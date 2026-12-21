@@ -1,0 +1,18 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:template_pool": {
+    "description": {
+      "identifier": "larsons_medieval:race_infernal_wyrm/core"
+    },
+    "elements": [
+      {
+        "element": {
+          "element_type": "minecraft:single_pool_element",
+          "location": "larsons_medieval/races/infernal_wyrm_core",
+          "projection": "rigid"
+        },
+        "weight": 1
+      }
+    ]
+  }
+}

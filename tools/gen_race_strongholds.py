@@ -1770,6 +1770,912 @@ def build_gargoyle():
 
 
 # ---------------------------------------------------------------------------
+# 10. Serpent Temple: a mossy stepped pyramid in a moat, its great stair
+#     flanked by scaled serpent balustrades ending in fanged heads, with a
+#     coiled serpent on the summit shrine and an idol chamber inside.
+# ---------------------------------------------------------------------------
+SE_STONE = Mix(("mossy_stone_bricks", 4), ("stone_bricks", 2), ("cracked_stone_bricks", 1), ("mossy_cobblestone", 2),
+               scale=2.0, seed=101)
+SE_SCALE = Mix(("green_terracotta", 3), ("lime_terracotta", 2), ("moss_block", 1), ("green_concrete", 1),
+               scale=1.2, seed=102)
+VINE_BITS = {"s": 1, "w": 2, "n": 4, "e": 8}
+
+
+def add_vines(p: Piece, mask_surface, chance, salt=0, max_len=4):
+    """Hang vines down air cells beside solid walls in mask_surface."""
+    rng = random.Random(p.seed + salt)
+    solid = p.solid_mask()
+    for x, y, z in np.argwhere(mask_surface):
+        if rng.random() > chance:
+            continue
+        for d, (dx, dz) in DIRV.items():
+            nx, nz = x + dx, z + dz
+            if not (0 <= nx < p.sx and 0 <= nz < p.sz) or not p.empty(nx, y, nz):
+                continue
+            # vine at (nx, y, nz) attached to the wall on side OPP[d]
+            L = rng.randint(1, max_len)
+            for k in range(L):
+                if y - k < 1 or not p.empty(nx, y - k, nz) or not solid[x, y - k, z]:
+                    break
+                p.set(nx, y - k, nz, blk("vine", vine_direction_bits=VINE_BITS[OPP[d]]))
+            break
+
+
+def build_giant_snake():
+    p = Piece("races/giant_snake_core", 64, 40, 64)
+    c = 32
+    disc = site(p, c, c, 31, Mix(("grass_block", 4), ("moss_block", 2), ("podzol", 2), ("mud", 1), ("coarse_dirt", 1),
+                                 scale=2.4, seed=100))
+    X2, Z2 = np.indices((p.sx, p.sz))
+    d = np.sqrt((X2 - c) ** 2 + (Z2 - c) ** 2)
+    # moat with a stone rim and a causeway in the south
+    moat = (d > 24.0) & (d < 27.5) & ~((np.abs(X2 - c) <= 3) & (Z2 > c))
+    p.put(col_mask(p, moat) & (p.Y == 0), blk("water"))
+    p.put(col_mask(p, (d > 23.0) & (d <= 24.0)) & (p.Y == 1), Mix(("mossy_stone_bricks", 2), ("mossy_cobblestone", 1),
+                                                                   scale=0, seed=3))
+    p.put(col_mask(p, (np.abs(X2 - c) <= 3) & (Z2 > c + 22)) & (p.Y == 0), Mix(("mossy_stone_bricks", 2),
+                                                                                  ("stone_bricks", 1), scale=0, seed=4))
+    p.put(col_mask(p, moat & (p.noise2(3.0, 5) > 0.7)) & (p.Y == 1), blk("waterlily"), only="empty")
+    # pyramid: six tiers, three high, three set back
+    tiers = 6
+    for t in range(tiers):
+        hs = 18 - 3 * t
+        y0, y1 = 1 + 3 * t, 3 + 3 * t
+        p.put(p.box(c - hs, y0, c - hs, c + hs, y1, c + hs), SE_STONE)
+        p.put(p.box(c - hs, y1, c - hs, c + hs, y1, c + hs) & ~p.box(c - hs + 1, y1, c - hs + 1, c + hs - 1, y1, c + hs - 1),
+              Mix(("chiseled_stone_bricks", 1), ("mossy_stone_bricks", 2), scale=0, seed=t))
+        for (xx, zz) in ((c - hs, c - hs), (c + hs, c - hs), (c - hs, c + hs), (c + hs, c + hs)):
+            if t % 2 == 0:
+                p.set(xx, y1 + 1, zz, blk("campfire"))
+    top_y = 3 * tiers
+    # summit shrine
+    p.put(p.box(c - 3, top_y + 1, c - 3, c + 3, top_y + 5, c + 3), SE_STONE)
+    p.carve(p.box(c - 2, top_y + 1, c - 2, c + 2, top_y + 4, c + 2))
+    for xx in (c - 1, c, c + 1):
+        for yy in range(top_y + 1, top_y + 4):
+            p.set(xx, yy, c + 3, AIR)
+    for k in range(3):
+        p.put(p.box(c - 3 + k, top_y + 6 + k, c - 3 + k, c + 3 - k, top_y + 6 + k, c + 3 - k), SE_STONE)
+    p.set(c, top_y + 1, c, blk("gold_block"))
+    p.set(c, top_y + 2, c, blk("emerald_block"))
+    p.chest(c - 2, top_y + 1, c - 2, "s", loot("serpent_shrine"))
+    # coiled serpent on the roof
+    coil = []
+    for i in range(36):
+        t = i / 35
+        a = t * 2.6 * 2 * math.pi
+        r = 3.2 - 1.6 * t
+        coil.append((c + r * math.cos(a), top_y + 9 + 7 * t, c + r * math.sin(a)))
+    p.put(p.curve(coil[::3], 1.1, 0.8, steps_per=4), SE_SCALE)
+    hx, hy, hz = coil[-1]
+    p.put(p.ellipsoid(hx, hy + 1, hz + 1.2, 1.4, 1.2, 2.0), SE_SCALE)
+    p.set(iround(hx - 1), iround(hy + 1), iround(hz + 2), blk("gold_block"))
+    p.set(iround(hx + 1), iround(hy + 1), iround(hz + 2), blk("gold_block"))
+    # the great stair on the south face
+    for k in range(top_y + 1):
+        z = c + 18 + 1 - k
+        y = k
+        if y < 1:
+            continue
+        p.put(p.box(c - 2, y, z, c + 2, y, z), stair("stone_brick_stairs", "n"))
+        p.put(p.box(c - 2, 1, z, c + 2, y - 1, z), SE_STONE)
+        p.carve(p.box(c - 2, y + 1, z, c + 2, y + 4, z) & ~p.box(c - 3, top_y + 1, c - 3, c + 3, top_y + 9, c + 3))
+    # serpent balustrades down both sides, ending in fanged heads
+    for side in (-1, 1):
+        xs = c + side * 3.5
+        body = [(xs, top_y + 1.5, c + 3), (xs, top_y * 0.66 + 1, c + 9.5), (xs, top_y * 0.33 + 1, c + 15.5),
+                (xs, 2.0, c + 20.5), (xs + side * 0.5, 2.2, c + 23.5)]
+        p.put(p.curve(body, 1.3, 1.1, steps_per=5), SE_SCALE)
+        p.put(p.curve(body, 0.6, 0.5, steps_per=5) & (p.Y >= 1), Mix(("lime_terracotta", 1), ("yellow_terracotta", 1),
+                                                                    scale=0, seed=side + 7), only="solid")
+        hx, hz = xs + side * 0.5, c + 26
+        head = p.ellipsoid(hx, 3.0, hz, 2.4, 2.0, 3.2) & (p.Y >= 1)
+        p.put(head, SE_SCALE)
+        jaw = p.box(iround(hx) - 2, 2, iround(hz) + 1, iround(hx) + 2, 3, iround(hz) + 4)
+        p.carve(jaw & head)
+        p.put(p.ellipsoid(hx, 1.6, hz + 0.6, 2.2, 0.8, 3.0) & (p.Y >= 1), SE_SCALE)
+        for fx in (-1, 1):
+            p.set(iround(hx) + fx, 3, iround(hz) + 3, blk("pointed_dripstone", dripstone_thickness="tip", hanging=True))
+        p.set(iround(hx) - 1, 4, iround(hz) + 2, blk("gold_block"))
+        p.set(iround(hx) + 1, 4, iround(hz) + 2, blk("gold_block"))
+        p.set(iround(hx), 2, iround(hz) + 3, blk("red_carpet"))
+    # idol chamber inside, entered from the stair's third landing
+    p.carve(p.box(c - 5, 4, c - 4, c + 5, 9, c + 6))
+    p.put(p.box(c - 5, 3, c - 4, c + 5, 3, c + 6), Mix(("polished_andesite", 1), ("mossy_stone_bricks", 2),
+                                                       scale=0, seed=9))
+    for zz in range(c + 6, c + 13):
+        for xx in (c - 1, c, c + 1):
+            for yy in (4, 5, 6):
+                if p.name_at(xx, yy, zz) and "stairs" not in p.name_at(xx, yy, zz):
+                    p.set(xx, yy, zz, AIR)
+    idol = p.curve([(c, 4, c - 2), (c + 1.5, 6, c - 2.5), (c - 1.2, 7.5, c - 2), (c, 9, c - 2.5)], 0.9, 0.6)
+    p.put(idol, SE_SCALE)
+    p.set(c, 9, c - 3, blk("emerald_block"))
+    for (xx, zz) in ((c - 4, c - 3), (c + 4, c - 3), (c - 4, c + 5), (c + 4, c + 5)):
+        p.fill(xx, 4, zz, xx, 9, zz, blk("chiseled_stone_bricks"))
+        p.set(xx + (1 if xx < c else -1), 8, zz, blk("lantern", hanging=False) if False else AIR)
+    p.chest(c - 3, 4, c - 3, "e", loot("serpent"))
+    p.chest(c + 3, 4, c - 3, "w", loot("serpent"))
+    p.set(c - 2, 4, c + 4, blk("gold_block"))
+    p.set(c + 2, 4, c + 4, blk("raw_gold_block"))
+    for xx in range(c - 4, c + 5, 2):
+        p.set(xx, 9, c + 1, blk("lantern", hanging=True))
+    # jungle growth: vines down the tiers, bushes and ferns
+    add_vines(p, p.solid_mask() & (p.Y >= 3) & col_mask(p, d < 26), 0.08, salt=1, max_len=3)
+    for i, a, x, z in ring_at(c, c, 21.5, 9, 0.4):
+        if math.sin(a) > 0.8:
+            continue
+        p.put(p.ellipsoid(x, 1.5, z, 1.8, 1.4, 1.8) & (p.Y >= 1), Mix(("jungle_leaves", 3), ("oak_leaves", 1),
+                                                                    scale=0, seed=i), only="empty")
+    for i, a, x, z in ring_at(c, c, 29.5, 6, 0.9):
+        if math.sin(a) > 0.85:
+            continue
+        p.put(p.curve([(x, 0, z), (x + 0.5, 7, z), (x - 0.5, 12, z + 0.5)], 0.8, 0.6), log("jungle_log"))
+        p.put(p.ellipsoid(x - 0.5, 12.5, z + 0.5, 3.6, 2.2, 3.6), Mix(("jungle_leaves", 3), ("oak_leaves", 1), scale=0,
+                                                                      seed=i + 20), only="empty")
+    scatter(p, disc & (d > 19) & (d < 23.5), ["fern", "short_grass", "fern", "red_mushroom"], 0.2, salt=2)
+    p.marker(c, 4, c + 1, "lmrace:giant_snake:2")
+    p.marker(c, top_y + 1, c + 1, "lmrace:giant_snake:1")
+    p.marker(c + 8, 1, c + 21, "lmrace:giant_snake:1")
+    p.marker(c - 8, 1, c + 21, "lmrace:giant_snake:1")
+    p.marker(c, 1, c, "lmsite:giant_snake")
+    return p
+
+
+# ---------------------------------------------------------------------------
+# 11. Harpy Aerie: four jagged rock pinnacles of different heights crowned
+#     with giant twig nests and eggs, linked by sagging rope bridges.
+# ---------------------------------------------------------------------------
+HA_ROCK = Mix(("stone", 4), ("andesite", 3), ("tuff", 2), ("diorite", 1), ("calcite", 1), ("cobblestone", 1),
+              scale=2.0, seed=111)
+
+
+def pinnacle(p: Piece, x, z, h, r0, salt=0):
+    """Jagged rock pinnacle: a noisy tapered column with ledges."""
+    rng = random.Random(p.seed + salt)
+    lean = (rng.uniform(-2.5, 2.5), rng.uniform(-2.5, 2.5))
+    pts = [(x, 0, z), (x + lean[0] * 0.3, h * 0.4, z + lean[1] * 0.3), (x + lean[0], h, z + lean[1])]
+    col = p.curve(pts, r0, r0 * 0.55, steps_per=6)
+    rough = p.dilate2d(col, 1) & (p.noise(2.0, 30 + salt) > 0.55) & (p.Y <= h)
+    p.put(col | rough, HA_ROCK)
+    p.carve(col & (p.noise(2.5, 40 + salt) > 0.82) & (p.Y > 2) & (p.Y < h - 3) & ~p.hshell(col, 2))
+    for k in range(3):
+        ly = rng.uniform(h * 0.3, h * 0.8)
+        a = rng.uniform(0, 2 * math.pi)
+        cx_, cz_ = path_at(pts, ly)
+        p.put(p.ellipsoid(cx_ + r0 * 0.8 * math.cos(a), ly, cz_ + r0 * 0.8 * math.sin(a), 2.2, 0.9, 2.2), HA_ROCK)
+    # calcite streaks
+    p.put((col | rough) & (np.abs(((p.Y + (p.X * 0.3)) % 7) - 3) < 0.5) & (p.noise(3.0, 50 + salt) > 0.5),
+          blk("calcite"), only="solid")
+    return pts[-1]
+
+
+def nest(p: Piece, x, y, z, r, salt=0, eggs=2):
+    ring = p.ring(x, z, r, r - 2.2, y, y + 1) | p.ring(x, z, r - 0.6, r - 2.6, y - 1, y - 1)
+    p.put(ring, Mix(("spruce_fence", 3), ("oak_log", 2), ("dark_oak_fence", 2), ("hay_block", 2), ("spruce_log", 1),
+                    scale=0, seed=salt))
+    p.put(p.cyl(x, z, r - 1.5, y - 1, y - 1), Mix(("hay_block", 3), ("spruce_planks", 1), ("coarse_dirt", 1),
+                                                  scale=0, seed=salt + 1))
+    p.put(p.cyl(x, z, r - 2.0, y, y), Mix(("white_carpet", 2), ("light_gray_carpet", 1), ("brown_carpet", 1),
+                                         scale=0, seed=salt + 2))
+    rng = random.Random(p.seed + salt)
+    for k in range(eggs):
+        a = rng.uniform(0, 2 * math.pi)
+        ex, ez = x + 1.2 * math.cos(a), z + 1.2 * math.sin(a)
+        p.put(p.ellipsoid(ex, y + 1.2, ez, 0.9, 1.4, 0.9), Mix(("white_terracotta", 2), ("bone_block", 1), scale=0,
+                                                                 seed=k))
+    # stray feathers and bones round the rim
+    for i, a, fx, fz in ring_at(x, z, r + 0.4, 6, salt):
+        if p.empty(iround(fx), y + 2, iround(fz)) and not p.empty(iround(fx), y + 1, iround(fz)):
+            p.set(iround(fx), y + 2, iround(fz), blk("white_wool") if i % 2 else blk("bone_block"))
+
+
+def rope_bridge(p: Piece, a, b, sag=3.0):
+    ax, ay, az = a
+    bx, by, bz = b
+    L = int(max(abs(bx - ax), abs(bz - az)) * 1.3) + 1
+    nx, nz = -(bz - az), (bx - ax)
+    nl = math.hypot(nx, nz) or 1
+    nx, nz = nx / nl, nz / nl
+    for i in range(L + 1):
+        t = i / L
+        x = ax + (bx - ax) * t
+        z = az + (bz - az) * t
+        y = iround(ay + (by - ay) * t - sag * math.sin(math.pi * t))
+        p.set(iround(x), y, iround(z), slab("spruce_slab", top=True))
+        for o in (-1, 1):
+            rx, rz = iround(x + nx * o), iround(z + nz * o)
+            if p.empty(rx, y + 1, rz):
+                p.set(rx, y + 1, rz, blk("spruce_fence"))
+        for k in (1, 2):
+            if "fence" in (p.name_at(iround(x), y + k, iround(z)) or "") or "hay" in (p.name_at(iround(x), y + k,
+                                                                                               iround(z)) or ""):
+                p.set(iround(x), y + k, iround(z), AIR)
+
+
+def build_harpy():
+    p = Piece("races/harpy_core", 60, 60, 60)
+    c = 30
+    disc = site(p, c, c, 29, Mix(("stone", 3), ("gravel", 2), ("andesite", 2), ("grass_block", 2), ("coarse_dirt", 1),
+                                 scale=2.0, seed=110))
+    peaks = []
+    for i, (a, r, h, r0) in enumerate(((30, 11, 52, 6.0), (150, 13, 42, 5.0), (260, 12, 34, 5.5), (0, 0, 26, 4.2))):
+        x = c + r * math.cos(math.radians(a))
+        z = c + r * math.sin(math.radians(a))
+        tx, ty, tz = pinnacle(p, x, z, h, r0, salt=i)
+        peaks.append((tx, ty, tz))
+        # flatten the crown and set the nest
+        p.carve(p.cyl(tx, tz, r0 * 0.55 + 3.5, iround(ty) + 1, iround(ty) + 8))
+        p.put(p.cyl(tx, tz, r0 * 0.55 + 1.5, iround(ty) - 1, iround(ty)), HA_ROCK)
+        nest(p, tx, iround(ty) + 1, tz, r0 * 0.55 + 3.2, salt=i * 5, eggs=2 if i < 3 else 1)
+        p.marker(iround(tx), iround(ty) + 2, iround(tz), "lmrace:harpy:2")
+    # bridges between the nests
+    for (i, j) in ((0, 1), (1, 2), (2, 3), (3, 0)):
+        a, b = peaks[i], peaks[j]
+        ya, yb = iround(a[1]) + 1, iround(b[1]) + 1
+        dx, dz = b[0] - a[0], b[2] - a[2]
+        dl = math.hypot(dx, dz)
+        ra, rb = 4.2, 4.2
+        rope_bridge(p, (a[0] + dx / dl * ra, ya, a[2] + dz / dl * ra), (b[0] - dx / dl * rb, yb, b[2] - dz / dl * rb),
+                    sag=2.0 + abs(ya - yb) * 0.1)
+    # a winding stair cut into the smallest pinnacle so the climb starts somewhere
+    tx, ty, tz = peaks[3]
+    pts = []
+    for i in range(int(ty) * 4 + 1):
+        t = i / (int(ty) * 4)
+        a = math.radians(200 + 520 * t)
+        r = 5.4 - 0.8 * t
+        bx, bz = path_at([(c, 0, c), (tx, ty, tz)], ty * t)
+        pts.append((bx + r * math.cos(a), 1 + (ty - 1) * t, bz + r * math.sin(a)))
+    ramp_path(p, pts, 2, HA_ROCK, HA_ROCK, "stone_stairs", clear=3)
+    # scattered bones and boulders below
+    rng = random.Random(p.seed)
+    for k in range(14):
+        a = rng.uniform(0, 2 * math.pi)
+        r = rng.uniform(8, 26)
+        x, z = iround(c + r * math.cos(a)), iround(c + r * math.sin(a))
+        if p.empty(x, 1, z):
+            p.set(x, 1, z, blk("bone_block") if k % 3 else blk("skeleton_skull", facing_direction=1))
+    for k in range(6):
+        a = rng.uniform(0, 2 * math.pi)
+        r = rng.uniform(17, 26)
+        p.put(p.ellipsoid(c + r * math.cos(a), 0.6, c + r * math.sin(a), 1.8, 1.4, 1.6) & (p.Y >= 1), HA_ROCK)
+    p.chest(iround(peaks[0][0]) + 1, iround(peaks[0][1]) + 1, iround(peaks[0][2]), "s", loot("harpy"))
+    p.chest(iround(peaks[1][0]) - 1, iround(peaks[1][1]) + 1, iround(peaks[1][2]), "n", loot("harpy"))
+    scatter(p, disc, ["short_grass", "fern"], 0.04, salt=3)
+    p.marker(c, 1, c + 8, "lmrace:harpy:1")
+    p.marker(c, 1, c, "lmsite:harpy")
+    return p
+
+
+# ---------------------------------------------------------------------------
+# 12. Treant Heartgrove: a colossal gnarled world-tree whose roots arch over
+#     the ground, a glowing heartwood hall in its hollow trunk, and rings of
+#     giant mushrooms in the gloom beneath its canopy.
+# ---------------------------------------------------------------------------
+TR_BARK = Mix(("dark_oak_wood", 4), ("mangrove_wood", 2), ("spruce_wood", 1), ("dark_oak_log", 1), scale=1.8, seed=121)
+TR_LEAVES = Mix(("dark_oak_leaves", 5), ("azalea_leaves", 2), ("mangrove_leaves", 1), ("azalea_leaves_flowered", 1),
+                scale=2.0, seed=122)
+
+
+def giant_mushroom(p: Piece, x, z, h, r, red=True):
+    p.fill(x, 1, z, x, h, z, blk("mushroom_stem"))
+    cap = p.ellipsoid(x, h + 0.5, z, r, 1.8, r) & (p.Y >= h)
+    p.put(cap, blk("red_mushroom_block") if red else blk("brown_mushroom_block"))
+    p.carve(p.ellipsoid(x, h - 0.6, z, r - 0.8, 1.6, r - 0.8) & (p.Y >= h - 1) & ~p.box(x, 0, z, x, h, z))
+
+
+def build_treant():
+    p = Piece("races/treant_core", 64, 64, 64)
+    c = 32
+    disc = site(p, c, c, 31, Mix(("moss_block", 3), ("podzol", 3), ("grass_block", 2), ("dirt_with_roots", 1),
+                                 ("coarse_dirt", 1), scale=2.2, seed=120))
+    rng = random.Random(p.seed)
+    # gnarled trunk: two intertwined curves
+    pts1 = [(c - 1, 0, c), (c + 1.5, 12, c - 1), (c - 1, 26, c + 1), (c + 1, 40, c - 0.5)]
+    pts2 = [(c + 1, 0, c + 1), (c - 1.5, 12, c + 1.5), (c + 1.5, 26, c - 1), (c, 40, c + 0.5)]
+    trunk = p.curve(pts1, 7.0, 3.6, steps_per=5) | p.curve(pts2, 6.2, 3.2, steps_per=5)
+    p.put(trunk, TR_BARK)
+    # root arches: rising from the trunk and plunging into the ground far out
+    for i in range(7):
+        a = 2 * math.pi * i / 7 + rng.uniform(-0.2, 0.2)
+        L = rng.uniform(19, 26)
+        peak = rng.uniform(6, 10)
+        root = [(c + 5.5 * math.cos(a), 6, c + 5.5 * math.sin(a)),
+                (c + L * 0.45 * math.cos(a), peak, c + L * 0.45 * math.sin(a)),
+                (c + L * 0.8 * math.cos(a + 0.1), peak * 0.6, c + L * 0.8 * math.sin(a + 0.1)),
+                (c + L * math.cos(a + 0.15), -1, c + L * math.sin(a + 0.15))]
+        rm = p.curve(root, 2.4, 1.1, steps_per=5)
+        p.put(rm, TR_BARK)
+        # glowing knots along the roots
+        for k in (0.35, 0.6):
+            gx = c + L * k * math.cos(a)
+            gz = c + L * k * math.sin(a)
+            gy = int(peak * (1.0 if k < 0.5 else 0.85)) + 1
+            p.put(p.sphere(gx, gy, gz, 1.1) & rm, Mix(("verdant_froglight", 1), ("shroomlight", 1), scale=0, seed=i))
+    # branches and the wide, low canopy
+    tips = []
+    for i in range(9):
+        a = 2 * math.pi * i / 9 + rng.uniform(-0.25, 0.25)
+        y0 = rng.uniform(26, 36)
+        L = rng.uniform(15, 22)
+        bx, bz = path_at(pts1, y0)
+        end = (bx + L * math.cos(a), y0 + rng.uniform(4, 9), bz + L * math.sin(a))
+        p.put(p.curve([(bx, y0, bz), (bx + L * 0.5 * math.cos(a), y0 + 1.5, bz + L * 0.5 * math.sin(a)), end],
+                      2.0, 0.8), TR_BARK)
+        tips.append(end)
+    for (x, y, z) in tips:
+        p.put(p.ellipsoid(x, y + 1, z, 7, 3.5, 7) & (p.noise(2.6, 70) > 0.27), TR_LEAVES, only="empty")
+    p.put(p.ellipsoid(c, 44, c, 17, 7, 17) & (p.noise(3.0, 71) > 0.25), TR_LEAVES, only="empty")
+    # hanging roots and lanterns under the canopy
+    under = p.bottom_of(p.solid_mask() & (p.Y >= 24))
+    for x, y, z in np.argwhere(under):
+        r = (x * 31 + z * 17 + y * 7) % 29
+        if r < 3 and p.empty(x, y - 1, z):
+            p.set(x, y - 1, z, blk("hanging_roots"))
+        elif r == 7 and p.empty(x, y - 1, z) and p.empty(x, y - 2, z):
+            p.set(x, y - 1, z, blk("iron_chain"))
+            p.set(x, y - 2, z, blk("lantern", hanging=True))
+    # heartwood hall inside the trunk, entered through a root-framed arch
+    hall = p.ellipsoid(c, 5, c, 4.6, 5.5, 4.6) & (p.Y >= 1)
+    p.carve(hall)
+    p.put(p.shift(hall, 0, -1, 0) & (p.Y == 0), Mix(("moss_block", 2), ("dirt_with_roots", 1), scale=0, seed=5))
+    p.carve(p.capsule((c, 2.4, c), (c, 2.4, c + 10), 1.6) & (p.Y >= 1))
+    p.put(p.sphere(c, 6, c - 3, 1.6), Mix(("verdant_froglight", 2), ("ochre_froglight", 1), scale=0, seed=6))
+    p.set(c, 1, c - 2, blk("moss_block"))
+    p.chest(c - 2, 1, c - 2, "e", loot("treant"))
+    p.chest(c + 2, 1, c - 2, "w", loot("treant"))
+    p.set(c, 9, c, blk("shroomlight"))
+    p.set(c - 3, 1, c + 1, blk("glow_lichen", multi_face_direction_bits=1))
+    p.set(c + 3, 1, c + 1, blk("glow_lichen", multi_face_direction_bits=1))
+    # mushroom rings in the shade
+    for i, a, x, z in ring_at(c, c, 20, 5, 0.6):
+        giant_mushroom(p, iround(x), iround(z), rng.randint(5, 8), rng.uniform(3.0, 4.2), red=i % 2 == 0)
+    for i, a, x, z in ring_at(c - 14, c + 14, 3.5, 9, 0.0):
+        if p.empty(iround(x), 1, iround(z)):
+            p.set(iround(x), 1, iround(z), blk("red_mushroom") if i % 2 else blk("brown_mushroom"))
+    scatter(p, disc, ["fern", "short_grass", "brown_mushroom", "moss_carpet", "fern"], 0.12, salt=4)
+    p.marker(c, 1, c, "lmboss:treant")
+    for i, a, x, z in ring_at(c, c, 14, 3, 0.2):
+        p.marker(iround(x), 1, iround(z), "lmrace:treant:1")
+    p.marker(c, 1, c + 12, "lmsite:treant")
+    return p
+
+
+# ---------------------------------------------------------------------------
+# 13. Frost Wyrm Lair: a crown of leaning ice spikes round a snow-capped
+#     crag, its cavern hung with icicles over a frozen hoard.
+# ---------------------------------------------------------------------------
+FR_ROCK = Mix(("stone", 3), ("packed_ice", 3), ("snow", 2), ("andesite", 1), ("blue_ice", 1), scale=2.2, seed=131)
+
+
+def ice_spike(p: Piece, x, z, h, r, lean=(0.0, 0.0), y0=0):
+    p.put(p.curve([(x, y0, z), (x + lean[0] * 0.5, y0 + h * 0.5, z + lean[1] * 0.5), (x + lean[0], y0 + h, z + lean[1])],
+                  r, 0.3, steps_per=6),
+          Mix(("packed_ice", 4), ("blue_ice", 2), ("snow", 1), scale=1.5, seed=iround(x * 7 + z)))
+
+
+def build_frost_wyrm():
+    p = Piece("races/frost_wyrm_core", 62, 56, 62)
+    c = 31
+    disc = site(p, c, c, 30, Mix(("snow", 4), ("packed_ice", 2), ("stone", 1), ("powder_snow", 0.01), scale=2.4,
+                                 seed=130))
+    X2, Z2 = np.indices((p.sx, p.sz))
+    d = np.sqrt((X2 - c) ** 2 + (Z2 - c) ** 2)
+    hmap = 24.0 * np.clip(1 - (d / (17 + 3 * p.noise2(5.0, 2))) ** 2, 0, 1) ** 0.65 + 5 * (p.noise2(2.5, 3) - 0.5)
+    crag = p.heightfield(hmap) & (p.Y >= 1) & col_mask(p, d < 21)
+    p.put(crag, FR_ROCK)
+    p.put(p.top_of(crag), Mix(("snow", 3), ("powder_snow", 0.001), ("packed_ice", 1), scale=0, seed=4))
+    # the cavern and its mouth (south)
+    cav = p.ellipsoid(c, 6, c - 1, 10.5, 7.5, 9.5) & (p.Y >= 1)
+    mouth = p.curve([(c, 4.5, c + 4), (c + 0.5, 4.5, c + 13), (c + 1.5, 4.0, c + 22)], 4.2, 3.4) & (p.Y >= 1)
+    p.put(p.dilate2d(cav | mouth, 1) & crag & ~(cav | mouth), Mix(("blue_ice", 2), ("packed_ice", 3), ("stone", 1),
+                                                                 scale=1.5, seed=5))
+    p.carve(cav | mouth)
+    p.put(p.shift(cav | mouth, 0, -1, 0) & (p.Y == 0), Mix(("packed_ice", 3), ("snow", 2), ("blue_ice", 1),
+                                                           scale=0, seed=6))
+    # icicles from the ceiling
+    ceil = p.top_of(cav) & p.shift(p.solid_mask(), 0, -1, 0)
+    for x, y, z in np.argwhere(ceil):
+        r = (x * 13 + z * 29 + y * 3) % 11
+        if r == 0:
+            L = 2 + (x + z) % 4
+            for k in range(L):
+                if p.empty(x, y - k, z):
+                    p.set(x, y - k, z, blk("packed_ice") if k < L - 1 else blk("ice"))
+        elif r == 5 and p.empty(x, y, z):
+            p.set(x, y, z, blk("pointed_dripstone", dripstone_thickness="tip", hanging=True))
+    # frozen pillars and the hoard
+    for i, a, x, z in ring_at(c, c - 1, 7.0, 5, 0.3):
+        p.put(p.cone(x, z, 1.6, 1, 1.0, 12), Mix(("blue_ice", 2), ("packed_ice", 1), scale=0, seed=i))
+    hoard = p.ellipsoid(c, 0.5, c - 4, 4.5, 2.2, 3.5) & (p.Y >= 1)
+    p.put(hoard, Mix(("gold_block", 3), ("raw_gold_block", 2), ("packed_ice", 2), ("lapis_block", 1), ("diamond_block", 0.15),
+                     scale=0, seed=7))
+    p.put(p.top_of(hoard), Mix(("gold_block", 2), ("snow", 2), scale=0, seed=8))
+    p.chest(c - 3, 1, c - 1, "s", loot("frost_wyrm_hoard"))
+    p.chest(c + 3, 1, c - 1, "s", loot("frost_wyrm_hoard"))
+    for (x, z) in ((c - 5, c + 2), (c + 6, c + 1), (c + 1, c + 5)):
+        p.set(x, 1, z, blk("bone_block"))
+        p.set(x, 2, z, blk("skeleton_skull", facing_direction=1))
+    p.set(c, 1, c + 3, blk("soul_lantern"))
+    # a crown of leaning ice spikes round the crag
+    rng = random.Random(p.seed)
+    for i, a, x, z in ring_at(c, c, 22, 15, 0.2):
+        if 75 < math.degrees(a) % 360 < 105:
+            continue
+        h = rng.uniform(14, 40)
+        ice_spike(p, x, z, h, rng.uniform(1.6, 2.8), lean=(3.5 * math.cos(a), 3.5 * math.sin(a)))
+    for i, a, x, z in ring_at(c, c, 12.5, 6, 1.0):
+        y0 = int(max(1, hmap[iround(x), iround(z)] - 2))
+        ice_spike(p, x, z, rng.uniform(10, 20), 1.8, lean=(1.5 * math.cos(a), 1.5 * math.sin(a)), y0=y0)
+    # bones of earlier challengers at the mouth
+    for (x, z) in ((c - 3, c + 19), (c + 4, c + 21), (c - 6, c + 24)):
+        p.set(x, 1, z, blk("bone_block"))
+    p.put(p.curve([(c + 9, 1, c + 25), (c + 12, 4, c + 24), (c + 15, 3, c + 21)], 0.7) & (p.Y >= 1), blk("bone_block"))
+    scatter(p, disc & (d > 21), ["snow_layer"], 0.3, salt=5)
+    p.marker(c, 1, c - 1, "lmboss:frost_wyrm")
+    p.marker(c, 1, c, "lmsite:frost_wyrm")
+    return p
+
+
+# ---------------------------------------------------------------------------
+# Nether helper: a ground disc and an organic cavern of explicit air, so a
+# nether stronghold stands in a carved hall while terrain outside remains.
+# ---------------------------------------------------------------------------
+def nether_site(p: Piece, cx, cz, r, ground, height, salt=0):
+    disc = site(p, cx, cz, r, ground, clear=False, salt=salt)
+    n = p.noise(7.0, 90 + salt)
+    cav = (((p.X - cx) / (r + 1.5)) ** 2 + (p.Y / height) ** 2 + ((p.Z - cz) / (r + 1.5)) ** 2) <= (0.72 + 0.4 * n)
+    p.put(cav & (p.Y >= 1), AIR)
+    return disc
+
+
+def octagon(p: Piece, cx, cz, half, y0, y1, cut=None):
+    cut = half * 0.42 if cut is None else cut
+    ax, az = np.abs(p.X - cx), np.abs(p.Z - cz)
+    return (ax <= half) & (az <= half) & (ax + az <= 2 * half - cut) & (p.Y >= y0) & (p.Y <= y1)
+
+
+# ---------------------------------------------------------------------------
+# 14. Void Drake Sanctum: a scorched crater ringed by obsidian shards and
+#     obelisks, under a floating end-stone island with a ruined purpur shrine
+#     and a void portal, circled by drifting shards and hanging chains.
+# ---------------------------------------------------------------------------
+VD_SHARD = Mix(("obsidian", 4), ("crying_obsidian", 1), ("blackstone", 2), scale=1.5, seed=141)
+VD_END = Mix(("end_stone", 5), ("end_bricks", 2), ("obsidian", 0.4), scale=1.8, seed=142)
+
+
+def floating_rock(p: Piece, x, y, z, r, mat, salt=0):
+    body = p.ellipsoid(x, y, z, r, r * 0.55, r) & (p.Y >= y - r * 0.2)
+    under = p.cone(x, z, r * 0.95, y - r * 1.9, 0.0, y) if False else None
+    t = np.clip((y - p.Y) / max(1.0, r * 2.2), 0, 1)
+    rr = r * (1 - t) ** 1.2
+    drip = (((p.X - x) ** 2 + (p.Z - z) ** 2) <= rr ** 2 + 0.3) & (p.Y <= y) & (p.Y >= y - r * 2.2)
+    m = (body | drip) & (p.noise(1.8, 150 + salt) > 0.18)
+    p.put(m, mat)
+    return m
+
+
+def build_void_drake():
+    p = Piece("races/void_drake_core", 62, 60, 62)
+    c = 31
+    disc = site(p, c, c, 30, Mix(("coarse_dirt", 3), ("tuff", 2), ("blackstone", 1), ("gravel", 1), ("obsidian", 0.5),
+                                 scale=2.0, seed=140))
+    X2, Z2 = np.indices((p.sx, p.sz))
+    d = np.sqrt((X2 - c) ** 2 + (Z2 - c) ** 2)
+    ang = np.degrees(np.arctan2(Z2 - c, X2 - c)) % 360
+    # scorched veins radiating from the centre
+    veins = (np.abs(((ang + 6 * p.noise2(4.0, 2)) % 45) - 22.5) < 1.2) & (d > 4) & (d < 26)
+    p.put(col_mask(p, veins) & (p.Y == 0), Mix(("crying_obsidian", 1), ("obsidian", 2), scale=0, seed=3))
+    p.put(col_mask(p, d < 7) & (p.Y == 0), Mix(("end_stone", 2), ("obsidian", 1), scale=0, seed=4))
+    # crater rim of leaning obsidian shards
+    rng = random.Random(p.seed)
+    for i, a, x, z in ring_at(c, c, 25, 18, 0.15):
+        if 80 < math.degrees(a) % 360 < 100:
+            continue
+        h = rng.uniform(5, 15)
+        p.put(p.capsule((x, 0, z), (c + 28 * math.cos(a), h, c + 28 * math.sin(a)), rng.uniform(1.2, 2.2), 0.4), VD_SHARD)
+    # obelisks with crying-obsidian veins and end-rod tips
+    for i, a, x, z in ring_at(c, c, 17, 4, math.pi / 4):
+        x, z = iround(x), iround(z)
+        h = 18 + 3 * (i % 2)
+        p.put(p.box(x - 1, 1, z - 1, x + 1, 2, z + 1), blk("polished_blackstone_bricks"))
+        p.put(p.box(x - 1, 3, z - 1, x, h, z), Mix(("obsidian", 5), ("crying_obsidian", 1), scale=1.0, seed=i))
+        p.put(p.box(x - 1, h + 1, z - 1, x, h + 2, z) & ((p.X + p.Z + p.Y) % 2 == 0), blk("obsidian"))
+        p.set(x, h + 1, z, blk("end_rod", facing_direction=1))
+        p.set(x - 1, h + 3, z - 1, blk("end_rod", facing_direction=1))
+    # the floating island
+    iy = 26
+    island_top = p.cyl(c, c, 9.5, iy - 1, iy) & (p.noise(2.0, 5) > 0.1)
+    t = np.clip((iy - 1 - p.Y) / 13.0, 0, 1)
+    rr = 9.5 * (1 - t) ** 1.4 + p.noise(2.0, 6) * 1.2
+    under = (((p.X - c) ** 2 + (p.Z - c) ** 2) <= rr ** 2) & (p.Y < iy - 1) & (p.Y >= iy - 14)
+    p.put(island_top | under, VD_END)
+    p.put(p.cyl(c, c, 9.5, iy, iy) & p.solid_mask(), Mix(("end_stone", 3), ("end_bricks", 2), ("purpur_block", 0.6),
+                                                          scale=1.5, seed=7))
+    # ruined purpur colonnade and the void portal
+    for i, a, x, z in ring_at(c, c, 6.5, 8, 0.2):
+        h = rng.randint(2, 6)
+        p.fill(iround(x), iy + 1, iround(z), iround(x), iy + h, iround(z), blk("purpur_pillar"))
+        if h > 4:
+            p.set(iround(x), iy + h + 1, iround(z), slab("purpur_slab"))
+    ring_v = (p.Z == c) & (np.abs(np.sqrt((p.X - c) ** 2 + (p.Y - (iy + 6)) ** 2) - 4.5) < 0.75)
+    p.put(ring_v, Mix(("obsidian", 3), ("crying_obsidian", 2), scale=0, seed=8))
+    p.put((p.Z == c) & (np.sqrt((p.X - c) ** 2 + (p.Y - (iy + 6)) ** 2) < 3.9), blk("purple_stained_glass"))
+    p.set(c, iy + 1, c + 3, blk("end_rod", facing_direction=1))
+    p.set(c, iy + 1, c - 3, blk("end_rod", facing_direction=1))
+    p.chest(c + 3, iy + 1, c + 2, "s", loot("void_drake_hoard"))
+    p.chest(c - 3, iy + 1, c - 2, "n", loot("void_drake_hoard"))
+    # chains tethering the island to the obelisks
+    for i, a, x, z in ring_at(c, c, 9.0, 4, math.pi / 4):
+        for yy in range(iy - 9, iy - 1):
+            p.set(iround(x), yy, iround(z), blk("iron_chain"))
+    # drifting shards on a spiral round the island
+    for i in range(9):
+        a = i * 2.4
+        r = 13 + 3 * (i % 3)
+        y = 8 + i * 4.5
+        x, z = c + r * math.cos(a), c + r * math.sin(a)
+        if y > 52:
+            break
+        m = floating_rock(p, x, y, z, 1.6 + (i % 3) * 0.8, VD_END if i % 2 else VD_SHARD, salt=i)
+        if i % 3 == 0:
+            p.set(iround(x), iround(y) + 1, iround(z), blk("end_rod", facing_direction=1))
+    # a floating stair of stepping stones up to the island
+    pts = []
+    for i in range(int(iy * 2.2) + 1):
+        tt = i / (iy * 2.2)
+        a = math.radians(90 + 330 * tt)
+        r = 16 - 5.5 * tt
+        pts.append((c + r * math.cos(a), 1 + (iy - 1) * tt, c + r * math.sin(a)))
+    prev = None
+    for k, (x, y, z) in enumerate(pts):
+        cell = (iround(x), iround(y), iround(z))
+        if prev and cell[:2] == prev[:2] and cell[2] == prev[2]:
+            continue
+        if p.empty(*cell):
+            p.set(cell[0], cell[1], cell[2], blk("purpur_block") if k % 4 else blk("end_bricks"))
+            for h in (1, 2, 3):
+                if p.name_at(cell[0], cell[1] + h, cell[2]) not in (None, "minecraft:air") and cell[1] + h < iy - 1:
+                    p.set(cell[0], cell[1] + h, cell[2], AIR)
+        prev = cell
+    scatter(p, disc & (d > 8) & (d < 24), ["deadbush"], 0.03, salt=2)
+    p.marker(c, iy + 1, c + 4, "lmboss:void_drake")
+    p.marker(c, 1, c, "lmsite:void_drake")
+    return p
+
+
+# ---------------------------------------------------------------------------
+# 15. Dartatzal Forge-Citadel (Nether): an octagonal blackstone ziggurat with
+#     a dragon-head gate, a great forge hall of lava troughs and anvils,
+#     smoking chimneys, horned corners and an ember throne on the summit.
+# ---------------------------------------------------------------------------
+DA_WALL = Mix(("polished_blackstone_bricks", 5), ("cracked_polished_blackstone_bricks", 1), ("blackstone", 2),
+              ("gilded_blackstone", 0.4), scale=2.0, seed=151)
+
+
+def build_dartatzal():
+    p = Piece("races/dartatzal_core", 62, 58, 62)
+    c = 31
+    disc = nether_site(p, c, c, 30, Mix(("blackstone", 3), ("basalt", 2), ("netherrack", 2), ("magma", 0.4),
+                                       scale=2.0, seed=150), 54)
+    tiers = ((21, 1, 9), (16, 10, 17), (11, 18, 25), (7, 26, 32))
+    for k, (half, y0, y1) in enumerate(tiers):
+        body = octagon(p, c, c, half, y0, y1)
+        p.put(body, DA_WALL)
+        p.put(octagon(p, c, c, half, y1, y1) & ~octagon(p, c, c, half - 1, y1, y1), blk("polished_blackstone"))
+        p.put(octagon(p, c, c, half, y0 + 3, y0 + 3) & ~octagon(p, c, c, half - 1, y0 + 3, y0 + 3), blk("gilded_blackstone"))
+        par = octagon(p, c, c, half, y1 + 1, y1 + 1) & ~octagon(p, c, c, half - 1, y1 + 1, y1 + 1)
+        p.put(par, blk("polished_blackstone_wall"))
+        # basalt corner pillars and horns
+        for sx_, sz_ in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            px_ = c + sx_ * (half - half * 0.21)
+            pz_ = c + sz_ * (half - half * 0.21)
+            p.put(p.cyl(px_, pz_, 1.3, y0, y1 + 2), blk("polished_basalt"))
+            if k < 3:
+                p.put(p.curve([(px_, y1 + 2, pz_), (px_ + sx_ * 2.5, y1 + 4, pz_ + sz_ * 2.5),
+                               (px_ + sx_ * 3.5, y1 + 7, pz_ + sz_ * 3.5), (px_ + sx_ * 2.5, y1 + 9.5, pz_ + sz_ * 2.5)],
+                              1.0, 0.3), Mix(("bone_block", 2), ("basalt", 1), scale=0, seed=k))
+    # magma falls down the faces
+    for k, (half, y0, y1) in enumerate(tiers[:3]):
+        for o in (-half // 2, half // 2):
+            for yy in range(y0 + 1, y1):
+                p.set(c + o, yy, c - half, blk("magma"))
+                p.set(c - half, yy, c + o, blk("magma"))
+                p.set(c + half, yy, c + o, blk("magma"))
+    # the great forge hall inside the first tier
+    p.carve(octagon(p, c, c, 19, 1, 7))
+    p.put(octagon(p, c, c, 19, 0, 0), Mix(("polished_blackstone", 3), ("blackstone", 1), scale=0, seed=2))
+    for gx in range(c - 12, c + 13, 6):
+        for gz in range(c - 12, c + 13, 6):
+            if abs(gx - c) + abs(gz - c) < 4:
+                continue
+            p.fill(gx, 1, gz, gx, 7, gz, blk("polished_basalt"))
+    for k, gz in enumerate((c - 9, c + 3)):
+        for gx in range(c - 9, c + 10):
+            if gx % 6 == (c % 6):
+                continue
+            p.set(gx, 0, gz, blk("lava"))
+            p.set(gx, 1, gz - 1, slab("polished_blackstone_brick_slab"))
+            p.set(gx, 1, gz + 1, slab("polished_blackstone_brick_slab"))
+    for (x, z), it in zip(((c - 6, c - 6), (c + 5, c - 6), (c - 6, c + 6), (c + 6, c + 6), (c - 2, c + 8), (c + 2, c - 12),
+                           (c - 10, c), (c + 10, c), (c, c - 14)),
+                          ("anvil", "blast_furnace", "smithing_table", "anvil", "blast_furnace", "grindstone",
+                           "blast_furnace", "smithing_table", "anvil")):
+        if p.empty(x, 1, z):
+            p.set(x, 1, z, blk(it, mc_cardinal_direction="south") if it in ("anvil", "blast_furnace") else
+                  blk(it, attachment="standing", direction=0) if it == "grindstone" else blk(it))
+    p.chest(c - 14, 1, c - 4, "e", loot("dartatzal_forge"))
+    p.chest(c + 14, 1, c + 4, "w", loot("dartatzal_forge"))
+    p.chest(c, 1, c - 16, "s", loot("dartatzal"))
+    for (x, z) in ((c - 9, c - 9), (c + 9, c - 9), (c - 9, c + 9), (c + 9, c + 9), (c, c)):
+        p.chandelier(x, 8, z, drop=3, soul=True)
+    # dragon-head gate on the south face
+    gz = c + 21
+    p.carve(p.box(c - 2, 1, gz - 3, c + 2, 6, gz + 1))
+    p.set(c, 7, gz, AIR)
+    head = p.ellipsoid(c, 9.5, gz + 1.5, 5.0, 3.0, 2.6) & (p.Z >= gz)
+    p.put(head, Mix(("blackstone", 3), ("polished_blackstone", 1), scale=0, seed=5))
+    for sx_ in (-1, 1):
+        p.set(c + sx_ * 2, 10, gz + 3, blk("magma"))
+        p.set(c + sx_ * 2, 10, gz + 4, blk("shroomlight"))
+        p.put(p.curve([(c + sx_ * 3.5, 11, gz + 1), (c + sx_ * 6.5, 13, gz + 1), (c + sx_ * 7.5, 16.5, gz),
+                       (c + sx_ * 6.0, 19, gz - 1)], 1.1, 0.3), blk("bone_block"))
+        for k in range(3):
+            p.set(c + sx_ * (k - 1 if sx_ > 0 else 1 - k), 7, gz + 2, blk("pointed_dripstone", hanging=True,
+                                                                          dripstone_thickness="tip"))
+    # outer stair up the south faces to the summit
+    for k in range(32):
+        y = 1 + k
+        z = gz + 10 - k
+        if y > 32:
+            break
+        for x in (c - 8, c - 7, c - 6):
+            p.set(x, y, z, stair("polished_blackstone_brick_stairs", "n"))
+            for h in range(1, 4):
+                if not p.empty(x, y + h, z) and y + h <= 33:
+                    p.set(x, y + h, z, AIR)
+            for yy in range(1, y):
+                if p.empty(x, yy, z):
+                    p.set(x, yy, z, DA_WALL)
+    # chimneys
+    for (x, z) in ((c - 6, c + 4), (c + 6, c - 4), (c + 4, c + 6)):
+        p.put(p.box(x - 1, 18, z - 1, x + 1, 48, z + 1), Mix(("red_nether_brick", 2), ("nether_brick", 2), scale=0, seed=x))
+        p.carve(p.box(x, 26, z, x, 48, z))
+        p.set(x, 48, z, blk("campfire"))
+        p.set(x, 47, z, blk("netherrack"))
+    # ember throne on the summit
+    p.put(p.box(c - 2, 33, c - 3, c + 2, 33, c - 2), blk("gilded_blackstone"))
+    p.set(c, 34, c - 3, blk("respawn_anchor"))
+    p.set(c, 34, c - 2, stair("polished_blackstone_stairs", "n"))
+    p.set(c - 1, 34, c - 2, blk("polished_blackstone_wall"))
+    p.set(c + 1, 34, c - 2, blk("polished_blackstone_wall"))
+    p.chest(c + 3, 33, c, "w", loot("dartatzal_throne"))
+    for (x, z) in ((c - 4, c - 4), (c + 4, c - 4), (c - 4, c + 4), (c + 4, c + 4)):
+        p.set(x, 33, z, blk("soul_campfire"))
+    scatter(p, disc, ["crimson_roots", "warped_roots", "nether_sprouts"], 0.03, salt=3)
+    p.marker(c - 4, 1, c, "lmrace:dartatzal:3")
+    p.marker(c + 4, 1, c + 6, "lmrace:dartatzal:2")
+    p.marker(c, 18, c + 12, "lmrace:dartatzal:2")
+    p.marker(c, 33, c + 2, "lmrace:dartatzal:2")
+    p.marker(c, 1, c, "lmsite:dartatzal")
+    return p
+
+
+# ---------------------------------------------------------------------------
+# 16. Neanae Horned Temple (Nether): a crimson-and-warped temple with
+#     patchwork glazed walls under two colossal ridged horns, a market of
+#     bright stalls, wart gardens, shroomlight lamps and huge fungi.
+# ---------------------------------------------------------------------------
+NE_PANELS = [blk("red_glazed_terracotta"), blk("cyan_glazed_terracotta"), blk("purple_glazed_terracotta"),
+             blk("orange_glazed_terracotta"), blk("lime_glazed_terracotta"), blk("magenta_glazed_terracotta")]
+
+
+def huge_fungus(p: Piece, x, z, h, crimson=True, salt=0):
+    stem = log("crimson_stem" if crimson else "warped_stem")
+    wart = blk("nether_wart_block" if crimson else "warped_wart_block")
+    p.put(p.curve([(x, 0, z), (x + 0.6, h * 0.6, z - 0.4), (x, h, z)], 1.0, 0.7), stem)
+    cap = p.ellipsoid(x, h + 0.5, z, 4.5, 2.8, 4.5) & (p.Y >= h - 1)
+    p.put(cap, wart, only="empty")
+    p.carve(p.ellipsoid(x, h - 1.5, z, 3.6, 2.2, 3.6) & (p.Y >= h - 2) & ~p.box(x - 1, 0, z - 1, x + 1, h, z + 1))
+    for i, a, sx_, sz_ in ring_at(x, z, 3.6, 5, salt):
+        sx_, sz_ = iround(sx_), iround(sz_)
+        for yy in range(h + 2, h - 3, -1):
+            if not p.empty(sx_, yy, sz_) and p.empty(sx_, yy - 1, sz_):
+                p.set(sx_, yy - 1, sz_, blk("shroomlight") if i % 2 == 0 else
+                      blk("weeping_vines" if crimson else "warped_wart_block", **({"weeping_vines_age": 0}
+                                                                                  if crimson else {})))
+                break
+
+
+def build_neanae():
+    p = Piece("races/neanae_core", 64, 56, 64)
+    c = 32
+    disc = nether_site(p, c, c, 31, Mix(("crimson_nylium", 3), ("warped_nylium", 2), ("netherrack", 2), ("soul_soil", 1),
+                                       scale=2.4, seed=160), 52)
+    X2, Z2 = np.indices((p.sx, p.sz))
+    d = np.sqrt((X2 - c) ** 2 + (Z2 - c) ** 2)
+    # round terrace
+    p.put(p.cyl(c, c - 3, 19, 1, 1), Mix(("polished_blackstone", 3), ("polished_blackstone_bricks", 2), scale=0, seed=1))
+    p.put(p.ring(c, c - 3, 19, 18, 1, 1), blk("crimson_planks"))
+    for i, a, x, z in ring_at(c, c - 3, 18.5, 16, 0.0):
+        p.set(iround(x), 2, iround(z), blk("crimson_fence"))
+        if i % 2 == 0:
+            p.set(iround(x), 3, iround(z), blk("crimson_fence"))
+            p.set(iround(x), 4, iround(z), blk("shroomlight"))
+    # temple hall
+    x0, x1, z0, z1 = c - 8, c + 8, c - 15, c + 5
+    p.put(p.box(x0, 2, z0, x1, 13, z1), blk("crimson_planks"))
+    p.carve(p.box(x0 + 1, 2, z0 + 1, x1 - 1, 13, z1 - 1))
+    p.put(p.box(x0 + 1, 1, z0 + 1, x1 - 1, 1, z1 - 1), Mix(("warped_planks", 2), ("crimson_planks", 1), scale=0, seed=2))
+    for zz in range(z0, z1 + 1):
+        for xx in (x0, x1):
+            for yy in range(3, 12):
+                if (zz - z0) % 4 != 0:
+                    p.set(xx, yy, zz, NE_PANELS[((yy - 3) // 3 + zz) % len(NE_PANELS)])
+    for xx in range(x0, x1 + 1):
+        for zz in (z0,):
+            for yy in range(3, 12):
+                if (xx - x0) % 4 != 0:
+                    p.set(xx, yy, zz, NE_PANELS[((yy - 3) // 3 + xx) % len(NE_PANELS)])
+    for (xx, zz) in ((x0, z0), (x1, z0), (x0, z1), (x1, z1)):
+        p.fill(xx, 2, zz, xx, 13, zz, log("crimson_hyphae"))
+    for zz in range(z0 + 4, z1, 4):
+        p.fill(x0, 2, zz, x0, 13, zz, log("warped_hyphae"))
+        p.fill(x1, 2, zz, x1, 13, zz, log("warped_hyphae"))
+    # front: open portico with pillars
+    p.carve(p.box(x0 + 1, 2, z1, x1 - 1, 11, z1))
+    for xx in (x0 + 3, x0 + 7, x1 - 7, x1 - 3):
+        p.fill(xx, 2, z1 + 1, xx, 12, z1 + 1, log("warped_stem"))
+    p.put(p.box(x0, 13, z1, x1, 13, z1 + 2), blk("crimson_planks"))
+    roof_top = gable_roof(p, x0, z0, x1, z1 + 2, 14, "warped_stairs", blk("warped_planks"), ridge="z", pitch=2,
+                          overhang=1, gable=blk("crimson_planks"))
+    p.put(p.box(x0 - 1, 14, z0 - 1, x1 + 1, 30, z1 + 3) & ((p.Y - 14) % 4 == 1) & p.solid_mask() &
+          np.isin(p.g, [p.pid(stair("warped_stairs", "e")), p.pid(stair("warped_stairs", "w"))]),
+          blk("crimson_stairs"), only="solid") if False else None
+    # the two colossal ridged horns
+    for side in (-1, 1):
+        base = (c + side * 5.5, roof_top - 2, z1 - 1)
+        pts = [base, (c + side * 10, roof_top + 6, z1 - 3), (c + side * 14, roof_top + 15, z1 - 8),
+               (c + side * 13, roof_top + 22, z1 - 14), (c + side * 9.5, roof_top + 25, z1 - 18)]
+        horn = p.curve(pts, 3.0, 0.6, steps_per=6)
+        p.put(horn, blk("bone_block"))
+        bands = horn & (((p.Y + p.Z * 0.5).astype(int) % 4) == 0)
+        p.put(bands, blk("quartz_block"))
+    # shrine inside
+    p.set(c, 2, z0 + 3, blk("soul_campfire"))
+    for (xx, zz) in ((c - 2, z0 + 3), (c + 2, z0 + 3)):
+        p.fill(xx, 2, zz, xx, 4, zz, blk("polished_blackstone_wall"))
+        p.set(xx, 5, zz, blk("shroomlight"))
+    p.chest(c - 5, 2, z0 + 2, "s", loot("neanae"))
+    p.chest(c + 5, 2, z0 + 2, "s", loot("neanae"))
+    for zz in range(z0 + 6, z1 - 1, 4):
+        p.chandelier(c, 13, zz, drop=3) if not p.empty(c, 13, zz) else p.set(c, 12, zz, blk("shroomlight"))
+    for zz in range(z0 + 5, z1 - 1, 3):
+        for xx in (x0 + 2, x1 - 2):
+            p.set(xx, 2, zz, stair("crimson_stairs", "e" if xx < c else "w"))
+    for xx in range(x0 + 2, x1 - 1):
+        p.set(xx, 2, z1 - 2, blk("red_carpet") if xx % 2 else blk("cyan_carpet"))
+    # market plaza with bright stalls (south)
+    colors = ["red", "cyan", "purple", "orange", "lime", "magenta", "yellow", "light_blue"]
+    for i, a, x, z in ring_at(c, c + 17, 9.5, 8, math.radians(200)):
+        if math.sin(a) < -0.6:
+            continue
+        x, z = iround(x), iround(z)
+        for (ox, oz) in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+            p.fill(x + ox, 1, z + oz, x + ox, 3, z + oz, blk("crimson_fence") if i % 2 else blk("warped_fence"))
+        p.put(p.box(x - 2, 4, z - 2, x + 2, 4, z + 2), blk(colors[i % len(colors)] + "_wool"))
+        p.put(p.box(x - 1, 5, z - 1, x + 1, 5, z + 1), blk(colors[(i + 3) % len(colors)] + "_wool"))
+        p.set(x, 1, z, blk("barrel", facing_direction=1, open_bit=False))
+        p.set(x + 1, 1, z, blk("crimson_planks") if i % 2 else blk("warped_planks"))
+        p.set(x - 1, 1, z, blk("chest", mc_cardinal_direction="south") if i % 3 == 0 else blk("barrel"))
+    # wart gardens on soul sand
+    for (gx, gz) in ((c - 22, c - 6), (c + 18, c - 6)):
+        p.put(p.box(gx, 0, gz, gx + 4, 0, gz + 8), blk("soul_sand"))
+        p.put(p.box(gx, 1, gz, gx + 4, 1, gz + 8), blk("nether_wart", age=3))
+        p.put(p.box(gx - 1, 1, gz - 1, gx + 5, 1, gz + 9) & ~p.box(gx, 1, gz, gx + 4, 1, gz + 8),
+              blk("polished_blackstone_wall"))
+    # huge fungi
+    for i, (x, z, h, cr) in enumerate(((c - 22, c + 14, 14, True), (c + 22, c + 16, 12, False),
+                                       (c - 20, c - 20, 13, False), (c + 21, c - 21, 15, True))):
+        huge_fungus(p, x, z, h, crimson=cr, salt=i)
+    # weeping vines from the roof eaves
+    eave = p.bottom_of(p.solid_mask() & (p.Y >= 14) & p.box(x0 - 1, 14, z0 - 1, x1 + 1, 40, z1 + 3))
+    for x, y, z in np.argwhere(eave):
+        if (x * 7 + z * 3) % 6 == 0 and p.empty(x, y - 1, z):
+            for k in range(1, 1 + (x + z) % 3 + 1):
+                if p.empty(x, y - k, z):
+                    p.set(x, y - k, z, blk("weeping_vines"))
+    scatter(p, disc & (d > 20), ["crimson_roots", "warped_roots", "crimson_fungus", "warped_fungus"], 0.08, salt=4)
+    p.marker(c, 2, z0 + 6, "lmrace:neanae:2")
+    p.marker(c, 1, c + 17, "lmrace:neanae:3")
+    p.marker(c - 12, 1, c, "lmrace:neanae:1")
+    p.marker(c, 1, c, "lmsite:neanae")
+    return p
+
+
+# ---------------------------------------------------------------------------
+# 17. Infernal Wyrm Caldera (Nether): a basalt volcano with magma rivers down
+#     its flanks, a lava lake and obsidian nest in the crater, a hoard cave
+#     beneath, and the ribcage of some older beast at its foot.
+# ---------------------------------------------------------------------------
+IW_ROCK = Mix(("basalt", 4), ("blackstone", 3), ("smooth_basalt", 2), ("magma", 0.6), scale=2.0, seed=171)
+
+
+def build_infernal_wyrm():
+    p = Piece("races/infernal_wyrm_core", 64, 50, 64)
+    c = 32
+    disc = nether_site(p, c, c, 31, Mix(("basalt", 3), ("blackstone", 3), ("netherrack", 2), ("magma", 0.6),
+                                       scale=2.0, seed=170), 50)
+    X2, Z2 = np.indices((p.sx, p.sz))
+    d = np.sqrt((X2 - c) ** 2 + (Z2 - c) ** 2)
+    ang = np.degrees(np.arctan2(Z2 - c, X2 - c)) % 360
+    hmap = 30.0 * np.clip(1 - d / (27 + 3 * p.noise2(5.0, 2)), 0, 1) ** 0.9 + 3 * (p.noise2(2.5, 3) - 0.5)
+    cone = p.heightfield(hmap) & (p.Y >= 1) & col_mask(p, d < 30)
+    p.put(cone, IW_ROCK)
+    crater_floor = 16
+    bowl = col_mask(p, d < 11.5) & (p.Y > crater_floor) & (p.Y <= p.Y.max())
+    bowl |= col_mask(p, d < 9) & (p.Y > crater_floor - 1)
+    p.carve(bowl & cone | (bowl & (p.Y > crater_floor)))
+    # magma rivers spiralling down the flanks
+    for k in range(4):
+        riv = np.abs(((ang - k * 90 - d * 4.0) + 180) % 360 - 180) < (5.0 + 0 * d)
+        p.put(p.top_of(cone) & col_mask(p, riv & (d > 11) & (d < 28)), blk("magma"), only="solid")
+    # lava lake and the obsidian nest in the crater
+    lake = col_mask(p, d < 5.5) & (p.Y == crater_floor - 1)
+    p.put(col_mask(p, d < 6.5) & (p.Y == crater_floor - 2), blk("obsidian"))
+    p.put(col_mask(p, (d >= 5.5) & (d < 6.5)) & (p.Y == crater_floor - 1), blk("obsidian"))
+    p.put(lake, blk("lava"))
+    nest = col_mask(p, (d > 6.5) & (d < 9.0)) & (p.Y >= crater_floor) & (p.Y <= crater_floor + 1)
+    p.put(nest, Mix(("obsidian", 3), ("crying_obsidian", 1), ("bone_block", 2), ("gold_block", 0.4), scale=0, seed=4))
+    p.put(col_mask(p, (d >= 9.0) & (d < 11.5)) & (p.Y == crater_floor), Mix(("blackstone", 2), ("magma", 1),
+                                                                              ("gilded_blackstone", 0.6), scale=0, seed=5))
+    p.chest(c + 8, crater_floor + 2, c, "w", loot("infernal_wyrm_hoard"))
+    # hoard cave under the crater, reached by a tunnel from the south foot
+    cave = p.ellipsoid(c, 4.5, c, 8.0, 4.0, 7.0) & (p.Y >= 1)
+    p.put(p.dilate2d(cave, 1) & cone & ~cave, Mix(("blackstone", 2), ("basalt", 1), scale=0, seed=6))
+    p.carve(cave)
+    p.put(p.shift(cave, 0, -1, 0) & (p.Y == 0), blk("polished_blackstone"))
+    p.carve(p.curve([(c, 2.2, c + 5), (c + 2, 2.2, c + 15), (c - 1, 2.2, c + 30)], 1.6) & (p.Y >= 1))
+    hoard = p.ellipsoid(c - 2, 0.5, c - 2, 3.5, 2.2, 3.0) & (p.Y >= 1)
+    p.put(hoard, Mix(("gold_block", 3), ("raw_gold_block", 2), ("gilded_blackstone", 2), ("emerald_block", 0.4),
+                     scale=0, seed=7))
+    p.chest(c + 3, 1, c - 2, "w", loot("infernal_wyrm_hoard"))
+    p.chest(c + 3, 1, c + 2, "w", loot("dartatzal"))
+    p.set(c, 8, c, blk("shroomlight"))
+    # a stair cut up the flank to the rim
+    pts = []
+    for i in range(200):
+        t = i / 199
+        a = math.radians(100 + 320 * t)
+        r = 26 - 13.5 * t
+        pts.append((c + r * math.cos(a), 1 + (crater_floor + 2) * t, c + r * math.sin(a)))
+    ramp_path(p, pts, 2, Mix(("polished_blackstone", 2), ("blackstone", 1), scale=0, seed=8), IW_ROCK,
+              "polished_blackstone_stairs", clear=3)
+    # ribcage of an older beast (east foot)
+    sx_, sz_ = c + 22, c - 8
+    spine = [(sx_ - 2, 2, sz_ - 9), (sx_, 3, sz_ - 3), (sx_ + 1, 3, sz_ + 3), (sx_, 2, sz_ + 9)]
+    p.put(p.curve(spine, 0.9), blk("bone_block"))
+    for k in range(-2, 3):
+        zz = sz_ + k * 3.2
+        for side in (-1, 1):
+            p.put(p.curve([(sx_, 3, zz), (sx_ + side * 3.5, 6, zz), (sx_ + side * 4.5, 2.5, zz + 0.5),
+                           (sx_ + side * 4.0, 0, zz + 1)], 0.6) & (p.Y >= 1), blk("bone_block"))
+    p.put(p.ellipsoid(sx_ - 2, 2, sz_ - 11.5, 1.8, 1.6, 2.4) & (p.Y >= 1), blk("bone_block"))
+    # basalt columns round the foot
+    rng = random.Random(p.seed)
+    for i, a, x, z in ring_at(c, c, 28, 11, 0.3):
+        if abs(math.degrees(a) % 360 - 90) < 12:
+            continue
+        h = rng.randint(4, 12)
+        p.put(p.cyl(x, z, 1.2, 1, h), blk("basalt"))
+    p.marker(c, crater_floor + 1, c - 7, "lmboss:infernal_wyrm")
+    p.marker(c, 1, c + 12, "lmrace:dartatzal:2")
+    p.marker(c, 1, c, "lmsite:infernal_wyrm")
+    return p
+
+
+# ---------------------------------------------------------------------------
 # Registry of strongholds
 # ---------------------------------------------------------------------------
 def biomes_any(*tags):
@@ -1790,7 +2696,7 @@ STRONGHOLDS = {
     "high_elf": dict(core=build_high_elf, biomes=biomes_any("plains", "meadow", "cherry_grove", "birch",
                                                               "flower_forest"),
                      spacing=52, separation=18, title="High Elf Spire"),
-    "wood_elf": dict(core=build_wood_elf, wings=build_wood_elf_wings, wing_empty=1, depth=1,
+    "wood_elf": dict(core=build_wood_elf, wings=build_wood_elf_wings, wing_empty=0, depth=1,
                      biomes=biomes_any("forest", "birch", "jungle", "taiga", "dappled_forest"),
                      spacing=46, separation=16, title="Wood Elf Treehold"),
     "vampire": dict(core=build_vampire, biomes=biomes_any("roofed", "taiga", "pale_garden", "extreme_hills", "mountains"),
@@ -1802,10 +2708,189 @@ STRONGHOLDS = {
     "gargoyle": dict(core=build_gargoyle, biomes=biomes_any("mountains", "extreme_hills", "stony_peaks", "mesa",
                                                               "meadow"),
                      spacing=50, separation=18, title="Gargoyle Cathedral"),
+    "giant_snake": dict(core=build_giant_snake, biomes=biomes_any("jungle", "swamp", "mangrove_swamp", "savanna"),
+                        spacing=48, separation=18, title="Serpent Temple"),
+    "harpy": dict(core=build_harpy, biomes=biomes_any("mountains", "extreme_hills", "stony_peaks", "meadow"),
+                  spacing=48, separation=18, title="Harpy Aerie"),
+    "treant": dict(core=build_treant, biomes=biomes_any("forest", "roofed", "taiga", "dappled_forest"),
+                   spacing=52, separation=20, title="Treant Heartgrove"),
+    "frost_wyrm": dict(core=build_frost_wyrm, biomes=biomes_any("frozen_peaks", "jagged_peaks", "snowy_slopes",
+                                                                  "ice_plains", "grove"),
+                       spacing=56, separation=22, title="Frost Wyrm Lair"),
+    "void_drake": dict(core=build_void_drake, biomes=biomes_any("stony_peaks", "extreme_hills", "mesa", "jagged_peaks"),
+                       spacing=60, separation=24, title="Void Drake Sanctum"),
+    "dartatzal": dict(core=build_dartatzal, dim="nether", start_y=33,
+                      biomes=biomes_any("nether_wastes", "basalt_deltas", "soulsand_valley", "crimson_forest"),
+                      spacing=34, separation=12, title="Dartatzal Forge-Citadel"),
+    "neanae": dict(core=build_neanae, dim="nether", start_y=33,
+                   biomes=biomes_any("crimson_forest", "warped_forest", "nether_wastes"),
+                   spacing=34, separation=12, title="Neanae Horned Temple"),
+    "infernal_wyrm": dict(core=build_infernal_wyrm, dim="nether", start_y=33,
+                          biomes=biomes_any("basalt_deltas", "soulsand_valley", "nether_wastes"),
+                          spacing=40, separation=14, title="Infernal Wyrm Caldera"),
     "druid": dict(core=build_druid, biomes=biomes_any("forest", "flower_forest", "meadow", "taiga", "swamp",
                                                         "dappled_forest"),
                   spacing=46, separation=16, title="Druid Grove"),
 }
+
+
+# ---------------------------------------------------------------------------
+# Stronghold loot: themed chests that also carry the road to the Ender
+# Dragon (pearls, blaze rods, obsidian, flint and steel, eyes of ender).
+# ---------------------------------------------------------------------------
+L = f"{NS}:"
+
+
+def it(name, weight, lo=1, hi=1, enchant=None):
+    e = {"type": "item", "name": name if ":" in name else "minecraft:" + name, "weight": weight}
+    fns = []
+    if (lo, hi) != (1, 1):
+        fns.append({"function": "set_count", "count": {"min": lo, "max": hi}})
+    if enchant == "random":
+        fns.append({"function": "enchant_randomly"})
+    elif isinstance(enchant, tuple):
+        fns.append({"function": "enchant_with_levels", "levels": {"min": enchant[0], "max": enchant[1]}})
+    if fns:
+        e["functions"] = fns
+    return e
+
+
+def pool(lo, hi, *entries, empty=0):
+    ent = list(entries)
+    if empty:
+        ent.append({"type": "empty", "weight": empty})
+    return {"rolls": {"min": lo, "max": hi}, "entries": ent}
+
+
+STRONGHOLD_LOOT = {
+    "goblin": [pool(4, 7, it("bone", 6, 2, 6), it("string", 5, 2, 5), it("arrow", 6, 4, 12), it("gunpowder", 4, 1, 4),
+                        it("gold_nugget", 5, 3, 9), it("iron_nugget", 5, 3, 9), it("leather", 4, 1, 3), it("flint", 3, 1, 4),
+                        it(L + "raw_bronze_blend", 4, 1, 3), it("coal", 4, 2, 6), it("bread", 3, 1, 3)),
+               pool(1, 1, it(L + "bronze_dagger", 3), it(L + "bronze_sword", 2), it(L + "iron_dagger", 2),
+                    it("bow", 2, enchant="random"), it("golden_apple", 1), it("ender_pearl", 1), empty=3)],
+    "goblin_hoard": [pool(4, 6, it("gold_ingot", 6, 2, 7), it("gold_nugget", 5, 6, 18), it("raw_gold", 4, 2, 6),
+                              it("emerald", 4, 1, 4), it("golden_carrot", 3, 2, 5), it(L + "ruby", 2, 1, 2)),
+                     pool(1, 2, it("golden_helmet", 2, enchant="random"), it("golden_chestplate", 2, enchant="random"),
+                          it("ender_pearl", 3, 1, 2), it("golden_apple", 2), it(L + "bronze_battleaxe", 2))],
+    "dark_elf": [pool(3, 5, it("ender_pearl", 6, 1, 3), it(L + "shadow_essence", 5, 1, 3), it("obsidian", 3, 1, 4),
+                          it("amethyst_shard", 4, 2, 6), it("arrow", 4, 4, 10), it("spider_eye", 3, 1, 3),
+                          it(L + "sapphire", 3, 1, 2), it("experience_bottle", 3, 2, 5)),
+                 pool(1, 1, it("enchanted_book", 4, enchant="random"), it("diamond", 2, 1, 2),
+                      it(L + "sapphire_dagger", 2), it("bow", 2, enchant=(15, 30)), empty=1)],
+    "high_elf": [pool(3, 5, it("lapis_lazuli", 5, 3, 9), it("experience_bottle", 5, 2, 6), it("emerald", 4, 2, 5),
+                          it(L + "quartz_crystal", 4, 1, 3), it(L + "citrine_shard", 4, 1, 4), it("golden_apple", 2),
+                          it("book", 4, 1, 3)),
+                 pool(1, 2, it("enchanted_book", 5, enchant="random"), it("ender_eye", 2), it(L + "sapphire_staff", 1),
+                      it(L + "ruby_staff", 1), it("ender_pearl", 3, 1, 2))],
+    "wood_elf": [pool(4, 6, it("arrow", 8, 8, 20), it("apple", 5, 2, 5), it("sweet_berries", 5, 3, 8),
+                          it("leather", 4, 1, 4), it("feather", 4, 2, 6), it("string", 4, 2, 5), it("oak_sapling", 2, 1, 3),
+                          it("emerald", 3, 1, 3)),
+                 pool(1, 1, it("bow", 4, enchant=(10, 25)), it("crossbow", 2, enchant="random"), it("ender_pearl", 2),
+                      empty=2)],
+    "wood_elf_canopy": [pool(3, 5, it("golden_apple", 3, 1, 2), it("emerald", 5, 2, 6), it("arrow", 4, 10, 24),
+                                 it("experience_bottle", 3, 2, 4), it("ender_pearl", 3, 1, 2)),
+                        pool(1, 1, it("bow", 5, enchant=(20, 30)), it("enchanted_book", 3, enchant="random"))],
+    "druid": [pool(4, 7, it(L + "corn_seeds", 4, 2, 6), it(L + "strawberry_seeds", 4, 2, 6), it(L + "turnip_seeds", 4, 2, 6),
+                       it(L + "frostberry_seeds", 3, 1, 4), it("bone_meal", 5, 3, 9), it("golden_carrot", 3, 1, 4),
+                       it("glistering_melon_slice", 3, 1, 3), it("honey_bottle", 3, 1, 2), it("glow_berries", 3, 2, 6),
+                       it("spruce_sapling", 2, 1, 3)),
+              pool(1, 1, it("golden_apple", 3), it("ender_pearl", 2), it("experience_bottle", 3, 3, 6), empty=2)],
+    "druid_barrow": [pool(3, 5, it("bone", 5, 2, 6), it("gold_nugget", 5, 4, 12), it("amethyst_shard", 3, 1, 4),
+                              it("candle", 3, 1, 3), it("ender_pearl", 3, 1, 2)),
+                     pool(1, 1, it("iron_sword", 3, enchant=(10, 20)), it("enchanted_book", 3, enchant="random"),
+                          it("golden_apple", 2))],
+    "vampire": [pool(4, 6, it("gold_ingot", 5, 1, 4), it("emerald", 4, 1, 4), it("glass_bottle", 3, 1, 3),
+                         it("redstone", 4, 2, 8), it("book", 3, 1, 3), it("clock", 1), it("ender_pearl", 4, 1, 2),
+                         it(L + "shadow_essence", 4, 1, 2), it("candle", 2, 1, 3)),
+                pool(1, 1, it("enchanted_book", 3, enchant="random"), it(L + "ruby", 3, 1, 3), it("golden_apple", 1),
+                     empty=2)],
+    "vampire_crypt": [pool(3, 5, it("ender_pearl", 6, 2, 4), it("gold_ingot", 4, 2, 6), it("obsidian", 3, 2, 5),
+                               it(L + "shadow_essence", 4, 1, 3), it("bone", 3, 2, 5)),
+                      pool(1, 2, it("diamond", 3, 1, 3), it("enchanted_golden_apple", 1), it("golden_apple", 3),
+                           it("enchanted_book", 3, enchant=(20, 30)))],
+    "centaur": [pool(4, 6, it("arrow", 8, 8, 20), it("leather", 5, 2, 6), it("wheat", 4, 4, 10), it("carrot", 4, 2, 6),
+                         it("golden_carrot", 3, 1, 4), it("emerald", 3, 1, 4), it("saddle", 2), it("lead", 2, 1, 2)),
+                pool(1, 1, it("bow", 4, enchant=(10, 25)), it("iron_horse_armor", 3), it("golden_horse_armor", 2),
+                     it("diamond_horse_armor", 1), it(L + "bronze_chestplate", 2), it(L + "bronze_helmet", 2))],
+    "minotaur": [pool(3, 5, it("iron_ingot", 6, 2, 6), it("gold_ingot", 4, 1, 4), it("bone", 4, 2, 6),
+                          it("diamond", 2, 1, 2), it("obsidian", 3, 1, 3), it(L + "bronze_ingot", 4, 2, 5)),
+                 pool(1, 1, it(L + "iron_battleaxe", 3), it(L + "iron_warhammer", 3), it(L + "bronze_halberd", 2),
+                      it("golden_apple", 2), empty=2)],
+    "minotaur_arena": [pool(3, 5, it("diamond", 6, 2, 5), it("obsidian", 6, 4, 8), it("gold_ingot", 4, 3, 8),
+                                it("flint_and_steel", 3), it("experience_bottle", 3, 3, 8)),
+                       pool(1, 2, it(L + "diamond_warhammer", 2), it(L + "diamond_battleaxe", 2),
+                            it("enchanted_book", 3, enchant=(20, 30)), it("golden_apple", 3, 1, 2))],
+    "gargoyle": [pool(3, 5, it("obsidian", 6, 2, 6), it("flint", 3, 2, 5), it("iron_ingot", 4, 1, 4),
+                          it("gold_ingot", 3, 1, 3), it("candle", 3, 1, 4), it("amethyst_shard", 3, 1, 4)),
+                 pool(1, 1, it("flint_and_steel", 4), it("enchanted_book", 3, enchant="random"), it("diamond", 1),
+                      empty=1)],
+    "gargoyle_belfry": [pool(3, 4, it("obsidian", 6, 6, 10), it("crying_obsidian", 2, 1, 3), it("gold_ingot", 3, 2, 5),
+                                 it("diamond", 2, 1, 2)),
+                        pool(1, 1, it("flint_and_steel", 5), it("enchanted_book", 2, enchant=(20, 30)))],
+    "serpent": [pool(4, 6, it("emerald", 6, 2, 6), it("gold_ingot", 5, 2, 6), it("slime_ball", 4, 2, 5),
+                         it("spider_eye", 3, 1, 3), it(L + "ruby", 3, 1, 3), it(L + "sapphire", 3, 1, 3),
+                         it("cocoa_beans", 3, 2, 6)),
+                pool(1, 1, it("golden_apple", 3), it("diamond", 2, 1, 2), it("ender_pearl", 2, 1, 2), empty=2)],
+    "serpent_shrine": [pool(3, 5, it("emerald", 5, 4, 10), it("gold_ingot", 4, 4, 9), it("diamond", 4, 2, 4),
+                                it("golden_apple", 3, 1, 2)),
+                       pool(1, 1, it("enchanted_golden_apple", 1), it("totem_of_undying", 1),
+                            it("enchanted_book", 3, enchant=(25, 30)), it(L + "emerald_greatsword", 2))],
+    "harpy": [pool(4, 6, it("feather", 8, 4, 12), it("phantom_membrane", 3, 1, 3), it("arrow", 4, 4, 12),
+                       it("gold_nugget", 5, 4, 12), it("emerald", 3, 1, 3), it(L + "sapphire", 2, 1, 2),
+                       it(L + "ruby", 2, 1, 2), it("ender_pearl", 3, 1, 2)),
+              pool(1, 1, it("golden_apple", 2), it("bow", 3, enchant=(10, 25)), it("diamond", 1), empty=2)],
+    "treant": [pool(4, 6, it("apple", 6, 2, 6), it("bone_meal", 5, 4, 12), it("glow_berries", 4, 2, 6),
+                        it("oak_sapling", 3, 1, 4), it("dark_oak_sapling", 3, 1, 4), it("emerald", 3, 2, 5),
+                        it("moss_block", 2, 2, 6)),
+               pool(1, 2, it("golden_apple", 4, 1, 2), it("enchanted_book", 3, enchant="random"), it("ender_eye", 1),
+                    it("ender_pearl", 3, 1, 2))],
+    "frost_wyrm_hoard": [pool(4, 6, it("diamond", 6, 3, 6), it("gold_ingot", 5, 4, 10), it("ender_eye", 5, 1, 3),
+                                  it(L + "frostberry", 3, 2, 6), it("blue_ice", 3, 2, 6), it(L + "sapphire", 4, 2, 4)),
+                         pool(1, 2, it("enchanted_book", 3, enchant=(25, 30)), it("diamond_chestplate", 2, enchant=(20, 30)),
+                              it(L + "wyrm_heart", 1), it("golden_apple", 3, 1, 2))],
+    "void_drake_hoard": [pool(4, 6, it("ender_pearl", 8, 3, 8), it("ender_eye", 5, 2, 4), it("obsidian", 4, 4, 10),
+                                  it("crying_obsidian", 3, 2, 5), it("diamond", 3, 2, 4), it("amethyst_shard", 3, 3, 8)),
+                         pool(1, 2, it(L + "wyrm_heart", 1), it("enchanted_book", 3, enchant=(25, 30)),
+                              it("golden_apple", 3, 1, 2), it(L + "shadow_essence", 3, 2, 4))],
+    "dartatzal": [pool(4, 6, it("blaze_rod", 6, 1, 3), it(L + "ember_scale", 5, 1, 3), it("iron_ingot", 4, 2, 6),
+                           it("gold_ingot", 4, 2, 6), it("fire_charge", 3, 1, 4), it("magma_cream", 3, 1, 3)),
+                  pool(1, 1, it("netherite_scrap", 1), it(L + "ruby_greatsword", 2), it(L + "iron_battleaxe", 2),
+                       it("golden_apple", 2), empty=2)],
+    "dartatzal_forge": [pool(4, 6, it("blaze_rod", 6, 3, 6), it("iron_ingot", 6, 4, 10), it("gold_ingot", 4, 3, 8),
+                                 it(L + "bronze_ingot", 4, 3, 8), it(L + "ember_scale", 4, 2, 4), it("coal", 3, 4, 12)),
+                        pool(1, 2, it("netherite_scrap", 2, 1, 2), it(L + "ruby_warhammer", 2), it(L + "ruby_halberd", 2),
+                             it("anvil", 1), it("diamond", 2, 1, 2))],
+    "dartatzal_throne": [pool(3, 5, it("blaze_rod", 6, 4, 8), it(L + "ember_scale", 5, 3, 6), it("gold_block", 3, 1, 2),
+                                  it("diamond", 3, 2, 4)),
+                         pool(1, 2, it("netherite_ingot", 1), it("enchanted_book", 3, enchant=(25, 30)),
+                              it("golden_apple", 3, 1, 2), it(L + "dragonbane_greatsword", 1))],
+    "neanae": [pool(4, 6, it("gold_ingot", 6, 3, 8), it("nether_wart", 4, 3, 9), it("quartz", 4, 4, 12),
+                        it("glowstone_dust", 4, 3, 9), it("blaze_powder", 3, 1, 4), it("ender_pearl", 4, 1, 2),
+                        it("emerald", 3, 2, 5), it("magenta_dye", 2, 2, 6), it("cyan_dye", 2, 2, 6)),
+               pool(1, 1, it("golden_apple", 2), it("enchanted_book", 2, enchant="random"), it("blaze_rod", 3, 1, 2),
+                    empty=1)],
+    "infernal_wyrm_hoard": [pool(4, 6, it("blaze_rod", 6, 4, 10), it("ender_eye", 5, 2, 4), it("gold_block", 3, 1, 3),
+                                     it(L + "ember_scale", 5, 2, 5), it("diamond", 3, 2, 4)),
+                            pool(1, 2, it("netherite_scrap", 3, 1, 3), it(L + "wyrm_heart", 2),
+                                 it("enchanted_book", 3, enchant=(25, 30)), it("golden_apple", 3, 1, 2))],
+}
+
+
+def write_loot():
+    LOOT_DIR.mkdir(parents=True, exist_ok=True)
+    for name, pools in STRONGHOLD_LOOT.items():
+        write_json(LOOT_DIR / f"{name}.json", {"pools": pools})
+
+
+def write_sites_js():
+    lines = ["// Generated by tools/gen_race_strongholds.py: do not edit by hand.",
+             "// Stronghold titles, dimensions and structure ids for the race strongholds.",
+             "export const RACE_STRONGHOLDS = {"]
+    for race, spec in STRONGHOLDS.items():
+        lines.append(f'  {race}: {{ title: "{spec["title"]}", dimension: "{spec.get("dim", "overworld")}", '
+                     f'structure: "{NS}:race_{race}" }},')
+    lines.append("};")
+    (BP / "scripts" / "race_sites.js").write_text("\n".join(lines) + "\n")
 
 
 # ---------------------------------------------------------------------------
@@ -1824,7 +2909,8 @@ def build(race: str, spec: dict, salt: int):
     pools = {}
     pools[f"{NS}:race_{race}/core"] = [(core, 1)]
     if wings:
-        pools[f"{NS}:race_{race}/wings"] = [(w, 2) for w in wings] + [(None, spec.get("wing_empty", 1))]
+        pools[f"{NS}:race_{race}/wings"] = [(w, 2) for w in wings] + \
+            ([(None, spec["wing_empty"])] if spec.get("wing_empty", 1) else [])
     for pid, elems in pools.items():
         els = []
         for piece, w in elems:
@@ -1860,6 +2946,8 @@ def build(race: str, spec: dict, salt: int):
 
 def main(argv):
     only = set(argv)
+    write_loot()
+    write_sites_js()
     for i, (race, spec) in enumerate(STRONGHOLDS.items()):
         if only and race not in only:
             continue

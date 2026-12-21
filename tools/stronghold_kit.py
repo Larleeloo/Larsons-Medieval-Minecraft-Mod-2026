@@ -138,6 +138,12 @@ _DEPRECATED = {"hay_block", "bone_block"}
 
 
 def _defaults(short: str) -> dict:
+    if short.endswith("glazed_terracotta"):
+        return {"facing_direction": 2}
+    if short == "mushroom_stem":
+        return {"huge_mushroom_bits": 15}
+    if short in ("red_mushroom_block", "brown_mushroom_block"):
+        return {"huge_mushroom_bits": 14}
     if short.endswith("_stairs"):
         return dict(_STAIR)
     if short.endswith("_slab") and "double" not in short:
