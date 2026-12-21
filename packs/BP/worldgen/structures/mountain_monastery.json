@@ -1,0 +1,46 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:jigsaw": {
+    "description": {
+      "identifier": "larsons_medieval:mountain_monastery"
+    },
+    "step": "surface_structures",
+    "terrain_adaptation": "beard_thin",
+    "start_pool": "larsons_medieval:monastery/cloister",
+    "max_depth": 3,
+    "start_height": {
+      "type": "constant",
+      "value": {
+        "absolute": 0
+      }
+    },
+    "heightmap_projection": "world_surface",
+    "max_distance_from_center": 90,
+    "biome_filters": [
+      {
+        "any_of": [
+          {
+            "test": "has_biome_tag",
+            "operator": "==",
+            "value": "grove"
+          },
+          {
+            "test": "has_biome_tag",
+            "operator": "==",
+            "value": "snowy_slopes"
+          },
+          {
+            "test": "has_biome_tag",
+            "operator": "==",
+            "value": "cherry_grove"
+          },
+          {
+            "test": "has_biome_tag",
+            "operator": "==",
+            "value": "jagged_peaks"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:template_pool": {
+    "description": {
+      "identifier": "larsons_medieval:towns/timber/streets"
+    },
+    "elements": [
+      {
+        "element": {
+          "element_type": "minecraft:single_pool_element",
+          "location": "larsons_medieval/jigsaw/towns/timber/street_mid",
+          "projection": "rigid"
+        },
+        "weight": 6
+      },
+      {
+        "element": {
+          "element_type": "minecraft:single_pool_element",
+          "location": "larsons_medieval/jigsaw/towns/timber/street_long",
+          "projection": "rigid"
+        },
+        "weight": 4
+      },
+      {
+        "element": {
+          "element_type": "minecraft:single_pool_element",
+          "location": "larsons_medieval/jigsaw/towns/timber/street_short",
+          "projection": "rigid"
+        },
+        "weight": 3
+      },
+      {
+        "element": {
+          "element_type": "minecraft:single_pool_element",
+          "location": "larsons_medieval/jigsaw/towns/timber/street_cross",
+          "projection": "rigid"
+        },
+        "weight": 3
+      },
+      {
+        "element": {
+          "element_type": "minecraft:single_pool_element",
+          "location": "larsons_medieval/jigsaw/towns/timber/street_t_west",
+          "projection": "rigid"
+        },
+        "weight": 2
+      },
+      {
+        "element": {
+          "element_type": "minecraft:single_pool_element",
+          "location": "larsons_medieval/jigsaw/towns/timber/street_t_east",
+          "projection": "rigid"
+        },
+        "weight": 2
+      },
+      {
+        "element": {
+          "element_type": "minecraft:single_pool_element",
+          "location": "larsons_medieval/jigsaw/towns/timber/street_turn_west",
+          "projection": "rigid"
+        },
+        "weight": 1
+      },
+      {
+        "element": {
+          "element_type": "minecraft:single_pool_element",
+          "location": "larsons_medieval/jigsaw/towns/timber/street_turn_east",
+          "projection": "rigid"
+        },
+        "weight": 1
+      },
+      {
+        "element": {
+          "element_type": "minecraft:single_pool_element",
+          "location": "larsons_medieval/jigsaw/towns/timber/street_square",
+          "projection": "rigid"
+        },
+        "weight": 1
+      }
+    ],
+    "fallback": "larsons_medieval:towns/timber/street_ends"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:template_pool": {
+    "description": {
+      "identifier": "larsons_medieval:monastery/west"
+    },
+    "elements": [
+      {
+        "element": {
+          "element_type": "minecraft:single_pool_element",
+          "location": "larsons_medieval/jigsaw/monastery/scriptorium",
+          "projection": "rigid"
+        },
+        "weight": 1
+      }
+    ]
+  }
+}

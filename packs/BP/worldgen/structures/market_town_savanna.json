@@ -1,0 +1,27 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:jigsaw": {
+    "description": {
+      "identifier": "larsons_medieval:market_town_savanna"
+    },
+    "step": "surface_structures",
+    "terrain_adaptation": "beard_thin",
+    "start_pool": "larsons_medieval:towns/savanna/plaza",
+    "max_depth": 9,
+    "start_height": {
+      "type": "constant",
+      "value": {
+        "absolute": 0
+      }
+    },
+    "heightmap_projection": "world_surface",
+    "max_distance_from_center": 116,
+    "biome_filters": [
+      {
+        "test": "has_biome_tag",
+        "operator": "==",
+        "value": "savanna"
+      }
+    ]
+  }
+}

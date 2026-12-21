@@ -1,0 +1,21 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:structure_set": {
+    "description": {
+      "identifier": "larsons_medieval:stilt_hamlets"
+    },
+    "placement": {
+      "type": "minecraft:random_spread",
+      "salt": 1347,
+      "spacing": 26,
+      "separation": 10,
+      "spread_type": "triangular"
+    },
+    "structures": [
+      {
+        "structure": "larsons_medieval:stilt_hamlet",
+        "weight": 1
+      }
+    ]
+  }
+}

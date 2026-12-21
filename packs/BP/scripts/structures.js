@@ -2,20 +2,20 @@ import { world, system, StructureRotation, BlockPermutation } from "@minecraft/s
 import { NS, getPackSetting } from "./seasons.js";
 import { equipCastleGarrisonMob } from "./mobs.js";
 import { isNearRaceStronghold } from "./races.js";
+import {
+  initJigsawSites,
+  getNearestJigsawLandmarks,
+  isNearJigsawFortification,
+  isNearJigsawLandmark,
+} from "./jigsaw_sites.js";
 
 const REGION_SIZE = 224; // 14x14 chunks per medieval landmark region
 const STRUCTURES_PROP = `${NS}:placed_structures_v2`;
 const SEED_PROP = `${NS}:world_seed`;
 
-// Balanced medieval structure types across Overworld regions
-const STRUCTURE_TYPES = [
-  "medieval_village",
-  "castle",
-  "keep",
-  "wizard_tower",
-  "dungeon",
-  "dragon_hoard",
-];
+// Script-placed landmark types. Villages and castles now generate natively as jigsaw
+// market towns and royal citadels (see jigsaw_sites.js); old worlds keep any already placed.
+const STRUCTURE_TYPES = ["keep", "wizard_tower", "dungeon", "dragon_hoard"];
 
 const FORTIFICATION_TYPES = new Set(["castle", "keep", "wizard_tower", "dungeon"]);
 
@@ -43,22 +43,19 @@ function getRegionPlan(rx, rz) {
   // Keep origin region (0,0) clear so player spawn is never buried
   if (rx === 0 && rz === 0) return null;
 
-  // Guarantee all 6 grand landmark types appear in the inner ring around spawn!
+  // Guarantee every script landmark type appears in the inner ring around spawn
   const innerRing = {
-    "1,0": "medieval_village",
-    "-1,0": "castle",
     "0,1": "wizard_tower",
     "0,-1": "keep",
     "1,1": "dungeon",
     "-1,-1": "dragon_hoard",
-    "1,-1": "medieval_village",
     "-1,1": "wizard_tower",
   };
   const key = `${rx},${rz}`;
   let type = innerRing[key];
   if (!type) {
-    // 78% of outer regions spawn a medieval landmark
-    if (hash2D(rx, rz, 1) % 100 >= 78) return null;
+    // 55% of outer regions host a script landmark; jigsaw towns and forts fill the rest of the map
+    if (hash2D(rx, rz, 1) % 100 >= 55) return null;
     type = STRUCTURE_TYPES[hash2D(rx, rz, 2) % STRUCTURE_TYPES.length];
   }
 
@@ -108,12 +105,12 @@ function savePersistedState() {
 export function isNearFortification(location, radius = 52) {
   const r2 = radius * radius;
   for (const rec of placedMap.values()) {
-    if (!FORTIFICATION_TYPES.has(rec.type)) continue;
+    if (!FORTIFICATION_TYPES.has(rec.type) || rec.skipped) continue;
     const dx = location.x - rec.x;
     const dz = location.z - rec.z;
     if (dx * dx + dz * dz <= r2) return true;
   }
-  return false;
+  return isNearJigsawFortification(location, radius);
 }
 
 export function getNearestStructures(location) {
@@ -124,17 +121,18 @@ export function getNearestStructures(location) {
   for (let drx = -3; drx <= 3; drx++) {
     for (let drz = -3; drz <= 3; drz++) {
       const plan = getRegionPlan(rx0 + drx, rz0 + drz);
-      if (!plan) continue;
-      const placed = placedMap.get(plan.key);
+      const placed = placedMap.get(`${rx0 + drx},${rz0 + drz}`);
+      if (!plan && !placed) continue;
       if (placed?.skipped) continue;
+      const type = placed ? placed.type : plan.type;
       const tx = placed ? placed.x : plan.x;
       const tz = placed ? placed.z : plan.z;
       const dist = Math.round(Math.hypot(tx - location.x, tz - location.z));
-      const existing = bestByType.get(plan.type);
+      const existing = bestByType.get(type);
       if (!existing || dist < existing.dist) {
-        bestByType.set(plan.type, {
-          type: plan.type,
-          label: LABELS[plan.type] ?? plan.type,
+        bestByType.set(type, {
+          type,
+          label: LABELS[type] ?? type,
           x: tx,
           z: tz,
           dist,
@@ -143,7 +141,8 @@ export function getNearestStructures(location) {
       }
     }
   }
-  return Array.from(bestByType.values()).sort((a, b) => a.dist - b.dist);
+  const all = Array.from(bestByType.values()).concat(getNearestJigsawLandmarks(location));
+  return all.sort((a, b) => a.dist - b.dist);
 }
 
 function isAreaLoaded(dim, x1, z1, x2, z2) {
@@ -218,6 +217,25 @@ function findGroundY(dim, x, z) {
   }
 }
 
+// Surface blocks that only appear where something was built (jigsaw towns, forts, ruins)
+const BUILT_RE = /planks|_stairs|_slab|bricks|cobblestone|_wool|glass|_fence|grass_path|dirt_path|farmland|hay_block|lantern|_door|bell|campfire/;
+
+/** Samples a 5x5 grid of surface blocks; true if several look man-made. */
+function looksBuiltUp(dim, cx, cz, half) {
+  let built = 0;
+  for (let i = -2; i <= 2; i++) {
+    for (let j = -2; j <= 2; j++) {
+      try {
+        const top = dim.getTopmostBlock({ x: cx + Math.round((i * half) / 2), z: cz + Math.round((j * half) / 2) });
+        if (top && BUILT_RE.test(top.typeId)) built++;
+      } catch {
+        // Unloaded column: ignore
+      }
+    }
+  }
+  return built >= 3;
+}
+
 function isReplaceableTerrain(blk) {
   const tid = blk.typeId;
   return (
@@ -281,40 +299,6 @@ function spawnSafe(dim, entityId, pos, onSpawn) {
   } catch {
     return null;
   }
-}
-
-// ============================================================================
-// 1. GRAND MEDIEVAL CASTLE (41 x 34 x 41)
-// ============================================================================
-function placeCastle(dim, x, y, z) {
-  buildFoundationSkirt(dim, x, y, z, 41, 41, "minecraft:stone_bricks", 10);
-  if (!safePlace(`${NS}:castle`, dim, { x, y, z })) return false;
-
-  const guardSpots = [
-    // 4 Corner Tower Watchmen
-    { id: "minecraft:skeleton", pos: { x: x + 2.5, y: y + 23, z: z + 2.5 } },
-    { id: "minecraft:skeleton", pos: { x: x + 38.5, y: y + 23, z: z + 2.5 } },
-    { id: "minecraft:skeleton", pos: { x: x + 2.5, y: y + 23, z: z + 38.5 } },
-    { id: "minecraft:skeleton", pos: { x: x + 38.5, y: y + 23, z: z + 38.5 } },
-    // Curtain Wall Archers
-    { id: "minecraft:skeleton", pos: { x: x + 12.5, y: y + 12, z: z + 36.5 } },
-    { id: "minecraft:skeleton", pos: { x: x + 28.5, y: y + 12, z: z + 36.5 } },
-    // Courtyard & Great Hall Garrison
-    { id: "minecraft:zombie", pos: { x: x + 20.5, y: y + 1.5, z: z + 32.5 } },
-    { id: "minecraft:zombie", pos: { x: x + 20.5, y: y + 1.5, z: z + 16.5 } },
-    { id: "minecraft:zombie", pos: { x: x + 20.5, y: y + 10.5, z: z + 21.5 } },
-    { id: `${NS}:orc`, pos: { x: x + 15.5, y: y + 1.5, z: z + 27.5 } },
-    { id: `${NS}:orc`, pos: { x: x + 25.5, y: y + 1.5, z: z + 27.5 } },
-    { id: `${NS}:orc`, pos: { x: x + 20.5, y: y + 10.5, z: z + 8.5 } },
-  ];
-  for (const g of guardSpots) {
-    spawnSafe(dim, g.id, g.pos, (e) => {
-      if (g.id === "minecraft:zombie" || g.id === "minecraft:skeleton") {
-        equipCastleGarrisonMob(e, true);
-      }
-    });
-  }
-  return true;
 }
 
 // ============================================================================
@@ -479,129 +463,6 @@ function placeDragonHoard(dim, x, y, z, existingDragon = null) {
   return true;
 }
 
-// ============================================================================
-// 6. SPRAWLING CONNECTED MEDIEVAL VILLAGE (LEVEL TERRACE + COBBLESTONE ROADS!)
-// ============================================================================
-function paveVillageRoad(dim, x1, z1, x2, z2, y) {
-  const air = BlockPermutation.resolve("minecraft:air");
-  const cobble = BlockPermutation.resolve("minecraft:cobblestone");
-  const brick = BlockPermutation.resolve("minecraft:stone_bricks");
-  const gravel = BlockPermutation.resolve("minecraft:gravel");
-  const xa = Math.min(x1, x2);
-  const xb = Math.max(x1, x2);
-  const za = Math.min(z1, z2);
-  const zb = Math.max(z1, z2);
-
-  for (let rx = xa; rx <= xb; rx++) {
-    for (let rz = za; rz <= zb; rz++) {
-      try {
-        const isEdge = (xb - xa >= 2 && (rx === xa || rx === xb)) || (zb - za >= 2 && (rz === za || rz === zb));
-        const surfacePerm = isEdge ? brick : (rx + rz) % 3 === 0 ? gravel : cobble;
-        dim.getBlock({ x: rx, y, z: rz })?.setPermutation(surfacePerm);
-
-        // Clear 4 blocks of air above every street so hills/trees never block walkways without clipping porch roofs
-        for (let dy = 1; dy <= 4; dy++) {
-          dim.getBlock({ x: rx, y: y + dy, z: rz })?.setPermutation(air);
-        }
-        // Solid cobblestone sub-road fill under dips (up to 8 blocks deep)
-        for (let depth = 1; depth <= 8; depth++) {
-          const below = dim.getBlock({ x: rx, y: y - depth, z: rz });
-          if (!below || !isReplaceableTerrain(below)) break;
-          below.setPermutation(cobble);
-        }
-      } catch {
-        // Ignore
-      }
-    }
-  }
-}
-
-function placeStreetLamp(dim, x, y, z) {
-  try {
-    dim.getBlock({ x, y, z })?.setPermutation(BlockPermutation.resolve("minecraft:stone_bricks"));
-    dim.getBlock({ x, y: y + 1, z })?.setPermutation(BlockPermutation.resolve("minecraft:cobblestone_wall"));
-    dim.getBlock({ x, y: y + 2, z })?.setPermutation(BlockPermutation.resolve("minecraft:spruce_fence"));
-    dim.getBlock({ x, y: y + 3, z })?.setPermutation(BlockPermutation.resolve("minecraft:spruce_fence"));
-    dim.getBlock({ x, y: y + 4, z })?.setPermutation(BlockPermutation.resolve("minecraft:lantern", { hanging: false }));
-  } catch {
-    // Ignore
-  }
-}
-
-function placeMedievalVillage(dim, cx, baseY, cz) {
-  // Sample median elevation across village terrace so all 7 buildings sit harmoniously level!
-  const samples = [
-    findGroundY(dim, cx, cz),
-    findGroundY(dim, cx, cz - 16),
-    findGroundY(dim, cx + 16, cz),
-    findGroundY(dim, cx - 16, cz),
-    findGroundY(dim, cx, cz + 16),
-  ].filter((v) => typeof v === "number");
-  samples.sort((a, b) => a - b);
-  const terraceY = samples.length > 0 ? samples[Math.floor(samples.length / 2)] : baseY;
-
-  // All 7 grand village landmarks positioned cleanly around the Town Square with ZERO overlap!
-  const buildings = [
-    { id: `${NS}:village_square`, dx: -8, dz: -8, sx: 17, sz: 17 },
-    { id: `${NS}:village_tavern`, dx: -9, dz: -26, sx: 19, sz: 15 },
-    { id: `${NS}:village_blacksmith`, dx: 12, dz: -6, sx: 17, sz: 13 },
-    { id: `${NS}:village_windmill`, dx: -26, dz: -7, sx: 15, sz: 15 },
-    { id: `${NS}:village_farm`, dx: 10, dz: 11, sx: 15, sz: 15 },
-    { id: `${NS}:village_house`, dx: -24, dz: 11, sx: 13, sz: 13 },
-    { id: `${NS}:village_house`, dx: -7, dz: 13, sx: 13, sz: 13 },
-  ];
-
-  // 1. Place every building flush at terraceY with deep cobblestone retaining foundations
-  let placedAny = false;
-  for (const b of buildings) {
-    const bx = cx + b.dx;
-    const bz = cz + b.dz;
-    buildFoundationSkirt(dim, bx, terraceY, bz, b.sx, b.sz, "minecraft:cobblestone", 12);
-    if (safePlace(b.id, dim, { x: bx, y: terraceY, z: bz })) {
-      placedAny = true;
-    }
-  }
-  if (!placedAny) return false;
-
-  // 2. Pave seamless cobblestone medieval streets strictly in inter-building corridors!
-  // North Avenue: Square (z=-8) <-> Tavern Front Porch (z=-12)
-  paveVillageRoad(dim, cx - 1, cz - 11, cx + 1, cz - 9, terraceY);
-  // East Street: Square (x=+8) <-> Blacksmith Forge Yard (x=+12)
-  paveVillageRoad(dim, cx + 9, cz - 1, cx + 12, cz + 1, terraceY);
-  // West Street: Square (x=-8) <-> Windmill Entrance (x=-13)
-  paveVillageRoad(dim, cx - 12, cz - 1, cx - 9, cz + 1, terraceY);
-  // South Avenue: Square (z=+8) <-> House #2 Front Door (z=+13)
-  paveVillageRoad(dim, cx - 1, cz + 9, cx + 1, cz + 12, terraceY);
-  // South Cross-Street: connects House #1 (cx-18) <-> South Avenue (cx) <-> Farm & Greenhouse Gate (cx+17)
-  paveVillageRoad(dim, cx - 19, cz + 9, cx + 18, cz + 10, terraceY);
-
-  // 3. Place warm medieval streetlamps along road junctions
-  placeStreetLamp(dim, cx - 2, terraceY, cz - 10);
-  placeStreetLamp(dim, cx + 2, terraceY, cz - 10);
-  placeStreetLamp(dim, cx + 10, terraceY, cz - 2);
-  placeStreetLamp(dim, cx + 10, terraceY, cz + 2);
-  placeStreetLamp(dim, cx - 10, terraceY, cz - 2);
-  placeStreetLamp(dim, cx - 10, terraceY, cz + 2);
-  placeStreetLamp(dim, cx - 12, terraceY, cz + 8);
-  placeStreetLamp(dim, cx + 12, terraceY, cz + 8);
-
-  // 4. Populate the thriving medieval town with Villagers & Iron Golems!
-  const villagerSpots = [
-    { x: cx - 3, y: terraceY + 1.5, z: cz + 4 },
-    { x: cx + 3, y: terraceY + 1.5, z: cz - 4 },
-    { x: cx, y: terraceY + 1.5, z: cz - 10 },
-    { x: cx + 10, y: terraceY + 1.5, z: cz },
-    { x: cx - 10, y: terraceY + 1.5, z: cz },
-    { x: cx + 16, y: terraceY + 1.5, z: cz + 9 },
-  ];
-  for (const vs of villagerSpots) {
-    spawnSafe(dim, "minecraft:villager_v2", vs);
-  }
-  spawnSafe(dim, "minecraft:iron_golem", { x: cx, y: terraceY + 1.5, z: cz + 9 });
-  spawnSafe(dim, "minecraft:iron_golem", { x: cx, y: terraceY + 1.5, z: cz - 9 });
-  return true;
-}
-
 /**
  * If an Overworld Dragon spawns naturally in the wild (outside a region Dragon Hoard),
  * construct a Grand Treasure Hoard beneath its roost and bind it to guard the hoard!
@@ -640,24 +501,26 @@ function tryGenerateRegion(dim, rx, rz) {
   if (!plan) return;
   if (placedMap.has(plan.key)) return;
 
-  const halfPad =
-    plan.type === "medieval_village" ? 28 : plan.type === "castle" ? 21 : 16;
+  const halfPad = 16;
   if (!isAreaLoaded(dim, plan.x - halfPad, plan.z - halfPad, plan.x + halfPad, plan.z + halfPad)) {
     return;
   }
 
+  // Never stamp a landmark over a race stronghold, jigsaw town, citadel or other generated structure
   const groundY = findGroundY(dim, plan.x, plan.z);
-  // Never stamp a landmark over a race stronghold (they generate natively from BP/worldgen)
-  if (groundY === null || isNearRaceStronghold({ x: plan.x, z: plan.z }, halfPad + 48)) {
+  if (
+    groundY === null ||
+    isNearRaceStronghold({ x: plan.x, z: plan.z }, halfPad + 48) ||
+    isNearJigsawLandmark({ x: plan.x, z: plan.z }, halfPad + 8) ||
+    looksBuiltUp(dim, plan.x, plan.z, halfPad + 8)
+  ) {
     placedMap.set(plan.key, { key: plan.key, type: plan.type, x: plan.x, y: 64, z: plan.z, skipped: true });
     savePersistedState();
     return;
   }
 
   let ok = false;
-  if (plan.type === "castle") {
-    ok = placeCastle(dim, plan.x - 20, groundY, plan.z - 20);
-  } else if (plan.type === "keep") {
+  if (plan.type === "keep") {
     ok = placeKeep(dim, plan.x - 12, groundY, plan.z - 12);
   } else if (plan.type === "wizard_tower") {
     ok = placeWizardTower(dim, plan.x - 9, groundY, plan.z - 9);
@@ -665,8 +528,6 @@ function tryGenerateRegion(dim, rx, rz) {
     ok = placeDungeon(dim, plan.x - 15, groundY, plan.z - 15);
   } else if (plan.type === "dragon_hoard") {
     ok = placeDragonHoard(dim, plan.x - 14, groundY, plan.z - 14);
-  } else if (plan.type === "medieval_village") {
-    ok = placeMedievalVillage(dim, plan.x, groundY, plan.z);
   }
 
   if (ok) {
@@ -684,6 +545,7 @@ function tryGenerateRegion(dim, rx, rz) {
 
 export function initStructureSystems() {
   loadPersistedState();
+  initJigsawSites();
 
   // Check nearby regions smoothly every 35 ticks (~1.75s)
   system.runInterval(() => {

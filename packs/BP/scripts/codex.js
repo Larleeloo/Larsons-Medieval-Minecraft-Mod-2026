@@ -96,7 +96,7 @@ async function openCodexMenu(player) {
           `§e• Summer:§r Long golden days (the sun crawls slower), rare storms, fireflies on warm nights.\n` +
           `§6• Autumn:§r Gusting winds carry tumbling leaves; leaves drift down from the trees.\n` +
           `§b• Winter:§r Rain turns to snow in EVERY land and storms become blizzards. Snow piles up and ponds freeze.\n\n` +
-          `§7• Break Tall Grass/Ferns or visit Medieval Villages (complete with Glass Greenhouses!) to gather seasonal seeds.\n` +
+          `§7• Break Tall Grass/Ferns or visit Market Towns (complete with Glass Greenhouses!) to gather seasonal seeds.\n` +
           `• Right-click mature crops to harvest & replant.\n` +
           `• Place Glass overhead to create a Greenhouse for off-season crops!`
       )
@@ -138,9 +138,13 @@ async function openCodexMenu(player) {
       .body(
         `§4• Overworld Dragon:§r 120 HP, NO regen towers! Guards grand scorched obsidian Treasure Hoards. Drops Dragon Scales for the Dragonbane Greatsword.\n` +
           `§6• Wild Boars:§r Hostile tusked pigs roaming forests, plains & taigas.\n` +
-          `§2• Orcs:§r Brutal green warriors garrisoning Castles, Keeps & Catacombs.\n` +
+          `§2• Orcs:§r Brutal green warriors garrisoning Keeps & Catacombs.\n` +
           `§5• Wizards:§r Arcane spellcasters inhabiting Grand Wizard Towers & dark forests.\n` +
-          `§e• Grand Landmarks:§r Explore 41x41 Castles, Citadel Keeps, 38-tall Wizard Towers, 4-wing Spiral-Stair Catacombs, Dragon Amphitheaters & road-connected Medieval Villages with Taverns, Blacksmiths, Windmills & Glass Greenhouses!`
+          `§e• Market Towns:§r Sprawling towns that replace vanilla villages, built from connected pieces in four regional styles (Heartland, Northern Timber, Sandstone, Savanna): a fountain market plaza, church, town hall, tavern, workshops, windmills, glass greenhouses, farms & winding lamplit streets.\n` +
+          `§e• Royal Citadels:§r A 41x41 castle ringed by walled baileys, a moated twin-tower barbican and its own castle town.\n` +
+          `§c• Brigand Watchforts:§r Timber keeps and raider camps in the hills. Every pillager outpost is seized by brigands and rebuilt as one!\n` +
+          `§b• Wild Lands:§r Mountain Monasteries with cloisters & bell towers, Swamp Stilt Hamlets on boardwalks, and Badlands Mining Holds whose shafts drop into ore-rich galleries.\n` +
+          `§e• Grand Landmarks:§r Citadel Keeps, 38-tall Wizard Towers, 4-wing Spiral-Stair Catacombs & Dragon Amphitheaters!`
       )
       .button("Close");
     await infoForm.show(player);
@@ -182,7 +186,7 @@ export function initCodexStarterGift() {
         }
         player.setDynamicProperty(`${NS}:got_codex`, true);
         player.sendMessage(
-          "§6Welcome to Larson's Medieval Mod! §7Use your §eMedieval Codex §7to view Seasons, Weapon Scaling, Ores/Geodes, and locate nearby Castles, Keeps, Wizard Towers, Dungeons, Villages & Dragon Hoards!"
+          "§6Welcome to Larson's Medieval Mod! §7Use your §eMedieval Codex §7to view Seasons, Weapon Scaling, Ores/Geodes, and locate Market Towns, Citadels, Keeps, Wizard Towers, Dungeons & Dragon Hoards!"
         );
       } catch {
         // Ignore
