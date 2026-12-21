@@ -1,0 +1,32 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:template_pool": {
+    "description": {
+      "identifier": "larsons_medieval:race_goblin/wings"
+    },
+    "elements": [
+      {
+        "element": {
+          "element_type": "minecraft:single_pool_element",
+          "location": "larsons_medieval/races/goblin_wing_lookout",
+          "projection": "rigid"
+        },
+        "weight": 2
+      },
+      {
+        "element": {
+          "element_type": "minecraft:single_pool_element",
+          "location": "larsons_medieval/races/goblin_wing_camp",
+          "projection": "rigid"
+        },
+        "weight": 2
+      },
+      {
+        "element": {
+          "element_type": "minecraft:empty_pool_element"
+        },
+        "weight": 2
+      }
+    ]
+  }
+}

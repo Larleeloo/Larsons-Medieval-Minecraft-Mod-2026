@@ -1,0 +1,21 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:structure_set": {
+    "description": {
+      "identifier": "larsons_medieval:race_druid"
+    },
+    "placement": {
+      "type": "minecraft:random_spread",
+      "salt": 7104,
+      "spacing": 46,
+      "separation": 16,
+      "spread_type": "triangular"
+    },
+    "structures": [
+      {
+        "structure": "larsons_medieval:race_druid",
+        "weight": 1
+      }
+    ]
+  }
+}

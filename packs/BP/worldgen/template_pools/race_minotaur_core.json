@@ -1,0 +1,18 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:template_pool": {
+    "description": {
+      "identifier": "larsons_medieval:race_minotaur/core"
+    },
+    "elements": [
+      {
+        "element": {
+          "element_type": "minecraft:single_pool_element",
+          "location": "larsons_medieval/races/minotaur_core",
+          "projection": "rigid"
+        },
+        "weight": 1
+      }
+    ]
+  }
+}

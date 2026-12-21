@@ -1,0 +1,21 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:structure_set": {
+    "description": {
+      "identifier": "larsons_medieval:race_goblin"
+    },
+    "placement": {
+      "type": "minecraft:random_spread",
+      "salt": 7100,
+      "spacing": 44,
+      "separation": 14,
+      "spread_type": "triangular"
+    },
+    "structures": [
+      {
+        "structure": "larsons_medieval:race_goblin",
+        "weight": 1
+      }
+    ]
+  }
+}
