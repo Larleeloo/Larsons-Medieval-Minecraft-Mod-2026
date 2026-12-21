@@ -1,4 +1,4 @@
-import { world, system, EquipmentSlot, GameMode, WeatherType, ItemStack } from "@minecraft/server";
+import { world, system, EquipmentSlot, GameMode, ItemStack } from "@minecraft/server";
 
 export const NS = "larsons_medieval";
 
@@ -8,40 +8,32 @@ export const SEASONS = [
     name: "Spring",
     color: "§a",
     icon: "✿",
-    particle: "minecraft:villager_happy",
     crops: "Strawberries, Wheat, Carrots, Potatoes",
-    flavor: "Blossoms bloom and spring rains nourish young sprouts.",
-    weather: { clear: 0.55, rain: 0.40, thunder: 0.05 },
+    flavor: "Spring rains return, blossoms drift on the breeze and the snows thaw.",
   },
   {
     id: "summer",
     name: "Summer",
     color: "§e",
     icon: "☀",
-    particle: "minecraft:basic_flame_particle",
     crops: "Golden Corn, Melons, Sugar Cane",
-    flavor: "Long warm days ripen golden corn and summer harvests.",
-    weather: { clear: 0.78, rain: 0.12, thunder: 0.10 },
+    flavor: "Long golden days ripen the corn; fireflies glow on warm nights.",
   },
   {
     id: "autumn",
     name: "Autumn",
     color: "§6",
     icon: "🍂",
-    particle: "minecraft:falling_dust_top_snow_particle",
     crops: "Turnips, Pumpkins, Beetroots, Wheat",
-    flavor: "Crisp winds sweep across the kingdom as autumn harvests peak.",
-    weather: { clear: 0.50, rain: 0.42, thunder: 0.08 },
+    flavor: "Crisp winds sweep falling leaves across the kingdom as harvests peak.",
   },
   {
     id: "winter",
     name: "Winter",
     color: "§b",
     icon: "❄",
-    particle: "minecraft:snowflake_particle",
     crops: "Frostberries, Hardy Turnips (use Glass Greenhouses for other crops!)",
-    flavor: "Frost settles over the realm; only hardy winter crops thrive outdoors.",
-    weather: { clear: 0.35, rain: 0.55, thunder: 0.10 },
+    flavor: "Snow falls across every land of the realm and the ponds freeze over.",
   },
 ];
 
@@ -275,7 +267,6 @@ export function registerSeasonComponents(initEvent) {
 
 export function initSeasonSystems() {
   let lastSeasonId = world.getDynamicProperty(`${NS}:last_season`) ?? getSeasonInfo().season.id;
-  let weatherCooldown = 0;
 
   // Breaking tall grass / ferns drops seasonal crop seeds!
   world.afterEvents.playerBreakBlock.subscribe((ev) => {
@@ -329,25 +320,9 @@ export function initSeasonSystems() {
       }
     }
 
-    // 2. Subtle Seasonal Weather Shaping (~every 4 minutes)
-    weatherCooldown++;
-    if (weatherCooldown >= 48) {
-      weatherCooldown = 0;
-      const roll = Math.random();
-      try {
-        if (roll < season.weather.clear) {
-          overworld.setWeather(WeatherType.Clear, 4800);
-        } else if (roll < season.weather.clear + season.weather.rain) {
-          overworld.setWeather(WeatherType.Rain, 3600);
-        } else {
-          overworld.setWeather(WeatherType.Thunder, 2400);
-        }
-      } catch {
-        // Ignore if weather locked
-      }
-    }
+    // 2. Seasonal weather, wind, snow & long summer days live in season_weather.js
 
-    // 3. Per-player ambient seasonal particles, optional HUD, & vanilla crop boosts
+    // 3. Per-player optional HUD & vanilla crop boosts
     const showHud = getPackSetting(`${NS}:show_season_hud`, false) === true;
     for (const player of world.getAllPlayers()) {
       if (player.dimension.id !== "minecraft:overworld") continue;
@@ -362,20 +337,7 @@ export function initSeasonSystems() {
         }
       }
 
-      // Ambient outdoor seasonal particles (lightweight, 2 particles per 5s)
       const loc = player.location;
-      if (loc.y > 55) {
-        for (let i = 0; i < 2; i++) {
-          const px = loc.x + (Math.random() - 0.5) * 14;
-          const py = loc.y + 1.5 + Math.random() * 4;
-          const pz = loc.z + (Math.random() - 0.5) * 14;
-          try {
-            overworld.spawnParticle(season.particle, { x: px, y: py, z: pz });
-          } catch {
-            // Particle may not exist on all clients; ignore safely
-          }
-        }
-      }
 
       // Boost 1 random nearby in-season vanilla crop to tie vanilla farming into seasons!
       try {

@@ -66,6 +66,27 @@
     },
     {
       "type": "toggle",
+      "name": "larsons_medieval:seasonal_weather",
+      "text": "Seasonal Weather (rainy springs, snowy winters everywhere)",
+      "default": true
+    },
+    {
+      "type": "toggle",
+      "name": "larsons_medieval:winter_snow_cover",
+      "text": "Winter Snow Cover & Frozen Ponds (thaws in spring)",
+      "default": true
+    },
+    {
+      "type": "slider",
+      "name": "larsons_medieval:summer_day_length",
+      "text": "Summer Daylight Length (%)",
+      "min": 100,
+      "max": 200,
+      "step": 10,
+      "default": 150
+    },
+    {
+      "type": "toggle",
       "name": "larsons_medieval:show_combat_feedback",
       "text": "Show Dynamic Weapon Scaling Readout",
       "default": true

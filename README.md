@@ -8,7 +8,7 @@ A complete, standalone **Minecraft Bedrock Edition 26.70 (`1.26.70`)** Add-On pa
 2. **Double-click** (Windows / macOS) or **Open with Minecraft** (iOS / Android) to import both the **Behavior Pack** and **Resource Pack** automatically.
 3. Create a new world (or edit an existing world):
    - Under **Behavior Packs**, activate **Larson's Medieval Mod (Behavior Pack)** — the linked Resource Pack activates automatically.
-   - *(Optional)* Click the gear icon next to the Behavior Pack to customize **Pack Settings** (`Days per Season`, `Show Season HUD`, `Show Dynamic Weapon Scaling Readout`, `Generate Medieval Structures`).
+   - *(Optional)* Click the gear icon next to the Behavior Pack to customize **Pack Settings** (`Days per Season`, `Show Season HUD`, `Seasonal Weather`, `Winter Snow Cover & Frozen Ponds`, `Summer Daylight Length`, `Show Dynamic Weapon Scaling Readout`, `Generate Medieval Structures`).
    - **No Experimental Toggles are needed** — achievements and normal Bedrock worlds remain cleanly supported.
 4. Enter the world! You will automatically receive the **Medieval Codex** (also craftable from a Book + Iron Ingot) with an in-game guide and structure locator.
 
@@ -64,8 +64,13 @@ Craftable across **Iron, Bronze, Emerald, Diamond, Ruby, and Sapphire** tiers (p
 - **Bronze Alloy (2 Copper + 1 Iron → Raw Bronze Blend → Bronze Ingot)** — **Diamond-grade Armor** (`20` armor, `363–528` durability) & **Iron-grade Tools**.
 - **Quartz Geodes & Citrine Geodes** — Underground crystal chambers with regenerating **Budding Quartz/Citrine** blocks and craftable **Citrine Lanterns** (light 15).
 
-### 6. Dynamic Seasons & Seasonal Crops
-- Automatic 4-season cycle (**Spring → Summer → Autumn → Winter**, configurable days per season) with seasonal announcements, weather shaping, ambient particles, and **Season Sundial** item.
+### 6. Dynamic Seasons, Seasonal Weather & Seasonal Crops
+- Automatic 4-season cycle (**Spring → Summer → Autumn → Winter**, configurable days per season) with seasonal announcements, a **Season Sundial** item, and a seasonal weather system that reshapes the whole Overworld:
+  - **Spring — Rainy Season**: spring showers & thunderstorms roll in far more often (~60% of the time vs ~8% in summer), pixel-art blossom petals drift on the breeze, and winter's snow & ice thaw away around you.
+  - **Summer — Long Days**: the sun crawls across the sky so daylight lasts **50% longer** (adjustable 100–200% in Pack Settings), storms are rare and short, and fireflies glow over grass & leaves on warm nights.
+  - **Autumn — Windy Season**: a shifting wind with gusts sends pixel-art wind streaks and tumbling leaves racing across the land, leaves flutter down from deciduous canopies, and strong gusts rustle the trees.
+  - **Winter — Snow Everywhere**: every rain becomes **snowfall** and every thunderstorm a **blizzard** in **every biome** (deserts, jungles and plains included), with wind-driven snow curtains and snow haze fog. Snow piles up on the ground and trees, ponds & rivers freeze from the shoreline in, and it all melts again in spring (naturally snowy biomes keep their snow).
+  - `/weather` commands are respected (in winter they become snow), `doWeatherCycle` / `doDaylightCycle` game rules are honored, and map makers can force weather with `/scriptevent larsons_medieval:weather <clear|rain|thunder|snow|blizzard> [seconds]`.
 - **4 Seasonal Crops** (obtain seeds from tall grass/ferns or Medieval Village farms; right-click mature crops to harvest & replant):
   - **Spring**: Strawberries → *Strawberry Pie* (Regeneration)
   - **Summer**: Golden Corn → *Roasted Corn*
@@ -82,6 +87,9 @@ All packs live under [`packs/BP/`](./packs/BP/) and [`packs/RP/`](./packs/RP/) w
 ```bash
 # Validate all JSON schemas, 1.26.70 rules, NBT structures, JS syntax, textures & lang
 python3 tools/validate_addon.py
+
+# Regenerate the seasonal weather particles, particle atlas & snow fogs
+python3 tools/gen_seasonal_fx.py
 
 # Regenerate the 3D staff models (geometry, textures, attachables, animations)
 python3 tools/gen_staff_models.py

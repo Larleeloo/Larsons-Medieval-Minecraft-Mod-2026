@@ -1,6 +1,7 @@
 import { world, system, ItemStack } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
 import { NS, getSeasonInfo } from "./seasons.js";
+import { getWeatherLabel } from "./season_weather.js";
 import { getNearestStructures } from "./structures.js";
 
 function compassBearing(from, to) {
@@ -17,6 +18,7 @@ function showSundialInfo(player) {
   const { season, dayInSeason, daysPerSeason, year } = getSeasonInfo();
   player.sendMessage(
     `§8[§6Season Sundial§8] ${season.color}${season.icon} ${season.name} §7(Day ${dayInSeason}/${daysPerSeason}, Year ${year})\n` +
+      `§7Weather: ${getWeatherLabel()}\n` +
       `§7Thriving Crops: §f${season.crops}\n` +
       `§7Tip: §oPlace Glass above farmland to build a Medieval Greenhouse for off-season crops!`
   );
@@ -75,11 +77,17 @@ async function openCodexMenu(player) {
     infoForm
       .title("Dynamic Seasons & Crops")
       .body(
-        `§6Current Season: ${season.color}${season.name} §7(Day ${dayInSeason}/${daysPerSeason})§r\n\n` +
+        `§6Current Season: ${season.color}${season.name} §7(Day ${dayInSeason}/${daysPerSeason})§r\n` +
+          `§6Current Weather: ${getWeatherLabel()}§r\n\n` +
           `§aSpring:§r Strawberries (1.85x), Wheat, Carrots, Potatoes\n` +
           `§eSummer:§r Golden Corn (1.85x), Melons, Sugar Cane\n` +
           `§6Autumn:§r Turnips (1.85x), Pumpkins, Beetroots\n` +
           `§bWinter:§r Frostberries (1.85x) & hardy Turnips\n\n` +
+          `§6Seasonal Weather:§r\n` +
+          `§a• Spring:§r Frequent rain showers & thunderstorms, petals on the breeze, and winter snow thaws away.\n` +
+          `§e• Summer:§r Long golden days (the sun crawls slower), rare storms, fireflies on warm nights.\n` +
+          `§6• Autumn:§r Gusting winds carry tumbling leaves; leaves drift down from the trees.\n` +
+          `§b• Winter:§r Rain turns to snow in EVERY land and storms become blizzards. Snow piles up and ponds freeze.\n\n` +
           `§7• Break Tall Grass/Ferns or visit Medieval Villages (complete with Glass Greenhouses!) to gather seasonal seeds.\n` +
           `• Right-click mature crops to harvest & replant.\n` +
           `• Place Glass overhead to create a Greenhouse for off-season crops!`
