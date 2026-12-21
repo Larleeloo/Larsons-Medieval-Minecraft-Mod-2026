@@ -9,7 +9,8 @@
         "element": {
           "element_type": "minecraft:single_pool_element",
           "location": "larsons_medieval/races/minotaur_core",
-          "projection": "rigid"
+          "projection": "rigid",
+          "processors": "larsons_medieval:race_cover_dust"
         },
         "weight": 1
       }

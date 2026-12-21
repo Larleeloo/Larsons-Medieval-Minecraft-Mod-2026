@@ -13,6 +13,9 @@ Conventions (shared with tools/medieval_jigsaw):
   * cells inside a piece's clearing are explicit air, so terrain and trees
     there are cleared; cells outside it stay structure void, so the clearing
     follows the building instead of cutting a square out of the forest.
+  * settle() then puts a hillside under and around the piece, so it stands on
+    natural slopes on any terrain (the game's own terrain adaptation would
+    leave a square plate wherever the land falls away).
 """
 from __future__ import annotations
 
@@ -409,6 +412,36 @@ def is_full(name: str | None) -> bool:
     return not any(w in short for w in PARTIAL_WORDS)
 
 
+# Cells on the cut slope round a stronghold hold this stand-in block. The
+# race_cover_* processor lists swap it while the world generates: open air stays
+# air, water stays water, and exposed terrain gets fresh topsoil.
+COVER_MARK = blk("lime_stained_glass")
+
+
+def edge_distance(mask):
+    """Signed distance in blocks from the edge of a 2D mask: positive outside
+    it, negative inside."""
+    def touches(m, other):
+        t = np.zeros_like(m)
+        t[1:, :] |= other[:-1, :]
+        t[:-1, :] |= other[1:, :]
+        t[:, 1:] |= other[:, :-1]
+        t[:, :-1] |= other[:, 1:]
+        return m & t
+
+    out = np.zeros(mask.shape, dtype=np.float32)
+    for cells, edge, sign in ((~mask, touches(mask, ~mask), 1.0), (mask, touches(~mask, mask), -1.0)):
+        c, e = np.argwhere(cells).astype(np.float32), np.argwhere(edge).astype(np.float32)
+        if not len(c) or not len(e):
+            continue
+        best = np.full(len(c), np.inf, dtype=np.float32)
+        for part in np.array_split(e, max(1, len(e) // 64)):
+            d2 = ((c[:, None, :] - part[None, :, :]) ** 2).sum(axis=2)
+            best = np.minimum(best, d2.min(axis=1))
+        out[cells] = sign * np.sqrt(best)
+    return out
+
+
 class Piece:
     def __init__(self, path: str, sx: int, sy: int, sz: int, seed: int | None = None):
         self.path = path  # e.g. "races/goblin_core"
@@ -419,6 +452,7 @@ class Piece:
         self.be: dict = {}
         self.entities: list = []
         self.jigsaws: list = []
+        self.ground = 0  # y index of the ground layer (settle() moves it up)
         self.X, self.Y, self.Z = np.indices((sx, sy, sz), dtype=np.int32)
         self.seed = seed if seed is not None else zlib.crc32(path.encode()) & 0x7FFFFFFF
         self.rng = random.Random(self.seed)
@@ -798,7 +832,95 @@ class Piece:
             "id": "JigsawBlock", "x": NBTInt(x), "y": NBTInt(y), "z": NBTInt(z),
             "final_state": fin_s, "joint": "rollable", "name": name, "target": target, "target_pool": pool,
             "placement_priority": NBTInt(priority), "selection_priority": NBTInt(selection)}}
-        self.jigsaws.append({"pos": (x, y, z), "facing": facing, "name": name, "target": target, "pool": pool})
+        self.jigsaws.append({"pos": (x, y, z), "facing": facing, "name": name, "target": target, "pool": pool,
+                             "final": fin if fin is not None else AIR})
+
+    # -- terrain ------------------------------------------------------------
+    def settle(self, pad: int, depth: int, cover, soil, rock, path=None, steep=1.0, lens=None):
+        """Stand the piece on a hillside of its own.
+
+        The grid grows by ``pad`` blocks on every side and ``depth`` layers
+        down. Where the land falls away, the ground layer rolls off into a
+        slope of ``cover`` over ``soil`` that ends in cliffs of ``rock``;
+        where the land rises, the same slope is cut into it (COVER_MARK cells,
+        see above). On level ground both stay hidden. ``steep`` scales the
+        slope. ``lens`` limits how high the cut opens above the slope, for
+        caverns; by default it is open to the sky. Side connectors move out
+        to the new edge along a trail of ``path``."""
+        if (COVER_MARK in self.pmap) and (self.g == self.pmap[COVER_MARK]).any():
+            raise ValueError(f"{self.path} uses {COVER_MARK[0]}, which is reserved for cut slopes")
+        old, (sx, sy, sz) = self.g, self.g.shape
+        self.sx, self.sy, self.sz = sx + 2 * pad, sy + depth, sz + 2 * pad
+        self.g = np.full((self.sx, self.sy, self.sz), -1, dtype=np.int32)
+        self.g[pad:pad + sx, depth:, pad:pad + sz] = old
+        self.X, self.Y, self.Z = np.indices(self.g.shape, dtype=np.int32)
+        self._noise_cache = {}
+        gy = self.ground = self.ground + depth
+        moved = {}
+        for (x, y, z), data in self.be.items():
+            pos = (x + pad, y + depth, z + pad)
+            data["block_entity_data"].update(zip("xyz", map(NBTInt, pos)))
+            moved[pos] = data
+        self.be = moved
+        for e in self.entities:
+            x, y, z = e["Pos"]
+            e["Pos"] = NBTList(TAG_FLOAT, [x + pad, y + depth, z + pad])
+        joints, self.jigsaws = self.jigsaws, []
+        for j in joints:
+            self._move_connector(j, pad, depth, path or cover)
+
+        dist = edge_distance(self.g[:, gy, :] >= 0)
+        out = np.maximum(0.0, dist + 1.8 * (self.noise2(5.0, 71) - 0.5))
+        rim = pad - 0.8 - 2.4 * self.noise2(3.5, 72)
+        ring = (dist > 0) & (dist <= rim)
+        drop = np.floor(steep * (0.45 * out + 0.085 * out * out)).astype(np.int32)
+        drop3, dist3, ring3 = drop[:, None, :], dist[:, None, :], ring[:, None, :]
+
+        # the hill below: slopes, then ragged cliffs that taper to a crag
+        below = gy - self.Y
+        taper = max(4, int(depth * 0.55))
+        shrink = (pad + 0.5 * min(sx, sz) / 2) * np.clip((below - taper) / max(1, depth - taper), 0, 1) ** 1.6
+        ragged = 2.4 * (self.noise(3.0, 73) - 0.5) * np.clip(below / 6.0, 0, 1)
+        hill = (dist3 + ragged <= rim[:, None, :] - shrink) & np.where(ring3, below >= drop3, (dist3 <= 0) & (below >= 1))
+        hill &= self.g == -1
+        under = np.where(ring3, below - drop3, below - 1)  # blocks below the hill's own surface
+        self.put(hill, rock)
+        self.put(hill & (under <= 1 + 2.2 * self.noise(4.0, 74)), soil)
+        self.put(hill & ring3 & (under == 0), cover)
+
+        # the cut above: the same slope mirrored upward, open to the sky
+        above = self.Y - gy - drop3
+        roof = np.inf if lens is None else lens * np.sqrt(np.clip(1 - (dist / np.maximum(rim, 1)) ** 2, 0, 1))[:, None, :]
+        self.put(ring3 & (above >= 1) & (above <= roof), AIR, only="void")
+        self.put(ring3 & (above == 0) & (drop3 >= 1) & (roof >= 1), COVER_MARK, only="void")
+
+    def _move_connector(self, j, pad, depth, path):
+        """Re-seat a side connector on the grown grid's edge and carry the
+        trail (ground level) or bridge (above it) out to meet it."""
+        x, y, z = j["pos"][0] + pad, j["pos"][1] + depth, j["pos"][2] + pad
+        self.be.pop((x, y, z), None)
+        self.set(x, y, z, j["final"])
+        dx, dz = DIRV[j["facing"]]
+        cells = {(o, k): self.get(x + abs(dz) * o, y + k, z + abs(dx) * o) for o in range(-2, 3) for k in range(-1, 4)}
+        first = 1
+        if y == self.ground:
+            while first > -12 and self.get(x + dx * (first - 1), y, z + dz * (first - 1)) in (None, j["final"]):
+                first -= 1
+        for i in range(first, pad + 1):
+            for o in range(-2, 3):
+                cx, cz = x + dx * i + abs(dz) * o, z + dz * i + abs(dx) * o
+                if y == self.ground:
+                    if abs(o) < 2 or self.rng.random() < 0.6:
+                        self.set(cx, y, cz, path)
+                    for k in range(1, 6):
+                        if self.get(cx, y + k, cz) is None:
+                            self.set(cx, y + k, cz, AIR)
+                else:
+                    for k in range(-1, 4):
+                        b = cells[(o, k)]
+                        if b is not None or (k > 0 and abs(o) < 2):
+                            self.set(cx, y + k, cz, b if b is not None else AIR)
+        self.jigsaw(x + dx * pad, y, z + dz * pad, j["facing"], j["name"], j["target"], j["pool"], final=j["final"])
 
     # -- finishing ----------------------------------------------------------
     def connect(self):

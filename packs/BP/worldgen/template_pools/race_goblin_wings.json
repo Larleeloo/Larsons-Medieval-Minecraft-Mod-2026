@@ -9,7 +9,8 @@
         "element": {
           "element_type": "minecraft:single_pool_element",
           "location": "larsons_medieval/races/goblin_wing_lookout",
-          "projection": "rigid"
+          "projection": "rigid",
+          "processors": "larsons_medieval:race_cover_warren"
         },
         "weight": 2
       },
@@ -17,7 +18,8 @@
         "element": {
           "element_type": "minecraft:single_pool_element",
           "location": "larsons_medieval/races/goblin_wing_camp",
-          "projection": "rigid"
+          "projection": "rigid",
+          "processors": "larsons_medieval:race_cover_warren"
         },
         "weight": 2
       },

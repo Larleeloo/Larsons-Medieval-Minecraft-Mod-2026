@@ -36,7 +36,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from stronghold_kit import (AIR, BP, DIRV, NS, OPP, VOID, Mix, Piece, blk, log, slab,  # noqa: E402
+from stronghold_kit import (AIR, BP, COVER_MARK, DIRV, NS, OPP, VOID, Mix, Piece, blk, log, slab,  # noqa: E402
                             stair)
 
 WORLDGEN = BP / "worldgen"
@@ -2686,49 +2686,69 @@ def biomes_all(*tests):
     return {"all_of": list(tests)}
 
 
+HILL_DEFAULTS = dict(pad=7, depth=14, steep=1.0)
+
 STRONGHOLDS = {
-    # race: dict(core builder, wing builder, biome filter, weight in its structure set, dim, title)
-    "goblin": dict(core=build_goblin, wings=build_goblin_wings, wing_empty=2, depth=1,
+    # race: dict(core builder, wing builder, hillside, biome filter, weight in its structure set, dim, title)
+    "goblin": dict(core=build_goblin, hill=dict(style="warren", path=Mix(("grass_path", 4), ("coarse_dirt", 2), scale=0, seed=9)),
+                   wings=build_goblin_wings, wing_empty=2,
                    biomes=biomes_any("forest", "taiga", "plains", "birch"), weight=3,
                    title="Goblin Warren"),
-    "dark_elf": dict(core=build_dark_elf, biomes=biomes_any("roofed", "pale_garden", "taiga", "dappled_forest"),
+    "dark_elf": dict(core=build_dark_elf, hill=dict(style="gloom", depth=18),
+                     biomes=biomes_any("roofed", "pale_garden", "taiga", "dappled_forest"),
                      weight=2, title="Dark Elf Citadel"),
-    "high_elf": dict(core=build_high_elf, biomes=biomes_any("plains", "meadow", "cherry_grove", "birch",
+    "high_elf": dict(core=build_high_elf, hill=dict(style="chalk", depth=18),
+                     biomes=biomes_any("plains", "meadow", "cherry_grove", "birch",
                                                               "flower_forest"),
                      weight=2, title="High Elf Spire"),
-    "wood_elf": dict(core=build_wood_elf, wings=build_wood_elf_wings, wing_empty=0, depth=1,
+    "wood_elf": dict(core=build_wood_elf, hill=dict(style="grove"),
+                     wings=build_wood_elf_wings, wing_empty=0,
                      biomes=biomes_any("forest", "birch", "jungle", "taiga", "dappled_forest"),
                      weight=2, title="Wood Elf Treehold"),
-    "vampire": dict(core=build_vampire, biomes=biomes_any("roofed", "taiga", "pale_garden", "extreme_hills", "mountains"),
+    "vampire": dict(core=build_vampire, hill=dict(style="barrow", depth=22),
+                    biomes=biomes_any("roofed", "taiga", "pale_garden", "extreme_hills", "mountains"),
                     weight=2, title="Vampire Manor"),
-    "centaur": dict(core=build_centaur, biomes=biomes_any("plains", "savanna", "meadow"), weight=2,
+    "centaur": dict(core=build_centaur, hill=dict(style="meadow"),
+                    biomes=biomes_any("plains", "savanna", "meadow"), weight=2,
                     title="Centaur Encampment"),
-    "minotaur": dict(core=build_minotaur, biomes=biomes_any("savanna", "mesa", "desert", "extreme_hills"),
+    "minotaur": dict(core=build_minotaur, hill=dict(style="dust", depth=18),
+                     biomes=biomes_any("savanna", "mesa", "desert", "extreme_hills"),
                      weight=2, title="Minotaur Labyrinth"),
-    "gargoyle": dict(core=build_gargoyle, biomes=biomes_any("mountains", "extreme_hills", "stony_peaks", "mesa",
+    "gargoyle": dict(core=build_gargoyle, hill=dict(style="crag", depth=26, steep=1.3),
+                     biomes=biomes_any("mountains", "extreme_hills", "stony_peaks", "mesa",
                                                               "meadow"),
                      weight=2, title="Gargoyle Cathedral"),
-    "giant_snake": dict(core=build_giant_snake, biomes=biomes_any("jungle", "swamp", "mangrove_swamp", "savanna"),
+    "giant_snake": dict(core=build_giant_snake, hill=dict(style="grove"),
+                        biomes=biomes_any("jungle", "swamp", "mangrove_swamp", "savanna"),
                         weight=2, title="Serpent Temple"),
-    "harpy": dict(core=build_harpy, biomes=biomes_any("mountains", "extreme_hills", "stony_peaks", "meadow"),
+    "harpy": dict(core=build_harpy, hill=dict(style="crag", depth=28, steep=1.3),
+                  biomes=biomes_any("mountains", "extreme_hills", "stony_peaks", "meadow"),
                   weight=2, title="Harpy Aerie"),
-    "treant": dict(core=build_treant, biomes=biomes_any("forest", "roofed", "taiga", "dappled_forest"),
+    "treant": dict(core=build_treant, hill=dict(style="grove"),
+                   biomes=biomes_any("forest", "roofed", "taiga", "dappled_forest"),
                    weight=2, title="Treant Heartgrove"),
-    "frost_wyrm": dict(core=build_frost_wyrm, biomes=biomes_any("frozen_peaks", "jagged_peaks", "snowy_slopes",
+    "frost_wyrm": dict(core=build_frost_wyrm, hill=dict(style="glacier", depth=28, steep=1.3),
+                       biomes=biomes_any("frozen_peaks", "jagged_peaks", "snowy_slopes",
                                                                   "ice_plains", "grove"),
                        weight=1, title="Frost Wyrm Lair"),
-    "void_drake": dict(core=build_void_drake, biomes=biomes_any("stony_peaks", "extreme_hills", "mesa", "jagged_peaks"),
+    "void_drake": dict(core=build_void_drake, hill=dict(style="scorched", depth=26, steep=1.3),
+                       biomes=biomes_any("stony_peaks", "extreme_hills", "mesa", "jagged_peaks", "desert",
+                                         "savanna", "ice_plains", "taiga"),
                        weight=1, title="Void Drake Sanctum"),
-    "dartatzal": dict(core=build_dartatzal, dim="nether", start_y=33,
+    "dartatzal": dict(core=build_dartatzal, hill=dict(style="slag", depth=16, lens=10),
+                      dim="nether", start_y=33,
                       biomes=biomes_any("nether_wastes", "basalt_deltas", "soulsand_valley", "crimson_forest"),
                       weight=2, title="Dartatzal Forge-Citadel"),
-    "neanae": dict(core=build_neanae, dim="nether", start_y=33,
+    "neanae": dict(core=build_neanae, hill=dict(style="fungal", depth=16, lens=10),
+                   dim="nether", start_y=33,
                    biomes=biomes_any("crimson_forest", "warped_forest", "nether_wastes"),
                    weight=2, title="Neanae Horned Temple"),
-    "infernal_wyrm": dict(core=build_infernal_wyrm, dim="nether", start_y=33,
+    "infernal_wyrm": dict(core=build_infernal_wyrm, hill=dict(style="slag", depth=16, lens=10),
+                          dim="nether", start_y=33,
                           biomes=biomes_any("basalt_deltas", "soulsand_valley", "nether_wastes"),
                           weight=1, title="Infernal Wyrm Caldera"),
-    "druid": dict(core=build_druid, biomes=biomes_any("forest", "flower_forest", "meadow", "taiga", "swamp",
+    "druid": dict(core=build_druid, hill=dict(style="grove"),
+                  biomes=biomes_any("forest", "flower_forest", "meadow", "taiga", "swamp",
                                                         "dappled_forest"),
                   weight=2, title="Druid Grove"),
 }
@@ -2894,6 +2914,84 @@ def write_sites_js():
 
 
 # ---------------------------------------------------------------------------
+# Hillsides: what each stronghold's slopes and cliffs are made of. The first
+# cover block is the usual topsoil; the others are (block, share) patches.
+# ---------------------------------------------------------------------------
+HILLS = {
+    "meadow": dict(cover=("grass_block", ("coarse_dirt", 0.05)), soil=(("dirt", 5), ("coarse_dirt", 1)),
+                   rock=(("stone", 5), ("andesite", 2), ("cobblestone", 1), ("dirt", 1))),
+    "warren": dict(cover=("grass_block", ("coarse_dirt", 0.22), ("podzol", 0.12)),
+                   soil=(("dirt", 3), ("coarse_dirt", 2), ("dirt_with_roots", 1)),
+                   rock=(("stone", 3), ("cobblestone", 1), ("mossy_cobblestone", 1), ("coarse_dirt", 1), ("dirt", 1))),
+    "grove": dict(cover=("grass_block", ("moss_block", 0.2), ("podzol", 0.15)),
+                  soil=(("dirt", 3), ("dirt_with_roots", 2), ("moss_block", 1)),
+                  rock=(("stone", 4), ("mossy_cobblestone", 2), ("andesite", 1), ("dirt_with_roots", 1))),
+    "gloom": dict(cover=("podzol", ("coarse_dirt", 0.25), ("cobbled_deepslate", 0.15), ("moss_block", 0.1)),
+                  soil=(("coarse_dirt", 2), ("dirt", 2), ("tuff", 1)),
+                  rock=(("deepslate", 4), ("cobbled_deepslate", 3), ("tuff", 2), ("smooth_basalt", 1))),
+    "chalk": dict(cover=("grass_block", ("moss_block", 0.06)), soil=(("dirt", 4), ("calcite", 1)),
+                  rock=(("calcite", 4), ("diorite", 3), ("stone", 2), ("smooth_quartz", 0.4))),
+    "barrow": dict(cover=("grass_block", ("podzol", 0.3), ("coarse_dirt", 0.15), ("gravel", 0.08)),
+                   soil=(("dirt", 3), ("coarse_dirt", 2)),
+                   rock=(("stone", 3), ("cobbled_deepslate", 2), ("andesite", 2), ("tuff", 1))),
+    "dust": dict(cover=("coarse_dirt", ("sand", 0.3), ("red_sand", 0.15), ("grass_block", 0.08)),
+                 soil=(("coarse_dirt", 2), ("sandstone", 2), ("dirt", 1)),
+                 rock=(("sandstone", 3), ("stone", 2), ("hardened_clay", 2), ("orange_terracotta", 1))),
+    "crag": dict(cover=("stone", ("grass_block", 0.35), ("gravel", 0.15), ("andesite", 0.15)),
+                 soil=(("stone", 3), ("gravel", 1), ("andesite", 1)),
+                 rock=(("stone", 5), ("andesite", 3), ("cobblestone", 1), ("tuff", 1))),
+    "glacier": dict(cover=("snow", ("packed_ice", 0.12), ("stone", 0.1)), soil=(("snow", 3), ("packed_ice", 2)),
+                    rock=(("packed_ice", 4), ("stone", 3), ("blue_ice", 1), ("snow", 1))),
+    "scorched": dict(cover=("coarse_dirt", ("tuff", 0.25), ("gravel", 0.15), ("blackstone", 0.12)),
+                     soil=(("coarse_dirt", 2), ("tuff", 2), ("blackstone", 1)),
+                     rock=(("blackstone", 3), ("tuff", 2), ("stone", 2), ("obsidian", 0.6), ("crying_obsidian", 0.15))),
+    "slag": dict(cover=("blackstone", ("basalt", 0.3), ("magma", 0.06), ("netherrack", 0.2)),
+                 soil=(("blackstone", 3), ("netherrack", 2)),
+                 rock=(("blackstone", 3), ("basalt", 3), ("smooth_basalt", 1), ("magma", 0.4))),
+    "fungal": dict(cover=("crimson_nylium", ("warped_nylium", 0.4), ("netherrack", 0.15), ("soul_soil", 0.1)),
+                   soil=(("netherrack", 4), ("nether_wart_block", 1)),
+                   rock=(("netherrack", 5), ("blackstone", 1), ("basalt", 1))),
+}
+
+
+def hill_mixes(style: str, seed: int):
+    h = HILLS[style]
+    patches = h["cover"][1:]
+    cover = [(h["cover"][0], 1.0 - sum(w for _, w in patches))] + list(patches)
+    return (Mix(*cover, scale=0, seed=seed + 1), Mix(*h["soil"], scale=2.0, seed=seed + 2),
+            Mix(*h["rock"], scale=3.0, seed=seed + 3))
+
+
+def write_cover_processors():
+    """Processor lists that dress the slopes cut into rising land: stand-in
+    cells over air or liquid give way to it, the rest become topsoil."""
+    def spec(b):
+        name, states = blk(b) if isinstance(b, str) else b
+        return {"name": name, "states": dict(states)} if states else name
+
+    for style, h in HILLS.items():
+        def rule(out, p=None, at=None):
+            r = {"input_predicate": {"predicate_type": "minecraft:block_match", "block": COVER_MARK[0]}}
+            if p is not None:
+                r["input_predicate"] = {"predicate_type": "minecraft:random_block_match", "block": COVER_MARK[0],
+                                        "probability": round(p, 3)}
+            if at is not None:
+                r["location_predicate"] = {"predicate_type": "minecraft:block_match", "block": at}
+            r["output_state"] = spec(out)
+            return r
+        rules = [rule(b, at="minecraft:" + b) for b in ("air", "water", "lava", "sand", "red_sand")]
+        left = 1.0
+        for b, share in h["cover"][1:]:
+            rules.append(rule(b, p=share / left))
+            left -= share
+        rules.append(rule(h["cover"][0]))
+        write_json(WORLDGEN / "processors" / f"race_cover_{style}.json", {
+            "format_version": FORMAT, "minecraft:processor_list": {
+                "description": {"identifier": f"{NS}:race_cover_{style}"},
+                "processors": [{"processor_type": "minecraft:rule", "rules": rules}]}})
+
+
+# ---------------------------------------------------------------------------
 # Worldgen + output
 # ---------------------------------------------------------------------------
 def write_json(path: Path, data):
@@ -2904,12 +3002,17 @@ def write_json(path: Path, data):
 def build(race: str, spec: dict, salt: int):
     core = spec["core"]()
     wings = spec["wings"]() if spec.get("wings") else []
+    hill = dict(HILL_DEFAULTS, **spec["hill"])
+    cover, soil, rock = hill_mixes(hill["style"], seed=300)
+    for piece in [core] + wings:
+        piece.settle(hill["pad"], hill["depth"] if piece is core else min(hill["depth"], 14), cover, soil, rock,
+                     path=hill.get("path"), steep=hill["steep"], lens=hill.get("lens"))
     if not core.jigsaws:
         # Bedrock never generates a jigsaw structure whose start piece has no jigsaw
         # block (verified on BDS 1.26.71), so a single-piece core gets one anchor
         # connector whose pool only holds an empty element.
         cx, cz = core.sx // 2, core.sz // 2
-        core.jigsaw(cx, 0, cz, "n", name=f"{NS}:race_core_anchor", target=f"{NS}:race_{race}_wing",
+        core.jigsaw(cx, core.ground, cz, "n", name=f"{NS}:race_core_anchor", target=f"{NS}:race_{race}_wing",
                     pool=f"{NS}:race_{race}/wings")
     for piece in [core] + wings:
         piece.save()
@@ -2927,7 +3030,8 @@ def build(race: str, spec: dict, salt: int):
                 els.append({"element": {"element_type": "minecraft:empty_pool_element"}, "weight": w})
             else:
                 els.append({"element": {"element_type": "minecraft:single_pool_element", "location": piece.location,
-                                        "projection": "rigid"}, "weight": w})
+                                        "projection": "rigid", "processors": f"{NS}:race_cover_{hill['style']}"},
+                            "weight": w})
         write_json(WORLDGEN / "template_pools" / f"race_{race}_{pid.rsplit('/', 1)[1]}.json",
                    {"format_version": FORMAT, "minecraft:template_pool": {
                        "description": {"identifier": pid}, "elements": els}})
@@ -2935,10 +3039,10 @@ def build(race: str, spec: dict, salt: int):
     js = {
         "description": {"identifier": f"{NS}:race_{race}"},
         "step": "surface_structures",
-        "terrain_adaptation": spec.get("terrain", "beard_thin"),
+        "terrain_adaptation": "none",  # settle() already shapes the land
         "start_pool": f"{NS}:race_{race}/core",
-        "max_depth": spec.get("depth", 1),
-        "start_height": {"type": "constant", "value": {"absolute": spec.get("start_y", 0)}},
+        "max_depth": 1,
+        "start_height": {"type": "constant", "value": {"absolute": spec.get("start_y", 0) - core.ground}},
         "max_distance_from_center": 116,
         "biome_filters": spec["biomes"],
     }
@@ -2975,6 +3079,7 @@ def main(argv):
     write_loot()
     write_sites_js()
     write_structure_sets()
+    write_cover_processors()
     for i, (race, spec) in enumerate(STRONGHOLDS.items()):
         if only and race not in only:
             continue

@@ -9,7 +9,8 @@
         "element": {
           "element_type": "minecraft:single_pool_element",
           "location": "larsons_medieval/races/void_drake_core",
-          "projection": "rigid"
+          "projection": "rigid",
+          "processors": "larsons_medieval:race_cover_scorched"
         },
         "weight": 1
       }
