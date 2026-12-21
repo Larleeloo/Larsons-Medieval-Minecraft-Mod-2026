@@ -1,0 +1,30 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "larsons_medieval:ember_scales_to_blaze_rod"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "S",
+      "S",
+      "S"
+    ],
+    "key": {
+      "S": {
+        "item": "larsons_medieval:ember_scale"
+      }
+    },
+    "unlock": [
+      {
+        "item": "larsons_medieval:ember_scale"
+      }
+    ],
+    "result": {
+      "item": "minecraft:blaze_rod",
+      "count": 1
+    }
+  }
+}

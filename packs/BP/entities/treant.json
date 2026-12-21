@@ -1,0 +1,252 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "larsons_medieval:treant",
+      "is_spawnable": true,
+      "is_summonable": true,
+      "is_experimental": false
+    },
+    "component_groups": {
+      "larsons_medieval:skin_oak": {
+        "minecraft:variant": {
+          "value": 0
+        }
+      },
+      "larsons_medieval:skin_birch": {
+        "minecraft:variant": {
+          "value": 1
+        }
+      },
+      "larsons_medieval:skin_autumn": {
+        "minecraft:variant": {
+          "value": 2
+        }
+      },
+      "larsons_medieval:skin_blossom": {
+        "minecraft:variant": {
+          "value": 3
+        }
+      },
+      "larsons_medieval:loadout_warden": {
+        "minecraft:mark_variant": {
+          "value": 0
+        },
+        "minecraft:behavior.melee_attack": {
+          "priority": 3,
+          "speed_multiplier": 1.1,
+          "track_target": true,
+          "cooldown_time": 1.4
+        }
+      },
+      "larsons_medieval:wild": {
+        "minecraft:despawn": {
+          "despawn_from_distance": {}
+        }
+      },
+      "larsons_medieval:garrison": {
+        "minecraft:persistent": {},
+        "minecraft:home": {
+          "restriction_radius": 24,
+          "restriction_type": "random_movement"
+        },
+        "minecraft:behavior.move_towards_home_restriction": {
+          "priority": 5,
+          "speed_multiplier": 1.0
+        }
+      },
+      "larsons_medieval:angry": {
+        "minecraft:angry": {
+          "duration": 30,
+          "broadcast_anger": true,
+          "broadcast_range": 24,
+          "calm_event": {
+            "event": "larsons_medieval:calm",
+            "target": "self"
+          }
+        }
+      }
+    },
+    "components": {
+      "minecraft:is_hidden_when_invisible": {},
+      "minecraft:type_family": {
+        "family": [
+          "treant",
+          "realm_folk",
+          "mob"
+        ]
+      },
+      "minecraft:health": {
+        "value": 90,
+        "max": 90
+      },
+      "minecraft:collision_box": {
+        "width": 1.4,
+        "height": 3.4
+      },
+      "minecraft:movement": {
+        "value": 0.22
+      },
+      "minecraft:follow_range": {
+        "value": 24,
+        "max": 32
+      },
+      "minecraft:knockback_resistance": {
+        "value": 1.0
+      },
+      "minecraft:loot": {
+        "table": "loot_tables/larsons_medieval/entities/treant.json"
+      },
+      "minecraft:experience_reward": {
+        "on_death": "query.last_hit_by_player ? 30 : 0"
+      },
+      "minecraft:nameable": {},
+      "minecraft:pushable_by_entity": {},
+      "minecraft:pushable_by_block": {},
+      "minecraft:conditional_bandwidth_optimization": {},
+      "minecraft:behavior.float": {
+        "priority": 0
+      },
+      "minecraft:behavior.hurt_by_target": {
+        "priority": 1
+      },
+      "minecraft:behavior.look_at_player": {
+        "priority": 8,
+        "look_distance": 10
+      },
+      "minecraft:behavior.random_look_around": {
+        "priority": 9
+      },
+      "minecraft:attack": {
+        "damage": 12
+      },
+      "minecraft:navigation.walk": {
+        "can_path_over_water": true,
+        "avoid_water": true,
+        "avoid_damage_blocks": true
+      },
+      "minecraft:movement.basic": {},
+      "minecraft:jump.static": {},
+      "minecraft:can_climb": {},
+      "minecraft:physics": {},
+      "minecraft:behavior.random_stroll": {
+        "priority": 7,
+        "speed_multiplier": 0.8
+      },
+      "minecraft:behavior.nearest_attackable_target": {
+        "priority": 2,
+        "reselect_targets": true,
+        "must_see": true,
+        "scan_interval": 10,
+        "entity_types": [
+          {
+            "filters": {
+              "all_of": [
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "operator": "==",
+                  "value": "monster"
+                },
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "operator": "!=",
+                  "value": "creeper"
+                }
+              ]
+            },
+            "max_dist": 16
+          }
+        ]
+      },
+      "minecraft:on_target_acquired": {
+        "event": "larsons_medieval:become_angry",
+        "target": "self"
+      }
+    },
+    "events": {
+      "minecraft:entity_spawned": {
+        "sequence": [
+          {
+            "randomize": [
+              {
+                "weight": 1,
+                "add": {
+                  "component_groups": [
+                    "larsons_medieval:skin_oak"
+                  ]
+                }
+              },
+              {
+                "weight": 1,
+                "add": {
+                  "component_groups": [
+                    "larsons_medieval:skin_birch"
+                  ]
+                }
+              },
+              {
+                "weight": 1,
+                "add": {
+                  "component_groups": [
+                    "larsons_medieval:skin_autumn"
+                  ]
+                }
+              },
+              {
+                "weight": 1,
+                "add": {
+                  "component_groups": [
+                    "larsons_medieval:skin_blossom"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "weight": 1,
+            "add": {
+              "component_groups": [
+                "larsons_medieval:loadout_warden"
+              ]
+            }
+          },
+          {
+            "add": {
+              "component_groups": [
+                "larsons_medieval:wild"
+              ]
+            }
+          }
+        ]
+      },
+      "larsons_medieval:become_garrison": {
+        "remove": {
+          "component_groups": [
+            "larsons_medieval:wild"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "larsons_medieval:garrison"
+          ]
+        }
+      },
+      "larsons_medieval:become_angry": {
+        "add": {
+          "component_groups": [
+            "larsons_medieval:angry"
+          ]
+        }
+      },
+      "larsons_medieval:calm": {
+        "remove": {
+          "component_groups": [
+            "larsons_medieval:angry"
+          ]
+        }
+      }
+    }
+  }
+}

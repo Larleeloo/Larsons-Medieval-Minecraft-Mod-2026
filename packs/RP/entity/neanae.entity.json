@@ -1,0 +1,48 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "larsons_medieval:neanae",
+      "materials": {
+        "default": "entity_emissive_alpha",
+        "cutout": "entity_alphatest"
+      },
+      "textures": {
+        "crimson": "textures/larsons_medieval/entity/races/neanae_crimson",
+        "azure": "textures/larsons_medieval/entity/races/neanae_azure",
+        "violet": "textures/larsons_medieval/entity/races/neanae_violet",
+        "jade": "textures/larsons_medieval/entity/races/neanae_jade",
+        "amber": "textures/larsons_medieval/entity/races/neanae_amber",
+        "orchid": "textures/larsons_medieval/entity/races/neanae_orchid"
+      },
+      "geometry": {
+        "default": "geometry.larsons_medieval.neanae"
+      },
+      "animations": {
+        "look": "animation.larsons_medieval.race.look",
+        "walk": "animation.larsons_medieval.race.walk",
+        "idle": "animation.larsons_medieval.race.idle",
+        "attack": "animation.larsons_medieval.race.attack",
+        "tail": "animation.larsons_medieval.race.tail"
+      },
+      "scripts": {
+        "animate": [
+          "look",
+          "walk",
+          "idle",
+          {
+            "attack": "variable.attack_time > 0"
+          },
+          "tail"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.larsons_medieval.race.neanae"
+      ],
+      "spawn_egg": {
+        "base_color": "#b8323f",
+        "overlay_color": "#3a6fd0"
+      }
+    }
+  }
+}

@@ -1,0 +1,407 @@
+{
+  "format_version": "1.10.0",
+  "render_controllers": {
+    "controller.render.larsons_medieval.race.goblin": {
+      "arrays": {
+        "textures": {
+          "Array.skins": [
+            "Texture.moss",
+            "Texture.bog",
+            "Texture.cave"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.skins[q.variant]"
+      ],
+      "part_visibility": [
+        {
+          "*": true
+        },
+        {
+          "bow": "q.mark_variant == 1"
+        },
+        {
+          "cap": "q.mark_variant == 0"
+        },
+        {
+          "cleaver": "q.mark_variant == 0"
+        },
+        {
+          "hood": "q.mark_variant == 1"
+        },
+        {
+          "quiver": "q.mark_variant == 1"
+        }
+      ]
+    },
+    "controller.render.larsons_medieval.race.dark_elf": {
+      "arrays": {
+        "textures": {
+          "Array.skins": [
+            "Texture.ashen",
+            "Texture.dusk",
+            "Texture.obsidian"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.skins[q.variant]"
+      ],
+      "part_visibility": [
+        {
+          "*": true
+        },
+        {
+          "dagger_l": "q.mark_variant == 0"
+        },
+        {
+          "dagger_r": "q.mark_variant == 0"
+        },
+        {
+          "staff": "q.mark_variant == 1"
+        }
+      ]
+    },
+    "controller.render.larsons_medieval.race.high_elf": {
+      "arrays": {
+        "textures": {
+          "Array.skins": [
+            "Texture.dawn",
+            "Texture.sapphire",
+            "Texture.verdant"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.skins[q.variant]"
+      ],
+      "part_visibility": [
+        {
+          "*": true
+        },
+        {
+          "glaive": "q.mark_variant == 1"
+        },
+        {
+          "longbow": "q.mark_variant == 0"
+        },
+        {
+          "quiver": "q.mark_variant == 0"
+        }
+      ]
+    },
+    "controller.render.larsons_medieval.race.wood_elf": {
+      "arrays": {
+        "textures": {
+          "Array.skins": [
+            "Texture.greenwood",
+            "Texture.autumn",
+            "Texture.frostwood"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.skins[q.variant]"
+      ]
+    },
+    "controller.render.larsons_medieval.race.druid": {
+      "arrays": {
+        "textures": {
+          "Array.skins": [
+            "Texture.oak",
+            "Texture.rowan",
+            "Texture.ash"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.skins[q.variant]"
+      ]
+    },
+    "controller.render.larsons_medieval.race.vampire": {
+      "arrays": {
+        "textures": {
+          "Array.skins": [
+            "Texture.noble",
+            "Texture.count",
+            "Texture.elder"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.skins[q.variant]"
+      ]
+    },
+    "controller.render.larsons_medieval.race.dartatzal": {
+      "arrays": {
+        "textures": {
+          "Array.skins": [
+            "Texture.ember",
+            "Texture.ash",
+            "Texture.gilded"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.skins[q.variant]"
+      ]
+    },
+    "controller.render.larsons_medieval.race.neanae": {
+      "arrays": {
+        "textures": {
+          "Array.skins": [
+            "Texture.crimson",
+            "Texture.azure",
+            "Texture.violet",
+            "Texture.jade",
+            "Texture.amber",
+            "Texture.orchid"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.skins[q.variant]"
+      ]
+    },
+    "controller.render.larsons_medieval.race.frost_wyrm": {
+      "arrays": {
+        "textures": {
+          "Array.skins": [
+            "Texture.glacier"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.skins[q.variant]"
+      ]
+    },
+    "controller.render.larsons_medieval.race.infernal_wyrm": {
+      "arrays": {
+        "textures": {
+          "Array.skins": [
+            "Texture.caldera"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.skins[q.variant]"
+      ]
+    },
+    "controller.render.larsons_medieval.race.void_drake": {
+      "arrays": {
+        "textures": {
+          "Array.skins": [
+            "Texture.abyss"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.skins[q.variant]"
+      ]
+    },
+    "controller.render.larsons_medieval.race.centaur": {
+      "arrays": {
+        "textures": {
+          "Array.skins": [
+            "Texture.chestnut",
+            "Texture.dapple",
+            "Texture.midnight",
+            "Texture.palomino"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.skins[q.variant]"
+      ]
+    },
+    "controller.render.larsons_medieval.race.minotaur": {
+      "arrays": {
+        "textures": {
+          "Array.skins": [
+            "Texture.black",
+            "Texture.auburn",
+            "Texture.ashen"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.skins[q.variant]"
+      ]
+    },
+    "controller.render.larsons_medieval.race.gargoyle": {
+      "arrays": {
+        "textures": {
+          "Array.skins": [
+            "Texture.granite",
+            "Texture.basalt",
+            "Texture.sandstone"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.skins[q.variant]"
+      ]
+    },
+    "controller.render.larsons_medieval.race.giant_snake": {
+      "arrays": {
+        "textures": {
+          "Array.skins": [
+            "Texture.python",
+            "Texture.cobra",
+            "Texture.viper",
+            "Texture.serpent"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.skins[q.variant]"
+      ],
+      "part_visibility": [
+        {
+          "*": true
+        },
+        {
+          "hood": "q.mark_variant == 1"
+        }
+      ]
+    },
+    "controller.render.larsons_medieval.race.harpy": {
+      "arrays": {
+        "textures": {
+          "Array.skins": [
+            "Texture.storm",
+            "Texture.sunset",
+            "Texture.raven"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.skins[q.variant]"
+      ]
+    },
+    "controller.render.larsons_medieval.race.treant": {
+      "arrays": {
+        "textures": {
+          "Array.skins": [
+            "Texture.oak",
+            "Texture.birch",
+            "Texture.autumn",
+            "Texture.blossom"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        },
+        {
+          "canopy": "Material.cutout"
+        },
+        {
+          "clumps": "Material.cutout"
+        }
+      ],
+      "textures": [
+        "Array.skins[q.variant]"
+      ]
+    }
+  }
+}

@@ -666,7 +666,14 @@ def check_entities():
             continue
         sr_count += 1
         ident = sr.get("minecraft:spawn_rules", {}).get("description", {}).get("identifier")
-        if ident not in bp_entities:
+        if isinstance(ident, str) and ident.startswith("minecraft:"):
+            # Vanilla spawn-rule override (tools/gen_races.py scales vanilla hostiles down). It only
+            # replaces the vanilla rule when it keeps the vanilla file name.
+            if srpath.stem != ident.split(":", 1)[1]:
+                err(f"Vanilla spawn-rule override {srpath.name} must be named {ident.split(':', 1)[1]}.json")
+            if not sr.get("minecraft:spawn_rules", {}).get("conditions"):
+                err(f"Vanilla spawn-rule override {srpath.name} has no conditions")
+        elif ident not in bp_entities:
             err(f"Spawn rule {srpath.name} references unknown entity {ident}")
 
     print(

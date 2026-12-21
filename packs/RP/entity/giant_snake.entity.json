@@ -1,0 +1,43 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "larsons_medieval:giant_snake",
+      "materials": {
+        "default": "entity_emissive_alpha",
+        "cutout": "entity_alphatest"
+      },
+      "textures": {
+        "python": "textures/larsons_medieval/entity/races/giant_snake_python",
+        "cobra": "textures/larsons_medieval/entity/races/giant_snake_cobra",
+        "viper": "textures/larsons_medieval/entity/races/giant_snake_viper",
+        "serpent": "textures/larsons_medieval/entity/races/giant_snake_serpent"
+      },
+      "geometry": {
+        "default": "geometry.larsons_medieval.giant_snake"
+      },
+      "animations": {
+        "slither": "animation.larsons_medieval.race.slither",
+        "tongue": "animation.larsons_medieval.race.tongue",
+        "strike": "animation.larsons_medieval.race.strike"
+      },
+      "scripts": {
+        "animate": [
+          "slither",
+          "tongue",
+          {
+            "strike": "variable.attack_time > 0"
+          }
+        ],
+        "scale": "1.25"
+      },
+      "render_controllers": [
+        "controller.render.larsons_medieval.race.giant_snake"
+      ],
+      "spawn_egg": {
+        "base_color": "#3f7a2a",
+        "overlay_color": "#e0c050"
+      }
+    }
+  }
+}

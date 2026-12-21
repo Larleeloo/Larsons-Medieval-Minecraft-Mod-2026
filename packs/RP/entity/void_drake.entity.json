@@ -1,0 +1,41 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "larsons_medieval:void_drake",
+      "materials": {
+        "default": "entity_emissive_alpha",
+        "cutout": "entity_alphatest"
+      },
+      "textures": {
+        "abyss": "textures/larsons_medieval/entity/races/void_drake_abyss"
+      },
+      "geometry": {
+        "default": "geometry.larsons_medieval.void_drake"
+      },
+      "animations": {
+        "dragon_fly": "animation.larsons_medieval.race.dragon_fly",
+        "dragon_breath": "animation.larsons_medieval.race.dragon_breath",
+        "dragon_bite": "animation.larsons_medieval.race.dragon_bite"
+      },
+      "scripts": {
+        "animate": [
+          "dragon_fly",
+          {
+            "dragon_breath": "q.has_target"
+          },
+          {
+            "dragon_bite": "variable.attack_time > 0"
+          }
+        ]
+      },
+      "render_controllers": [
+        "controller.render.larsons_medieval.race.void_drake"
+      ],
+      "spawn_egg": {
+        "base_color": "#2a1c3a",
+        "overlay_color": "#d050ff"
+      }
+    }
+  }
+}

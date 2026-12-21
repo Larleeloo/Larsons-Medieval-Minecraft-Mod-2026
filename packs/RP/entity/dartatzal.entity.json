@@ -1,0 +1,47 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "larsons_medieval:dartatzal",
+      "materials": {
+        "default": "entity_emissive_alpha",
+        "cutout": "entity_alphatest"
+      },
+      "textures": {
+        "ember": "textures/larsons_medieval/entity/races/dartatzal_ember",
+        "ash": "textures/larsons_medieval/entity/races/dartatzal_ash",
+        "gilded": "textures/larsons_medieval/entity/races/dartatzal_gilded"
+      },
+      "geometry": {
+        "default": "geometry.larsons_medieval.dartatzal"
+      },
+      "animations": {
+        "look": "animation.larsons_medieval.race.look",
+        "walk": "animation.larsons_medieval.race.walk",
+        "idle": "animation.larsons_medieval.race.idle",
+        "attack": "animation.larsons_medieval.race.attack",
+        "tail": "animation.larsons_medieval.race.tail",
+        "wings_folded": "animation.larsons_medieval.race.wings_folded"
+      },
+      "scripts": {
+        "animate": [
+          "look",
+          "walk",
+          "idle",
+          {
+            "attack": "variable.attack_time > 0"
+          },
+          "tail",
+          "wings_folded"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.larsons_medieval.race.dartatzal"
+      ],
+      "spawn_egg": {
+        "base_color": "#9a2a1c",
+        "overlay_color": "#e0a040"
+      }
+    }
+  }
+}

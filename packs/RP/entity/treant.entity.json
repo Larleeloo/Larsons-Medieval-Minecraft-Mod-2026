@@ -1,0 +1,42 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "larsons_medieval:treant",
+      "materials": {
+        "default": "entity_emissive_alpha",
+        "cutout": "entity_alphatest"
+      },
+      "textures": {
+        "oak": "textures/larsons_medieval/entity/races/treant_oak",
+        "birch": "textures/larsons_medieval/entity/races/treant_birch",
+        "autumn": "textures/larsons_medieval/entity/races/treant_autumn",
+        "blossom": "textures/larsons_medieval/entity/races/treant_blossom"
+      },
+      "geometry": {
+        "default": "geometry.larsons_medieval.treant"
+      },
+      "animations": {
+        "look": "animation.larsons_medieval.race.look",
+        "treant_walk": "animation.larsons_medieval.race.treant_walk",
+        "treant_slam": "animation.larsons_medieval.race.treant_slam"
+      },
+      "scripts": {
+        "animate": [
+          "look",
+          "treant_walk",
+          {
+            "treant_slam": "variable.attack_time > 0"
+          }
+        ]
+      },
+      "render_controllers": [
+        "controller.render.larsons_medieval.race.treant"
+      ],
+      "spawn_egg": {
+        "base_color": "#4a3420",
+        "overlay_color": "#4a8a30"
+      }
+    }
+  }
+}
