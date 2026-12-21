@@ -324,33 +324,42 @@ def paint_face(px, rect, face, bx: Box, pal: dict, rng: random.Random) -> None:
                 if side and j == fh - 1:
                     t -= 1
             elif kind in ("metal", "gold"):
+                sheen = mat.get("sheen", 1.0)
                 band = j % 4
-                t = 2 if band == 0 else (-2 if band == 3 else (1 if r < 0.06 else 0))
+                t = 1.3 if band == 0 else (-1.5 if band == 3 else (0.8 if r < 0.06 else 0))
                 if band == 1 and fw > 3 and i in (1, fw - 2):
-                    t = 3
+                    t = 2.0
                 if face == "up":
-                    t += 1
+                    t += 0.7
+                if t > 0:
+                    t *= sheen
                 if side and (i == 0 or i == fw - 1) and fw > 2:
                     t -= 1
             elif kind == "fur":
+                # Short downward tufts with soft highlights; low contrast so it reads as fur, not noise.
                 tuft = (i * 3 + j) % 5
-                t = -1 if tuft == 0 else (1 if tuft == 2 else (1.5 if (tuft == 3 and j % 2 == 0) else 0))
-                if r < 0.14:
-                    t += rng.choice((-1, 1))
+                t = -0.7 if tuft == 0 else (0.5 if tuft == 2 else (0.8 if (tuft == 3 and j % 2 == 0) else 0))
+                if r < 0.10:
+                    t += rng.choice((-0.6, 0.6))
+                if side and j == fh - 1 and fh > 3:
+                    t -= 0.5
             elif kind == "scales":
-                sw, sh = mat.get("sw", 3), mat.get("sh", 2)
+                # Overlapping rounded scales: lit crown, plain body, shadowed rim that
+                # deepens toward the corners; alternate rows are offset by half a scale.
+                sw, sh = mat.get("sw", 4), mat.get("sh", 3)
                 row = j // sh
                 ly = j % sh
                 off = (sw // 2) if row % 2 else 0
                 lx = (i + off) % sw
-                if ly == sh - 1:
-                    t = -2
-                elif lx == 0:
-                    t = -1
-                elif ly == 0 and lx == 1:
-                    t = 1
+                inner = 0 < lx < sw - 1
+                if ly == 0:
+                    t = 0.7 if inner else -0.3
+                elif ly == sh - 1:
+                    t = -0.9 if inner else -1.4
+                else:
+                    t = 0.0 if inner else -0.6
                 if r < 0.04:
-                    t += 1
+                    t += 0.6
             elif kind == "plates":
                 t = -2 if j % 3 == 0 else (1 if j % 3 == 1 else 0)
                 if fw > 2 and (i == 0 or i == fw - 1):
@@ -382,10 +391,16 @@ def paint_face(px, rect, face, bx: Box, pal: dict, rng: random.Random) -> None:
                 if side and mat.get("tip") and j >= fh - 2:
                     col = _col(pal, mat["tip"])
             elif kind == "hair":
-                strand = (i * 5 + (j // 2)) % 3
-                t = (-1, 0, 1)[strand]
-                if side and j == fh - 1:
-                    t -= 1
+                # Soft vertical strands: each column keeps its own tone, with the odd
+                # strand break, so long hair reads as locks rather than a checkerboard.
+                tone = (i * 7 + idx_hash(bx) * 5 + (3 if face in ("east", "west") else 0)) % 6
+                t = (0.0, -0.6, 0.4, 0.0, -0.3, 0.7)[tone]
+                if (j + i * 3) % 7 == 6:
+                    t -= 0.5
+                if side and j == fh - 1 and fh > 2:
+                    t -= 0.8
+                if face == "up":
+                    t += 0.4
             elif kind == "horn":
                 m3 = j % 3
                 t = 1 if m3 == 0 else (-1 if m3 == 2 else 0)
@@ -407,24 +422,36 @@ def paint_face(px, rect, face, bx: Box, pal: dict, rng: random.Random) -> None:
                 t = 2 if dist < 0.35 else (1 if dist < 0.7 else 0)
                 a = GLOW_ALPHA
             elif kind == "membrane":
-                vein = (i % 5 == 0) or (j % 6 == 0)
+                # Finger bones run from the leading edge to a darker, scalloped trailing edge.
+                span = mat.get("span", 6)
+                prog = (1.0 - j / max(1, fh - 1)) if face == "up" else j / max(1, fh - 1)
+                vein = (i % span == 0)
                 if vein:
                     col = _col(pal, mat.get("vein", mat["c"]))
-                    t = 0
+                    t = 0.3 - 0.6 * prog
                 else:
-                    t = -1 if r < 0.3 else 0
+                    t = 0.5 - 1.3 * prog
+                    if r < 0.15:
+                        t -= 0.4
+                    dist = abs((i % span) - span / 2.0) / (span / 2.0)
+                    if prog > 1.0 - 0.22 * (1.0 - dist):
+                        t -= 0.9
                 if mat.get("stars") and not vein and r > 0.965:
                     col = _col(pal, mat["stars"])
+                    t = 0
                     a = GLOW_ALPHA
             elif kind == "magma":
-                n = (i * 5 + j * 3 + int(r * 3)) % 7
-                crack = (n == 0) or ((i + 2 * j) % 9 == 0 and r < 0.7)
-                if crack:
+                # Cooled rock plates split by glowing lava seams (a jittered Voronoi pattern).
+                gap = _crack_gap(i, j, mat.get("cell", 6), idx_hash(bx) * 7 + FACE_ID[face])
+                if gap < 0.9:
                     col = _col(pal, mat["glowc"])
-                    t = 1 if r < 0.5 else 0
+                    t = 1 if gap < 0.4 else 0
                     a = GLOW_ALPHA
+                elif gap < 1.8:
+                    col = mix(base, _col(pal, mat["glowc"]), 0.35)
+                    t = -0.5
                 else:
-                    t = -1 if r < 0.3 else (1 if r < 0.4 else 0)
+                    t = -1 if r < 0.25 else (0.6 if r < 0.35 else 0)
             elif kind == "ice":
                 t = 1 if (i + j) % 5 == 0 else (-1 if r < 0.2 else 0)
                 if r > 0.93:
@@ -438,6 +465,25 @@ def paint_face(px, rect, face, bx: Box, pal: dict, rng: random.Random) -> None:
             c = col if col is not None else base
             c = shade(c, t) if t else c
             put(px, fx + i, fy + j, c, a)
+
+
+FACE_ID = {"north": 0, "south": 1, "east": 2, "west": 3, "up": 4, "down": 5}
+
+
+def _crack_gap(i: int, j: int, cell: int, salt: int) -> float:
+    """Distance between the nearest and second-nearest jittered seed (small = on a crack)."""
+    cx, cy = i // cell, j // cell
+    best = [1e9, 1e9]
+    for gx in (cx - 1, cx, cx + 1):
+        for gy in (cy - 1, cy, cy + 1):
+            rr = random.Random((gx * 73856093) ^ (gy * 19349663) ^ (salt * 83492791))
+            sx, sy = (gx + 0.15 + 0.7 * rr.random()) * cell, (gy + 0.15 + 0.7 * rr.random()) * cell
+            d = math.hypot(i + 0.5 - sx, j + 0.5 - sy)
+            if d < best[0]:
+                best = [d, best[0]]
+            elif d < best[1]:
+                best[1] = d
+    return best[1] - best[0]
 
 
 def idx_hash(bx: Box) -> int:
@@ -677,3 +723,39 @@ def dc_diamonds(px, rect, pal, color="trim", period=4):
         for i in range(fw):
             if abs((i % period) - period // 2) + abs((j % period) - period // 2) == period // 2:
                 put(px, fx + i, fy + j, shade(c, 1 if (i + j) % 2 else 0))
+
+
+def dc_blend(px, rect, pal, color="trim", start=0.6, end=0.0, axis="v", flip=False):
+    """Blend a colour over the existing pixels with a linear ramp (countershading, dorsal tint)."""
+    fx, fy, fw, fh = rect
+    c = _col(pal, color)
+    n = fh if axis == "v" else fw
+    for j in range(fh):
+        for i in range(fw):
+            k = j if axis == "v" else i
+            f = k / max(1, n - 1)
+            if flip:
+                f = 1.0 - f
+            amt = start + (end - start) * f
+            if amt <= 0:
+                continue
+            r0, g0, b0, a0 = px[fx + i, fy + j]
+            m = mix((r0, g0, b0), c, min(1.0, amt))
+            px[fx + i, fy + j] = (m[0], m[1], m[2], a0)
+
+
+def dc_center(px, rect, pal, color="trim", frac=0.5, amt=0.7, axis="h"):
+    """Blend a colour into the middle band of a face (dorsal stripe along a back)."""
+    fx, fy, fw, fh = rect
+    c = _col(pal, color)
+    n = fw if axis == "h" else fh
+    for j in range(fh):
+        for i in range(fw):
+            k = i if axis == "h" else j
+            d = abs((k + 0.5) / n - 0.5) * 2.0
+            if d > frac:
+                continue
+            w = amt * (1.0 - 0.5 * (d / max(frac, 1e-6)))
+            r0, g0, b0, a0 = px[fx + i, fy + j]
+            m = mix((r0, g0, b0), c, w)
+            px[fx + i, fy + j] = (m[0], m[1], m[2], a0)

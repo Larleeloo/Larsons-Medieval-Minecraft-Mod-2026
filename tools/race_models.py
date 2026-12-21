@@ -17,6 +17,8 @@ from race_kit import (
     Geo,
     M,
     dc_band,
+    dc_blend,
+    dc_center,
     dc_diamonds,
     dc_dots,
     dc_emblem,
@@ -90,26 +92,44 @@ def humanoid(g: Geo, leg, body, head, arm, mats: dict, leg_gap: float = 0.0, bod
 
 def pointed_ears(g: Geo, a: dict, length: int, mat, y_off: float = 3.0, up: float = 22.0, back: float = 18.0,
                  thick: int = 1, height: int = 2, share="ear"):
-    """Long pointed (elven/goblin) ears that sweep out, up and back from the sides of the head."""
+    """Long pointed (elven/goblin) ears that sweep out, up and back from the sides of the head.
+
+    Each ear is a broad base plus a thin tip along its upper edge, so it tapers to a point.
+    """
     y = a["head_y0"] + y_off
     hw = a["hw"]
+    tip = max(2, length // 2) if length >= 4 else 0
+    base_len = length - tip
     g.bone("ears", "head", pivot=(0, y, 0))
-    g.box("ears", (-hw / 2.0 - length, y, -thick / 2.0), (length, height, thick), mat,
-          rot=(0, back, up), pivot=(-hw / 2.0, y + height / 2.0, 0), share=share)
-    g.box("ears", (hw / 2.0, y, -thick / 2.0), (length, height, thick), mat,
-          rot=(0, -back, -up), pivot=(hw / 2.0, y + height / 2.0, 0), share=share, mirror=True)
+    for sx, mirror in ((-1, False), (1, True)):
+        x_in = sx * hw / 2.0
+        rot = (0, back * -sx, up * -sx)
+        pivot = (x_in, y + height / 2.0, 0)
+        bx0 = x_in - base_len if sx < 0 else x_in
+        g.box("ears", (bx0, y, -thick / 2.0), (base_len, height, thick), mat, rot=rot, pivot=pivot,
+              share=share, mirror=mirror)
+        if tip:
+            tx0 = x_in - length if sx < 0 else x_in + base_len
+            g.box("ears", (tx0, y + height - 1, -thick / 2.0), (tip, 1, thick), mat, rot=rot, pivot=pivot,
+                  share=f"{share}_tip", mirror=mirror)
 
 
-def hair(g: Geo, a: dict, mat, back_len: int = 10, locks: bool = True, crown_h: int = 2, bone: str = "hair"):
-    """A hair shell: crown cap, long back fall and optional side locks framing the face."""
+def hair(g: Geo, a: dict, mat, back_len: int = 10, locks: bool = True, crown_h: int = 2, bone: str = "hair",
+         crown: bool = True, taper: bool = True):
+    """Hair: a snug crown layer (like the player skin's hat layer), a tapering back fall and side locks."""
     hw, hd, top = a["hw"], a["hd"], a["head_top"]
     g.bone(bone, "head", pivot=(0, top, 0))
-    g.box(bone, (-hw / 2.0 - 1, top - 1, -hd / 2.0 - 1), (hw + 2, crown_h, hd + 2), mat)
+    if crown:
+        g.box(bone, (-hw / 2.0, top - crown_h, -hd / 2.0), (hw, crown_h, hd), mat, inflate=0.5)
     if back_len > 0:
-        g.box(bone, (-hw / 2.0 - 1, top - back_len, hd / 2.0), (hw + 2, back_len - 1, 2), mat)
+        upper = back_len if not taper else max(2, round(back_len * 0.6))
+        g.box(bone, (-hw / 2.0, top - upper, hd / 2.0), (hw, upper, 1), mat, inflate=0.25)
+        if taper and back_len - upper > 0:
+            lower = back_len - upper
+            g.box(bone, (-hw / 2.0 + 1, top - upper - lower, hd / 2.0 + 0.25), (hw - 2, lower, 1), mat)
     if locks:
-        g.box(bone, (-hw / 2.0 - 1, top - 7, -hd / 2.0 - 1), (1, 6, 3), mat, share=f"{bone}_lock")
-        g.box(bone, (hw / 2.0, top - 7, -hd / 2.0 - 1), (1, 6, 3), mat, share=f"{bone}_lock", mirror=True)
+        g.box(bone, (-hw / 2.0 - 1, top - 7, -hd / 2.0), (1, 6, 2), mat, share=f"{bone}_lock")
+        g.box(bone, (hw / 2.0, top - 7, -hd / 2.0), (1, 6, 2), mat, share=f"{bone}_lock", mirror=True)
 
 
 def hood(g: Geo, a: dict, mat, bone: str = "hood", point: bool = True):
@@ -125,9 +145,9 @@ def hood(g: Geo, a: dict, mat, bone: str = "hood", point: bool = True):
         g.box(bone, (-2, top - 3, hd / 2.0), (4, 3, 4), mat, rot=(-30, 0, 0), pivot=(0, top, hd / 2.0))
 
 
-def cape(g: Geo, a: dict, mat, length: int, extra_w: int = 2, decals=None, bone: str = "cape"):
+def cape(g: Geo, a: dict, mat, length: int, extra_w: int = 2, decals=None, bone: str = "cape", flare: float = 0.0):
     top, bw, bd = a["top"], a["bw"], a["bd"]
-    g.bone(bone, "body", pivot=(0, top, bd / 2.0))
+    g.bone(bone, "body", pivot=(0, top, bd / 2.0), rot=(flare, 0, 0) if flare else None)
     g.box(bone, (-(bw + extra_w) / 2.0, top - length, bd / 2.0), (bw + extra_w, length, 1), mat, decals=decals)
 
 
@@ -273,9 +293,9 @@ def model_dark_elf():
         arm_decals=[decal("north", dc_band, color="metal", rows=(-3, -4))],
     )
     hair(g, a, M("hair", "hair"), back_len=13)
-    pointed_ears(g, a, 5, M("skin", "skin"), y_off=4, up=26, back=20)
+    pointed_ears(g, a, 7, M("skin", "skin"), y_off=3, up=18, back=12, height=3)
     cape(g, a, M("cloth", "cape", trim="trim"), 18, extra_w=2)
-    pauldrons(g, a, M("metal", "metal"))
+    pauldrons(g, a, M("metal", "metal", sheen=0.5))
     blade_weapon(g, "rightArm", a["rhand"], "dagger_r", 6, 2, M("blade", "blade"), M("leather", "boot"), M("metal", "metal"))
     blade_weapon(g, "leftArm", a["lhand"], "dagger_l", 6, 2, M("blade", "blade"), M("leather", "boot"), M("metal", "metal"))
     staff(g, "rightArm", a["rhand"], "staff", 26, M("wood", "staffwood"), [
@@ -284,7 +304,7 @@ def model_dark_elf():
         ((1.5, -1, -0.5), (1, 4, 1), M("metal", "metal")),
     ])
     g.loadouts = {"assassin": ["staff"], "sorceress": ["dagger_r", "dagger_l"]}
-    base = {"leather": "#2e2836", "armor": "#2a2436", "trim": "#9aa4c0", "metal": "#b8c0d8", "boot": "#1c1824",
+    base = {"leather": "#2e2836", "armor": "#2a2436", "trim": "#9aa4c0", "metal": "#6e6e88", "boot": "#1c1824",
             "blade": "#c8d0e8", "staffwood": "#3a2a3a", "gem": "#d060ff", "mark": "#5a3a7a", "lip": "#4a3a5a",
             "sclera": "#e8e0f0"}
     variants = {
@@ -319,7 +339,7 @@ def model_high_elf():
     g.box("body", (-2.5, 4, -3.5), (5, 11, 0), M("cloth", "tabard"),
           decals=[decal("north", dc_emblem, color="gold", shape="diamond", accent="gem", dy=1)])
     hair(g, a, M("hair", "hair"), back_len=14)
-    pointed_ears(g, a, 5, M("skin", "skin"), y_off=4, up=30, back=15)
+    pointed_ears(g, a, 7, M("skin", "skin"), y_off=3, up=20, back=10, height=3)
     cape(g, a, M("cloth", "cape", trim="gold"), 20, extra_w=2)
     pauldrons(g, a, M("gold", "gold"), crest=M("metal", "armor"))
     bow(g, "leftArm", a["lhand"], M("wood", "bowwood"), M("flat", "string"), limb=9, bone="longbow")
@@ -328,7 +348,7 @@ def model_high_elf():
         ((-0.5, 0, -2.5), (1, 7, 3), M("blade", "blade")),
         ((-1, -1, -1), (2, 1, 2), M("gold", "gold")),
     ])
-    g.loadouts = {"warden": ["glaive"], "spellblade": ["longbow", "quiver"]}
+    g.loadouts = {"archer": ["glaive"], "warden": ["longbow", "quiver"]}
     base = {"gold": "#d8b040", "boot": "#5a4630", "leather": "#7a5a3a", "fletch": "#f4f0e8", "string": "#f0ead8",
             "bowwood": "#e0d0a8", "blade": "#e8f0ff", "lip": "#c88a80", "sclera": "#ffffff", "skin": "#f0d0b0"}
     variants = {
@@ -362,8 +382,11 @@ def model_wood_elf():
         leg_decals=[decal("north", dc_band, color="boot", rows=(-1, -2, -3, -4, -5))],
         arm_decals=[decal("north", dc_band, color="belt", rows=(-1, -2, -3))],
     )
-    hair(g, a, M("hair", "hair"), back_len=9, locks=True)
-    pointed_ears(g, a, 4, M("skin", "skin"), y_off=4, up=28, back=22)
+    # Under the hood only a fringe and a ponytail show.
+    hair(g, a, M("hair", "hair"), back_len=0, crown=False, locks=False)
+    g.box("hair", (-2.5, a["head_top"] - 2, -a["hd"] / 2.0 - 0.5), (5, 1, 1), M("hair", "hair"))
+    g.box("hair", (-1, a["head_y0"] - 5, a["hd"] / 2.0 + 1), (2, 9, 1), M("hair", "hair"))
+    pointed_ears(g, a, 6, M("skin", "skin"), y_off=3, up=16, back=14, height=3)
     hood(g, a, M("cloth", "cloak"), point=True)
     cape(g, a, M("cloth", "cloak", trim="leafc", hem=2), 17, extra_w=2)
     bow(g, "leftArm", a["lhand"], M("wood", "bowwood"), M("flat", "string"), limb=7)
@@ -402,27 +425,31 @@ def model_druid():
     g.box("body", (-4.5, 1, -3), (9, 9, 6), M("cloth", "robe", trim="trim", hem=2))
     g.box("rightLeg", (-3.5, 0, -3.5), (3, 1, 4), M("leather", "boot"), share="foot")
     g.box("leftLeg", (0.5, 0, -3.5), (3, 1, 4), M("leather", "boot"), share="foot", mirror=True)
-    g.box("head", (-3, 12, -5), (6, 9, 2), M("hair", "beard"))
+    # Long forked beard: broad under the moustache, narrowing toward the belt
+    g.box("head", (-3, 15, -5), (6, 6, 2), M("hair", "beard"))
+    g.box("head", (-2, 11, -5), (4, 4, 2), M("hair", "beard"))
+    g.box("head", (-1.5, 9, -4.5), (1, 2, 1), M("hair", "beard"), share="beard_fork")
+    g.box("head", (0.5, 9, -4.5), (1, 2, 1), M("hair", "beard"), share="beard_fork", mirror=True)
     g.box("head", (-3.5, 20, -5), (7, 1, 1), M("hair", "beard"))
     hood(g, a, M("cloth", "hood"), point=False)
     # Antler crown rising from the hood
     top = a["head_top"]
     for side, sx in (("r", -1), ("l", 1)):
-        g.bone(f"antler_{side}", "hood", pivot=(sx * 3, top + 1, 0), rot=(0, 0, -sx * 28))
+        g.bone(f"antler_{side}", "hood", pivot=(sx * 3, top + 1, 0), rot=(0, 0, sx * 28))
         g.box(f"antler_{side}", (sx * 3 - 0.5, top + 1, -0.5), (1, 6, 1), M("horn", "antler"), share="antler_beam")
         g.box(f"antler_{side}", (sx * 3 - 0.5, top + 4, -2.5), (1, 1, 2), M("horn", "antler"), share="antler_tine")
         g.box(f"antler_{side}", (sx * 3 - 0.5 + sx * 1, top + 6, -0.5), (1, 3, 1), M("horn", "antler"),
-              rot=(0, 0, -sx * 30), pivot=(sx * 3, top + 6, 0), share="antler_tip")
+              rot=(0, 0, sx * 30), pivot=(sx * 3, top + 6, 0), share="antler_tip")
         g.box(f"antler_{side}", (sx * 3 - 0.5 - sx * 1, top + 6, -0.5), (1, 3, 1), M("horn", "antler"),
-              rot=(0, 0, sx * 25), pivot=(sx * 3, top + 6, 0), share="antler_tip2")
+              rot=(0, 0, -sx * 25), pivot=(sx * 3, top + 6, 0), share="antler_tip2")
     # Herb pouches
     g.box("body", (-4.5, 6, -2), (2, 3, 2), M("leather", "pouch"), share="pouch")
     g.box("body", (2.5, 6, -2), (2, 3, 2), M("leather", "pouch"), share="pouch", mirror=True)
-    staff(g, "rightArm", a["rhand"], "staff", 27, M("bark", "staffwood"), [
+    staff(g, "rightArm", a["rhand"], "staff", 30, M("bark", "staffwood"), [
         ((-1, 0, -1), (2, 2, 2), M("glow", "amber")),
         ((-2, 1, -2), (4, 3, 4), M("leaves", "leaf", flower="bloom")),
         ((-1.5, -2, -1.5), (3, 2, 3), M("bark", "staffwood")),
-    ], below=11)
+    ], below=5)
     base = {"skin": "#d8a880", "nose": "#b07860", "rope": "#c8a870", "amber": "#ffb030", "antler": "#d8c49a",
             "boot": "#4a3422", "pouch": "#7a5a32", "staffwood": "#5a4026", "leaf": "#4a8a30", "bloom": "#f0e070",
             "eye": "#7affc0"}
@@ -461,13 +488,14 @@ def model_vampire():
     # Tall flared collar and sweeping cape with crimson lining
     top, hd = a["top"], a["hd"]
     g.bone("collar", "body", pivot=(0, top, 2))
-    g.box("collar", (-4.5, top - 1, hd / 2.0), (9, 8, 1), M("cloth", "doublet"),
-          decals=[decal("north", dc_fill, color="lining")])
-    g.box("collar", (-5.5, top - 1, -1), (1, 7, 5), M("cloth", "doublet"), rot=(0, 0, 18), pivot=(-4.5, top - 1, 1),
+    g.box("collar", (-5.5, top - 1, hd / 2.0), (11, 9, 1), M("cloth", "doublet"), rot=(-12, 0, 0),
+          pivot=(0, top - 1, hd / 2.0), decals=[decal("north", dc_fill, color="lining")])
+    g.box("collar", (-5.5, top, -2), (1, 7, 6), M("cloth", "doublet"), rot=(0, 0, -20), pivot=(-4.5, top, 1),
           share="collar_side", decals=[decal("east", dc_fill, color="lining")])
-    g.box("collar", (4.5, top - 1, -1), (1, 7, 5), M("cloth", "doublet"), rot=(0, 0, -18), pivot=(4.5, top - 1, 1),
+    g.box("collar", (4.5, top, -2), (1, 7, 6), M("cloth", "doublet"), rot=(0, 0, 20), pivot=(4.5, top, 1),
           share="collar_side", mirror=True)
-    cape(g, a, M("cloth", "capec"), 22, extra_w=3, decals=[decal("north", dc_fill, color="lining")])
+    cape(g, a, M("cloth", "capec", trim="lining", hem=1), 22, extra_w=3, flare=6,
+         decals=[decal("north", dc_fill, color="lining")])
     blade_weapon(g, "rightArm", a["rhand"], "rapier", 11, 1, M("blade", "blade"), M("leather", "boot"), M("gold", "gold"))
     base = {"skin": "#e0dce6", "trousers": "#1a1418", "boot": "#120e10", "gold": "#d4a838", "lip": "#6a2030",
             "fang": "#ffffff", "blade": "#d8e0f0", "capec": "#141016"}
@@ -506,15 +534,16 @@ def model_dartatzal():
     g.box("jaw", (-2, hy0 - 0.5, -7.5), (4, 1, 5), M("plates", "belly"))
     # Swept-back horns and a spined frill
     for sx, s in ((-1, "r"), (1, "l")):
-        g.bone(f"horn_{s}", "head", pivot=(sx * 2.5, hy0 + 5, 0), rot=(25, 0, -sx * 8))
-        g.box(f"horn_{s}", (sx * 2.5 - 0.5, hy0 + 4.5, 0), (1, 1, 6), M("horn", "horn", tip_up=False), share="horn_a")
-        g.bone(f"horn_{s}2", f"horn_{s}", pivot=(sx * 2.5, hy0 + 5, 6), rot=(25, 0, 0))
-        g.box(f"horn_{s}2", (sx * 2.5 - 0.5, hy0 + 4.5, 6), (1, 1, 4), M("horn", "horn", tip_up=False), share="horn_b")
+        g.bone(f"horn_{s}", "head", pivot=(sx * 2.0, hy0 + 5, -1), rot=(22, sx * 10, 0))
+        g.box(f"horn_{s}", (sx * 2.0 - 1, hy0 + 4, -1), (2, 2, 5), M("horn", "horn", tip_up=False), share="horn_a")
+        g.bone(f"horn_{s}2", f"horn_{s}", pivot=(sx * 2.0, hy0 + 5, 4), rot=(-18, 0, 0))
+        g.box(f"horn_{s}2", (sx * 2.0 - 0.5, hy0 + 4.5, 4), (1, 1, 5), M("horn", "horn", tip_up=False), share="horn_b")
     for k in range(3):
         g.box("head", (-0.5, hy0 + 5 - k * 1.5, 1.5 + k * 1.2), (1, 2, 1), M("horn", "spine"), share="frill")
     # Belly plates, bronze pauldron and battle skirt
     g.box("body", (-3, 13, -3), (6, 10, 1), M("plates", "belly"))
-    g.box("rightArm", (-9, 21, -3), (6, 4, 6), M("gold", "armor"))
+    g.box("rightArm", (-8.5, 22, -2.5), (5, 3, 5), M("metal", "armor", sheen=0.6))
+    g.box("rightArm", (-7.5, 25, -0.5), (1, 2, 1), M("horn", "spine"))
     g.box("body", (-4.5, 8, -3), (9, 5, 6), M("leather", "kilt", ), decals=[decal("north", dc_emblem, color="armor", shape="flame")])
     g.box("rightLeg", (-4.5, 0, -4.5), (4, 2, 3), M("horn", "horn"), share="claw")
     g.box("leftLeg", (0.5, 0, -4.5), (4, 2, 3), M("horn", "horn"), share="claw", mirror=True)
@@ -532,11 +561,11 @@ def model_dartatzal():
             "gem": "#ff6020"}
     variants = {
         "ember": {**base, "scale": "#9a2a1c", "scale2": "#5e1410", "belly": "#e0a040", "wing": "#6a1a14",
-                  "armor": "#c08a3a", "eye": "#ffd040"},
+                  "armor": "#8a6a34", "eye": "#ffd040"},
         "ash": {**base, "scale": "#3a3438", "scale2": "#1e1a1e", "belly": "#d06a2a", "wing": "#2a2024",
-                "armor": "#8a8a96", "eye": "#ff7a20"},
+                "armor": "#5c5a66", "eye": "#ff7a20"},
         "gilded": {**base, "scale": "#a8822a", "scale2": "#5a4410", "belly": "#f0e0a0", "wing": "#7a3a1a",
-                   "armor": "#d0d0d8", "eye": "#ff3a20", "horn": "#f0e8d0"},
+                   "armor": "#9a9aa6", "eye": "#ff3a20", "horn": "#e8dcc0"},
     }
     return g, variants
 
@@ -561,7 +590,7 @@ def model_neanae():
                      decal("south", dc_diamonds, color="mark", period=4),
                      decal("west", dc_diamonds, color="mark2", period=4),
                      decal("east", dc_diamonds, color="mark2", period=4)],
-        leg_decals=[decal("north", dc_diamonds, color="mark", period=4),
+        leg_decals=[decal("north", dc_diamonds, color="mark", period=6),
                     decal("north", dc_band, color="cloth", rows=(-1, -2, -3)),
                     decal("north", dc_band, color="gold", rows=(-4,))],
         arm_decals=[decal("north", dc_diamonds, color="mark2", period=4),
@@ -574,12 +603,14 @@ def model_neanae():
     g.bone("braid", "head", pivot=(0, top - 2, 3.5), rot=(14, 0, 0))
     g.box("braid", (-1, top - 13, 3.5), (2, 11, 2), M("hair", "hair"), decals=[decal("south", dc_band, color="gold", rows=(2, -2))])
     for sx, s in ((-1, "r"), (1, "l")):
-        g.bone(f"horn_{s}", "head", pivot=(sx * 2.5, top, -1), rot=(-24, 0, -sx * 14))
-        g.box(f"horn_{s}", (sx * 2.5 - 1, top - 1, -2), (2, 6, 2), M("horn", "horn"), share="horn_a")
-        g.bone(f"horn_{s}2", f"horn_{s}", pivot=(sx * 2.5, top + 5, -1), rot=(-38, 0, -sx * 8))
-        g.box(f"horn_{s}2", (sx * 2.5 - 0.5, top + 5, -1.5), (1, 5, 1), M("horn", "horn"), share="horn_b")
-    tail(g, "body", (0, 13, 2), [(1, 1, 6), (1, 1, 6), (1, 1, 5), (1, 1, 5)], skin, droop=55, curl=-14,
-         tip=(3, 3, 1, M("skin", "mark")))
+        # Horns rise from the temples, flare outward, then sweep back to a point
+        g.bone(f"horn_{s}", "head", pivot=(sx * 2.5, top - 1, -1), rot=(-18, 0, sx * 24))
+        g.box(f"horn_{s}", (sx * 2.5 - 1, top - 1, -2), (2, 5, 2), M("horn", "horn"), share="horn_a")
+        g.bone(f"horn_{s}2", f"horn_{s}", pivot=(sx * 2.5, top + 4, -1), rot=(-42, 0, sx * 10))
+        g.box(f"horn_{s}2", (sx * 2.5 - 0.5, top + 4, -1.5), (1, 5, 1), M("horn", "horn"), share="horn_b")
+    last = tail(g, "body", (0, 13, 2), [(1, 1, 6), (1, 1, 6), (1, 1, 5), (1, 1, 5)], skin, droop=55, curl=-14)
+    # Spade-shaped tail tip: a diamond turned on the tail's axis
+    g.box(last, (-1.5, 11.5, 23.5), (3, 3, 1), M("skin", "mark"), rot=(0, 0, 45), pivot=(0, 13, 24))
     staff(g, "rightArm", a["rhand"], "spear", 30, M("wood", "spearwood"), [
         ((-0.5, 0, -1), (1, 5, 2), M("blade", "blade")),
         ((-1, -1, -1), (2, 1, 2), M("gold", "gold")),
@@ -612,11 +643,23 @@ def dragon(name: str, style: str):
     sc = M("scales", "scale", sw=4, sh=3)
     if style == "infernal":
         sc = M("magma", "scale", glowc="glowc")
+    def hide(*extra, dorsal=0.55, flank=0.45):
+        """Countershading: a darker dorsal band and flanks that lighten toward the belly."""
+        out = [decal("up", dc_center, color="scale2", frac=0.8, amt=dorsal)]
+        for f in ("west", "east", "north", "south"):
+            out.append(decal(f, dc_blend, color="scale2", start=flank, end=0.0))
+            out.append(decal(f, dc_blend, color="belly", start=0.0, end=0.22))
+        return out + list(extra)
+
     g.bone("root")
     g.bone("body", "root", pivot=(0, 20, 0))
     g.box("body", (-8, 14, -14), (16, 14, 28), sc,
-          decals=[decal("down", dc_fill, color="belly"), decal("down", dc_band, color="scale2", rows=tuple(range(0, 28, 3)))])
-    g.box("body", (-7, 13, -20), (14, 12, 6), sc, decals=[decal("down", dc_fill, color="belly")])
+          decals=hide(decal("down", dc_fill, color="belly"),
+                      decal("down", dc_band, color="scale2", rows=tuple(range(0, 28, 3)))))
+    g.box("body", (-7, 13, -20), (14, 12, 6), sc, decals=hide(decal("down", dc_fill, color="belly")))
+    # Deep chest keel and broad shoulders where the wings root
+    g.box("body", (-6, 11, -19), (12, 3, 13), M("plates", "belly"))
+    g.box("body", (-9, 23, -13), (18, 6, 9), sc, decals=hide())
     # Spinal ridge
     spike_mat = {"frost": M("ice", "spike", glow=True), "infernal": M("horn", "spike"),
                  "void": M("glow", "spike")}[style]
@@ -625,14 +668,14 @@ def dragon(name: str, style: str):
         g.box("body", (-1, 28, z), (2, h, 4), spike_mat, share="spike_big" if h == 5 else "spike_small")
     # Neck, head, jaw
     g.bone("neck1", "body", pivot=(0, 24, -18), rot=(-28, 0, 0))
-    g.box("neck1", (-4, 20, -28), (8, 8, 10), sc, decals=[decal("down", dc_fill, color="belly")])
+    g.box("neck1", (-4, 20, -28), (8, 8, 10), sc, decals=hide(decal("down", dc_fill, color="belly")))
     g.box("neck1", (-0.5, 28, -26), (1, 3, 3), spike_mat, share="spike_tiny")
     g.bone("neck2", "neck1", pivot=(0, 24, -28), rot=(-14, 0, 0))
-    g.box("neck2", (-3.5, 20.5, -37), (7, 7, 9), sc, decals=[decal("down", dc_fill, color="belly")])
+    g.box("neck2", (-3.5, 20.5, -37), (7, 7, 9), sc, decals=hide(decal("down", dc_fill, color="belly")))
     g.box("neck2", (-0.5, 27.5, -35), (1, 3, 3), spike_mat, share="spike_tiny")
     g.bone("head", "neck2", pivot=(0, 24, -37), rot=(36, 0, 0))
     eyes = decal("north", dc_face, eyes="slit", eye="eye", mouth="none", eye_row=1, gap=4)
-    g.box("head", (-5, 20, -47), (10, 8, 10), sc, decals=[eyes])
+    g.box("head", (-5, 20, -47), (10, 8, 10), sc, decals=hide(dorsal=0.4, flank=0.3) + [eyes])
     g.box("head", (-4, 20, -57), (8, 5, 10), sc,
           decals=[decal("north", dc_dots, color="nostril", every=3, offset=1), decal("down", dc_fill, color="belly")])
     g.box("head", (-4.5, 27, -47.5), (9, 1, 6), M("plates", "scale2"))
@@ -678,11 +721,11 @@ def dragon(name: str, style: str):
     for sx, s in ((1, "l"), (-1, "r")):
         lx = 5 if sx > 0 else -11
         g.bone(f"leg_f{s}", "body", pivot=(sx * 7, 15, -12))
-        g.box(f"leg_f{s}", (lx, 6, -15.5), (6, 9, 7), sc, share="leg_upper", mirror=sx < 0)
+        g.box(f"leg_f{s}", (lx, 6, -15.5), (6, 9, 7), sc, share="leg_upper", mirror=sx < 0, decals=hide())
         g.box(f"leg_f{s}", (lx + 0.5, 0, -16), (5, 6, 6), sc, share="leg_lower", mirror=sx < 0)
         g.box(f"leg_f{s}", (lx + 0.5, 0, -19), (5, 1, 3), M("horn", "horn"), share="claws", mirror=sx < 0)
         g.bone(f"leg_b{s}", "body", pivot=(sx * 7, 16, 9))
-        g.box(f"leg_b{s}", (lx - 0.5 if sx > 0 else lx - 0.5, 6, 5), (7, 10, 8), sc, share="leg_upper_b", mirror=sx < 0)
+        g.box(f"leg_b{s}", (lx - 0.5, 6, 5), (7, 10, 8), sc, share="leg_upper_b", mirror=sx < 0, decals=hide())
         g.box(f"leg_b{s}", (lx + 0.5, 0, 7), (5, 6, 6), sc, share="leg_lower", mirror=sx < 0)
         g.box(f"leg_b{s}", (lx + 0.5, 0, 4), (5, 1, 3), M("horn", "horn"), share="claws", mirror=sx < 0)
     # Tail
@@ -692,7 +735,7 @@ def dragon(name: str, style: str):
     for i, (w, h, ln) in enumerate(segs):
         name = f"tail{i + 1}"
         g.bone(name, prev, pivot=(0, 21, z), rot=(6 if i == 0 else 3, 0, 0))
-        g.box(name, (-w / 2.0, 21 - h / 2.0, z), (w, h, ln), sc, decals=[decal("down", dc_fill, color="belly")])
+        g.box(name, (-w / 2.0, 21 - h / 2.0, z), (w, h, ln), sc, decals=hide(decal("down", dc_fill, color="belly")))
         g.box(name, (-0.5, 21 + h / 2.0, z + 3), (1, 3, 4), spike_mat, share="spike_tail")
         prev = name
         z += ln
@@ -708,8 +751,8 @@ def dragon(name: str, style: str):
 @register("frost_wyrm")
 def model_frost_wyrm():
     g = dragon("frost_wyrm", "frost")
-    pal = {"scale": "#a8d8f0", "scale2": "#5a8ab8", "belly": "#e8f6ff", "horn": "#d8f4ff", "spike": "#9ae8ff",
-           "wing": "#6aa8d8", "vein": "#e0f8ff", "eye": "#40f0ff", "nostril": "#2a4a6a", "tooth": "#ffffff",
+    pal = {"scale": "#8cc0e0", "scale2": "#2f5f92", "belly": "#e6f4fc", "horn": "#dff6ff", "spike": "#9ae8ff",
+           "wing": "#5f9fd0", "vein": "#d8f2ff", "eye": "#40f0ff", "nostril": "#24486a", "tooth": "#ffffff",
            "beard": "#f4fbff"}
     return g, {"glacier": pal}
 
@@ -726,7 +769,7 @@ def model_infernal_wyrm():
 @register("void_drake")
 def model_void_drake():
     g = dragon("void_drake", "void")
-    pal = {"scale": "#241830", "scale2": "#3a2450", "belly": "#2e1e40", "horn": "#2a1838", "spike": "#d050ff",
+    pal = {"scale": "#2a1c3a", "scale2": "#120a1a", "belly": "#4a3066", "horn": "#2a1838", "spike": "#d050ff",
            "wing": "#120c1a", "vein": "#5a2a7a", "stars": "#f0b0ff", "eye": "#ff40ff", "nostril": "#c040ff",
            "tooth": "#e8e0f0"}
     return g, {"abyss": pal}
