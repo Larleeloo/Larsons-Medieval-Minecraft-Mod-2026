@@ -22,7 +22,7 @@
           "default": 2
         },
         "minecraft:density_limit": {
-          "surface": 5
+          "surface": 2
         },
         "minecraft:herd": {
           "min_size": 2,
@@ -52,7 +52,7 @@
           "default": 25
         },
         "minecraft:density_limit": {
-          "surface": 5
+          "surface": 2
         },
         "minecraft:herd": {
           "min_size": 2,
@@ -108,7 +108,7 @@
           "default": 24
         },
         "minecraft:density_limit": {
-          "underground": 5
+          "underground": 2
         },
         "minecraft:herd": {
           "min_size": 2,

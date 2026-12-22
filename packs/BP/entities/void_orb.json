@@ -36,11 +36,11 @@
           "mob_effect": {
             "effects": [
               {
-                "effect": "levitation",
+                "effect": "wither",
                 "amplifier": 0,
-                "durationeasy": 20,
-                "durationnormal": 40,
-                "durationhard": 60
+                "durationeasy": 30,
+                "durationnormal": 60,
+                "durationhard": 90
               }
             ]
           },

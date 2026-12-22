@@ -163,6 +163,11 @@
       "minecraft:on_target_acquired": {
         "event": "larsons_medieval:become_angry",
         "target": "self"
+      },
+      "minecraft:ambient_sound_interval": {
+        "event_name": "ambient",
+        "value": 14,
+        "range": 18
       }
     },
     "events": {

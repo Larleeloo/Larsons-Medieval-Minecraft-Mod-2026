@@ -69,16 +69,39 @@
           "underground": 3
         },
         "minecraft:biome_filter": {
-          "any_of": [
-            {
-              "test": "has_biome_tag",
-              "operator": "==",
-              "value": "dripstone_caves"
-            },
+          "all_of": [
             {
               "test": "has_biome_tag",
               "operator": "==",
               "value": "caves"
+            },
+            {
+              "all_of": [
+                {
+                  "any_of": [
+                    {
+                      "test": "has_biome_tag",
+                      "operator": "==",
+                      "value": "overworld"
+                    },
+                    {
+                      "test": "has_biome_tag",
+                      "operator": "==",
+                      "value": "overworld_generation"
+                    }
+                  ]
+                },
+                {
+                  "test": "has_biome_tag",
+                  "operator": "!=",
+                  "value": "deep_dark"
+                },
+                {
+                  "test": "has_biome_tag",
+                  "operator": "!=",
+                  "value": "mooshroom_island"
+                }
+              ]
             }
           ]
         }

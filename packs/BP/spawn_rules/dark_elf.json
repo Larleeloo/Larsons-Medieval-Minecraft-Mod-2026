@@ -69,7 +69,7 @@
           "max": "hard"
         },
         "minecraft:weight": {
-          "default": 35
+          "default": 28
         },
         "minecraft:herd": {
           "min_size": 1,
@@ -79,26 +79,30 @@
           "underground": 4
         },
         "minecraft:biome_filter": {
-          "any_of": [
+          "all_of": [
             {
-              "test": "has_biome_tag",
-              "operator": "==",
-              "value": "caves"
+              "any_of": [
+                {
+                  "test": "has_biome_tag",
+                  "operator": "==",
+                  "value": "overworld"
+                },
+                {
+                  "test": "has_biome_tag",
+                  "operator": "==",
+                  "value": "overworld_generation"
+                }
+              ]
             },
             {
               "test": "has_biome_tag",
-              "operator": "==",
+              "operator": "!=",
               "value": "deep_dark"
             },
             {
               "test": "has_biome_tag",
-              "operator": "==",
-              "value": "lush_caves"
-            },
-            {
-              "test": "has_biome_tag",
-              "operator": "==",
-              "value": "dripstone_caves"
+              "operator": "!=",
+              "value": "mooshroom_island"
             }
           ]
         }

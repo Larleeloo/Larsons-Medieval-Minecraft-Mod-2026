@@ -89,13 +89,13 @@
               "wants": [
                 {
                   "item": "minecraft:emerald",
-                  "quantity": 4
+                  "quantity": 2
                 }
               ],
               "gives": [
                 {
-                  "item": "minecraft:spectral_arrow",
-                  "quantity": 8
+                  "item": "minecraft:arrow",
+                  "quantity": 24
                 }
               ],
               "max_uses": 8

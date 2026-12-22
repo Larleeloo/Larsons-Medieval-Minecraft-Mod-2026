@@ -16,7 +16,7 @@
           ]
         },
         "minecraft:weight": {
-          "default": 8
+          "default": 5
         },
         "minecraft:spawns_on_surface": {},
         "minecraft:spawns_underground": {},
@@ -85,7 +85,7 @@
           ]
         },
         "minecraft:weight": {
-          "default": 7
+          "default": 5
         },
         "minecraft:spawns_on_surface": {},
         "minecraft:brightness_filter": {
@@ -165,7 +165,7 @@
           ]
         },
         "minecraft:weight": {
-          "default": 4
+          "default": 3
         },
         "minecraft:spawns_on_surface": {},
         "minecraft:brightness_filter": {

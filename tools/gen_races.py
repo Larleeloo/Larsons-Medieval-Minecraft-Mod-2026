@@ -7,7 +7,7 @@ infernal and void), centaurs, minotaurs, living gargoyles, giant serpents, harpi
 and treants. For each one this script writes:
 
 * the 3D pixel-art model and every skin variant (built by tools/race_models.py),
-* the client entity, render controller (skins + weapon loadouts) and animations,
+* the client entity, render controller (skins + weapon loadouts), animations and voice,
 * the behaviour entity with its loadouts, skin variants, garrison/anger events,
 * spawn rules, loot tables (which carry the whole road to the Ender Dragon),
   and trade tables for the friendly peoples.
@@ -241,7 +241,6 @@ RACES: dict[str, dict] = {
         "loadouts": [("wyrm", "dragon", 1)],
         "projectile": "void_orb",
         "boss": True,
-        "teleports": True,
     },
     "centaur": {
         "name": "Centaur", "egg": ("#8a4a22", "#d8a870"), "kind": "centaur", "attitude": "friendly",
@@ -297,6 +296,15 @@ RACES: dict[str, dict] = {
     },
 }
 
+# Named hostile guardians of the strongholds: the name on their boss bar. Same names as
+# BOSSES in scripts/races.js, which triggers become_guardian when it wakes one.
+GUARDIANS = {
+    "minotaur": "Asterion, Lord of the Labyrinth",
+    "frost_wyrm": "Hrimfang the Frost Wyrm",
+    "void_drake": "Nyxareth the Void Drake",
+    "infernal_wyrm": "Pyraxis the Infernal Wyrm",
+}
+
 # Custom projectiles: (id, texture colours dark->core, damage, effects, particle)
 PROJECTILES = {
     "shadow_bolt": {
@@ -313,7 +321,8 @@ PROJECTILES = {
     },
     "void_orb": {
         "colors": ["#120a1a", "#5a2a7a", "#d050ff", "#ffd8ff"], "damage": (7, 10), "particle": "portal",
-        "effects": [("levitation", 40)], "power": 1.4,
+        # Lifting is left to the Void Pull (scripts/races.js): orbs that levitate juggle the target skyward
+        "effects": [("wither", 60)], "power": 1.4,
     },
     # Dartatzal breath and the Infernal Wyrm's eruption (scripts/races.js); the
     # vanilla small fireball cannot be summoned by scripts.
@@ -321,6 +330,76 @@ PROJECTILES = {
         "colors": ["#8a1e08", "#e05010", "#ffa030", "#fff0a0"], "damage": (4, 6), "particle": "flame",
         "effects": [], "power": 1.3, "fire": 4,
     },
+}
+
+# Voices: every race speaks through vanilla sound events, re-pitched so that each has a
+# voice of its own. event -> (sound, pitch or (low, high), volume). Without an entry in
+# sounds.json a custom mob is mute and yelps like a player when it is hurt.
+TRADER_VOICE = {"haggle": "mob.wanderingtrader.haggle", "haggle.yes": "mob.wanderingtrader.yes",
+                "haggle.no": "mob.wanderingtrader.no"}
+VILLAGER_VOICE = {"haggle": "mob.villager.haggle", "haggle.yes": "mob.villager.yes", "haggle.no": "mob.villager.no"}
+
+
+def trader(voice: dict, pitch, volume: float = 1.0) -> dict:
+    return {event: (sound, pitch, volume) for event, sound in voice.items()}
+
+
+VOICES: dict[str, dict] = {
+    # A cackling pack
+    "goblin": {"ambient": ("mob.witch.ambient", (1.35, 1.65), 0.7), "hurt": ("mob.piglin.hurt", (1.4, 1.65), 0.9),
+               "death": ("mob.witch.death", (1.4, 1.6), 0.9)},
+    # Whispers in the dark
+    "dark_elf": {"ambient": ("mob.vex.ambient", (0.55, 0.7), 0.6), "hurt": ("mob.vindicator.hurt", (1.15, 1.3), 0.9),
+                 "death": ("mob.vindicator.death", (1.15, 1.25), 0.9)},
+    "high_elf": {"ambient": ("mob.wanderingtrader.idle", (1.15, 1.25), 0.7),
+                 "hurt": ("mob.wanderingtrader.hurt", (1.15, 1.25), 0.9),
+                 "death": ("mob.wanderingtrader.death", (1.15, 1.2), 0.9), **trader(TRADER_VOICE, (1.15, 1.25))},
+    "wood_elf": {"ambient": ("mob.wanderingtrader.idle", (1.3, 1.45), 0.7),
+                 "hurt": ("mob.wanderingtrader.hurt", (1.3, 1.45), 0.9),
+                 "death": ("mob.wanderingtrader.death", (1.3, 1.4), 0.9), **trader(TRADER_VOICE, (1.3, 1.45))},
+    # Old and deep-voiced
+    "druid": {"ambient": ("mob.villager.idle", (0.7, 0.8), 0.8), "hurt": ("mob.villager.hit", (0.75, 0.85), 0.9),
+              "death": ("mob.villager.death", (0.7, 0.8), 0.9), **trader(VILLAGER_VOICE, (0.7, 0.8))},
+    "vampire": {"ambient": ("mob.evocation_illager.ambient", (0.75, 0.85), 0.8),
+                "hurt": ("mob.evocation_illager.hurt", (0.75, 0.85), 0.9),
+                "death": ("mob.evocation_illager.death", (0.7, 0.8), 1.0)},
+    # A low dragon growl, struck sparks when hit
+    "dartatzal": {"ambient": ("mob.hoglin.angry", (0.6, 0.75), 0.7), "hurt": ("mob.blaze.hit", (0.65, 0.8), 0.8),
+                  "death": ("mob.hoglin.death", (0.7, 0.8), 1.0), "step": ("mob.hoglin.step", (0.9, 1.0), 0.4)},
+    "neanae": {"ambient": ("mob.wanderingtrader.idle", (0.85, 0.95), 0.7),
+               "hurt": ("mob.wanderingtrader.hurt", (0.85, 0.95), 0.9),
+               "death": ("mob.wanderingtrader.death", (0.85, 0.9), 0.9), **trader(TRADER_VOICE, (0.85, 0.95))},
+    "frost_wyrm": {"ambient": ("mob.enderdragon.growl", (1.15, 1.3), 0.6), "hurt": ("mob.enderdragon.hit", (1.1, 1.25), 0.7),
+                   "death": ("mob.enderdragon.death", 1.2, 0.7)},
+    "infernal_wyrm": {"ambient": ("mob.enderdragon.growl", (0.7, 0.8), 0.7),
+                      "hurt": ("mob.enderdragon.hit", (0.75, 0.85), 0.8), "death": ("mob.enderdragon.death", 0.85, 0.8)},
+    "void_drake": {"ambient": ("mob.enderdragon.growl", (0.95, 1.1), 0.6),
+                   "hurt": ("mob.enderdragon.hit", (0.9, 1.05), 0.7), "death": ("mob.enderdragon.death", 1.0, 0.7)},
+    "centaur": {"ambient": ("mob.horse.breathe", (0.85, 1.0), 0.9), "hurt": ("mob.horse.hit", (0.85, 1.0), 0.6),
+                "death": ("mob.horse.death", (0.85, 0.95), 0.7), "step": ("mob.horse.gallop", (0.95, 1.1), 0.35),
+                **trader(TRADER_VOICE, (0.75, 0.85))},
+    "minotaur": {"ambient": ("mob.ravager.ambient", (0.85, 1.0), 1.0), "hurt": ("mob.ravager.hurt", (0.85, 1.0), 1.0),
+                 "death": ("mob.ravager.death", (0.8, 0.9), 1.0), "step": ("mob.ravager.step", (0.9, 1.0), 0.6)},
+    # A distant winged moan; blows ring on stone
+    "gargoyle": {"ambient": ("mob.phantom.idle", (0.5, 0.65), 4.0), "hurt": ("dig.stone", (0.6, 0.8), 1.0),
+                 "death": ("mob.irongolem.death", (0.8, 0.9), 0.9)},
+    "giant_snake": {"ambient": ("mob.cat.hiss", (0.5, 0.65), 1.2), "hurt": ("mob.cat.hiss", (0.7, 0.85), 1.5),
+                    "death": ("mob.spider.death", (0.55, 0.65), 1.0), "step": ("step.sand", (0.6, 0.8), 0.25)},
+    "harpy": {"ambient": ("mob.goat.ambient.screamer", (1.4, 1.65), 0.5), "hurt": ("mob.fox.screech", (1.1, 1.3), 0.8),
+              "death": ("mob.goat.death.screamer", (1.35, 1.5), 0.8)},
+    # Creaking timber
+    "treant": {"ambient": ("mob.creaking.ambient", (0.55, 0.7), 1.0), "hurt": ("dig.wood", (0.5, 0.65), 1.0),
+               "death": ("mob.creaking.death", (0.55, 0.65), 1.0), "step": ("mob.creaking.step", (0.55, 0.7), 0.9)},
+    # The mod's first mobs
+    "overworld_dragon": {"ambient": ("mob.enderdragon.growl", (0.85, 1.0), 0.5),
+                         "hurt": ("mob.enderdragon.hit", (0.95, 1.05), 0.6), "death": ("mob.enderdragon.death", 1.1, 0.6)},
+    "boar": {"ambient": ("mob.pig.say", (0.6, 0.75), 0.9), "hurt": ("mob.hoglin.hurt", (1.2, 1.35), 0.8),
+             "death": ("mob.hoglin.death", (1.25, 1.35), 0.8), "step": ("mob.pig.step", 1.0, 0.15)},
+    "orc": {"ambient": ("mob.piglin_brute.ambient", (0.7, 0.85), 0.8), "hurt": ("mob.piglin_brute.hurt", (0.7, 0.85), 0.9),
+            "death": ("mob.piglin_brute.death", (0.7, 0.8), 0.9), "step": ("mob.piglin_brute.step", (0.8, 1.0), 0.3)},
+    "wizard": {"ambient": ("mob.evocation_illager.ambient", (1.1, 1.25), 0.7),
+               "hurt": ("mob.evocation_illager.hurt", (1.1, 1.25), 0.9),
+               "death": ("mob.evocation_illager.death", (1.1, 1.2), 0.9)},
 }
 
 # Trophy items dropped by the races, used to craft the road to the End.
@@ -450,7 +529,7 @@ def trade_tables() -> dict[str, dict]:
             (2, [trade([("paper", 24)], [(EMERALD, 1)], 12), trade([("book", 4)], [(EMERALD, 1)], 12),
                  trade([(GOLD, 3)], [(EMERALD, 1)], 12)]),
             (3, [trade([(EMERALD, 1)], [("lapis_lazuli", 6)], 12), trade([(EMERALD, 2)], [("experience_bottle", 3)], 8),
-                 trade([(EMERALD, 4)], [("spectral_arrow", 8)], 8), trade([(EMERALD, 3)], [("glowstone_dust", 8)], 8)]),
+                 trade([(EMERALD, 2)], [("arrow", 24)], 8), trade([(EMERALD, 3)], [("glowstone_dust", 8)], 8)]),
             (2, [trade([(EMERALD, 5)], [("ender_pearl", 1)], 6),
                  trade([(EMERALD, 6), ("ender_pearl", 1)], [("ender_eye", 1)], 6),
                  trade([(EMERALD, 9)], [("golden_apple", 1)], 4)]),
@@ -498,7 +577,11 @@ def dark(max_light: int = 7) -> dict:
 
 
 def spawn_rules() -> dict[str, tuple[str, list]]:
-    ow_monster = biome_all(biome_any("overworld"), biome_any("monster"))
+    # Everywhere vanilla monsters walk ("monster" is an overworld-only tag), plus the ice
+    # plains, which vanilla leaves to strays. Mushroom islands and the Deep Dark stay quiet.
+    ow_monster = biome_any("monster", "ice_plains", "ice")
+    ow_caves = biome_all(biome_any("overworld", "overworld_generation"),
+                         *({"test": "has_biome_tag", "operator": "!=", "value": t} for t in ("deep_dark", "mooshroom_island")))
     rules: dict[str, tuple[str, list]] = {}
     rules["goblin"] = ("monster", [
         {"minecraft:spawns_on_surface": {}, "minecraft:brightness_filter": dark(),
@@ -508,7 +591,7 @@ def spawn_rules() -> dict[str, tuple[str, list]]:
         {"minecraft:spawns_underground": {}, "minecraft:brightness_filter": dark(),
          "minecraft:difficulty_filter": {"min": "easy", "max": "hard"}, "minecraft:weight": {"default": 60},
          "minecraft:herd": {"min_size": 1, "max_size": 3}, "minecraft:density_limit": {"underground": 8},
-         "minecraft:biome_filter": biome_all(biome_any("overworld"), {"test": "has_biome_tag", "operator": "!=", "value": "deep_dark"})},
+         "minecraft:biome_filter": ow_caves},
     ])
     rules["dark_elf"] = ("monster", [
         {"minecraft:spawns_on_surface": {}, "minecraft:brightness_filter": dark(),
@@ -516,9 +599,9 @@ def spawn_rules() -> dict[str, tuple[str, list]]:
          "minecraft:herd": {"min_size": 1, "max_size": 3}, "minecraft:density_limit": {"surface": 4},
          "minecraft:biome_filter": biome_any("roofed", "taiga", "pale_garden", "forest", "dappled_forest")},
         {"minecraft:spawns_underground": {}, "minecraft:brightness_filter": dark(),
-         "minecraft:difficulty_filter": {"min": "easy", "max": "hard"}, "minecraft:weight": {"default": 35},
+         "minecraft:difficulty_filter": {"min": "easy", "max": "hard"}, "minecraft:weight": {"default": 28},
          "minecraft:herd": {"min_size": 1, "max_size": 2}, "minecraft:density_limit": {"underground": 4},
-         "minecraft:biome_filter": biome_any("caves", "deep_dark", "lush_caves", "dripstone_caves")},
+         "minecraft:biome_filter": ow_caves},
     ])
     rules["vampire"] = ("monster", [
         {"minecraft:spawns_on_surface": {}, "minecraft:brightness_filter": dark(),
@@ -540,7 +623,7 @@ def spawn_rules() -> dict[str, tuple[str, list]]:
         {"minecraft:spawns_underground": {}, "minecraft:brightness_filter": dark(),
          "minecraft:difficulty_filter": {"min": "easy", "max": "hard"}, "minecraft:weight": {"default": 20},
          "minecraft:herd": {"min_size": 1, "max_size": 2}, "minecraft:density_limit": {"underground": 3},
-         "minecraft:biome_filter": biome_any("dripstone_caves", "caves")},
+         "minecraft:biome_filter": biome_all(biome_any("caves"), ow_caves)},
     ])
     rules["giant_snake"] = ("monster", [
         {"minecraft:spawns_on_surface": {}, "minecraft:weight": {"default": 34},
@@ -597,31 +680,31 @@ def spawn_rules() -> dict[str, tuple[str, list]]:
     rules["high_elf"] = ("animal", [
         {"minecraft:spawns_on_surface": {}, "minecraft:spawns_on_block_filter": "minecraft:grass_block",
          "minecraft:brightness_filter": {"min": 7, "max": 15, "adjust_for_weather": False},
-         "minecraft:weight": {"default": 4}, "minecraft:herd": {"min_size": 1, "max_size": 3},
+         "minecraft:weight": {"default": 8}, "minecraft:herd": {"min_size": 1, "max_size": 3},
          "minecraft:density_limit": {"surface": 3},
-         "minecraft:biome_filter": biome_any("plains", "meadow", "cherry_grove", "birch")},
+         "minecraft:biome_filter": biome_any("plains", "meadow", "cherry_grove", "birch", "flower_forest")},
     ])
     rules["wood_elf"] = ("animal", [
         {"minecraft:spawns_on_surface": {}, "minecraft:spawns_on_block_filter": "minecraft:grass_block",
-         "minecraft:weight": {"default": 6}, "minecraft:herd": {"min_size": 2, "max_size": 3},
+         "minecraft:weight": {"default": 8}, "minecraft:herd": {"min_size": 2, "max_size": 3},
          "minecraft:density_limit": {"surface": 4},
          "minecraft:biome_filter": biome_any("forest", "taiga", "jungle", "roofed", "dappled_forest")},
     ])
     rules["druid"] = ("animal", [
         {"minecraft:spawns_on_surface": {}, "minecraft:spawns_on_block_filter": "minecraft:grass_block",
-         "minecraft:weight": {"default": 3}, "minecraft:herd": {"min_size": 1, "max_size": 2},
+         "minecraft:weight": {"default": 6}, "minecraft:herd": {"min_size": 1, "max_size": 2},
          "minecraft:density_limit": {"surface": 2},
          "minecraft:biome_filter": biome_any("forest", "swamp", "roofed", "flower_forest", "dappled_forest")},
     ])
     rules["centaur"] = ("animal", [
         {"minecraft:spawns_on_surface": {}, "minecraft:spawns_on_block_filter": "minecraft:grass_block",
-         "minecraft:weight": {"default": 6}, "minecraft:herd": {"min_size": 2, "max_size": 4},
+         "minecraft:weight": {"default": 9}, "minecraft:herd": {"min_size": 2, "max_size": 4},
          "minecraft:density_limit": {"surface": 4},
          "minecraft:biome_filter": biome_any("plains", "savanna", "meadow")},
     ])
     rules["treant"] = ("animal", [
         {"minecraft:spawns_on_surface": {}, "minecraft:spawns_on_block_filter": "minecraft:grass_block",
-         "minecraft:weight": {"default": 3}, "minecraft:herd": {"min_size": 1, "max_size": 1},
+         "minecraft:weight": {"default": 4}, "minecraft:herd": {"min_size": 1, "max_size": 1},
          "minecraft:density_limit": {"surface": 1},
          "minecraft:biome_filter": biome_any("forest", "roofed", "taiga", "jungle", "dappled_forest", "cherry_grove")},
     ])
@@ -631,10 +714,12 @@ def spawn_rules() -> dict[str, tuple[str, list]]:
 # Vanilla hostiles: share of the original weight they keep (End endermen keep 100%).
 VANILLA_SCALE = {
     "zombie": 0.1, "skeleton": 0.1, "creeper": 0.12, "spider": 0.1, "witch": 0.25, "husk": 0.1, "stray": 0.1,
-    "bogged": 0.15, "drowned": 0.25, "parched": 0.15, "frostbite": 0.15, "camel_husk": 0.2, "cave_spider": 0.25,
+    "bogged": 0.15, "drowned": 0.25, "parched": 0.15, "frostbite": 0.1, "camel_husk": 0.2, "cave_spider": 0.25,
     "slime": 0.5, "enderman": 0.15, "zombie_pigman": 0.2, "piglin": 0.35, "hoglin": 0.25, "ghast": 0.25,
     "magma_cube": 0.25,
 }
+# No race lives in the water, so weight alone would leave the drowned as common as ever.
+VANILLA_DENSITY = {"drowned": 2}
 
 
 # ---------------------------------------------------------------------------
@@ -766,12 +851,8 @@ def build_entity(rid: str, r: dict, skins: list[str]) -> dict:
     if r.get("burns"):
         comps["minecraft:burns_in_daylight"] = {}
         comps["minecraft:behavior.flee_sun"] = {"priority": 2, "speed_multiplier": 1.1}
-    if r.get("teleports"):
-        comps["minecraft:teleport"] = {
-            "random_teleports": True, "max_random_teleport_time": 40, "random_teleport_cube": [20, 10, 20],
-            "target_distance": 24, "target_teleport_chance": 0.04, "light_teleport_chance": 0.01,
-            "dark_teleport_chance": 0.02,
-        }
+    if kind in ("dragon", "treant"):
+        comps["minecraft:ambient_sound_interval"] = {"event_name": "ambient", "value": 14, "range": 18}
     if kind in ("dragon", "harpy"):
         comps["minecraft:damage_sensor"] = {"triggers": [{"cause": "fall", "deals_damage": "no"}]}
     if kind == "dragon":
@@ -834,12 +915,14 @@ def build_entity(rid: str, r: dict, skins: list[str]) -> dict:
         awake = flyer_components(r, (2, 8))
         awake.update(attack_style(r, "melee"))
         awake["minecraft:damage_sensor"] = {"triggers": [{"cause": "fall", "deals_damage": "no"}]}
+        awake["minecraft:ambient_sound_interval"] = {"event_name": "ambient", "value": 8, "range": 16}
         groups[ev("awake")] = awake
         groups[ev("petrified")] = {
             "minecraft:physics": {},
             "minecraft:movement.basic": {},
             "minecraft:navigation.walk": {"avoid_water": True},
             "minecraft:movement": {"value": 0.0},
+            "minecraft:ambient_sound_interval": {"event_name": "ambient", "value": 600, "range": 600},
             "minecraft:knockback_resistance": {"value": 1.0},
             "minecraft:damage_sensor": {"triggers": [
                 {"cause": "fall", "deals_damage": "no"},
@@ -881,6 +964,11 @@ def build_entity(rid: str, r: dict, skins: list[str]) -> dict:
     events["minecraft:entity_spawned"] = {"sequence": spawn_seq}
     events[ev("become_garrison")] = {"remove": {"component_groups": [ev("wild")]},
                                      "add": {"component_groups": [ev("garrison")]}}
+
+    if rid in GUARDIANS:
+        groups[ev("guardian")] = {"minecraft:boss": {"should_darken_sky": False, "hud_range": 55 if boss else 32,
+                                                     "name": GUARDIANS[rid]}}
+        events[ev("become_guardian")] = {"add": {"component_groups": [ev("guardian")]}}
 
     if friendly:
         groups[ev("angry")] = {
@@ -1022,8 +1110,8 @@ def animations() -> dict:
             "jaw": {"rotation": [f"{SWING} * 40", 0, 0]},
             "hood": {"rotation": [f"-{SWING} * 10", 0, 0]},
         }},
-        # Wyrms
-        a("dragon_fly"): {"loop": True, "bones": {
+        # Wyrms: one wingbeat every 1.5 seconds, heard as well as seen
+        a("dragon_fly"): {"loop": True, "animation_length": 1.5, "sound_effects": {"0.75": {"effect": "flap"}}, "bones": {
             "wing_l": {"rotation": [0, 0, "math.sin(q.life_time * 240) * 30"]},
             "wing_l_tip": {"rotation": [0, 0, "math.sin(q.life_time * 240 - 50) * 22"]},
             "wing_r": {"rotation": [0, 0, "-math.sin(q.life_time * 240) * 30"]},
@@ -1243,6 +1331,17 @@ def patch_item_textures(entries: dict[str, str]) -> None:
     write_json(path, data)
 
 
+def write_sounds() -> None:
+    """Resource-pack sounds.json: entity voices (merged with vanilla's by the game)."""
+    entities = {}
+    for rid, voice in VOICES.items():
+        events = {}
+        for event, (sound, pitch, volume) in voice.items():
+            events[event] = {"sound": sound, "pitch": list(pitch) if isinstance(pitch, tuple) else pitch, "volume": volume}
+        entities[f"{NS}:{rid}"] = {"volume": 1.0, "pitch": [0.9, 1.1], "events": events}
+    write_json(RP / "sounds.json", {"entity_sounds": {"entities": entities}})
+
+
 # ---------------------------------------------------------------------------
 # Vanilla spawn-rule overrides
 # ---------------------------------------------------------------------------
@@ -1274,6 +1373,10 @@ def build_vanilla_overrides() -> int:
             wt = cond.get("minecraft:weight")
             if isinstance(wt, dict) and isinstance(wt.get("default"), (int, float)):
                 wt["default"] = max(1, int(math.ceil(wt["default"] * factor)))
+            limit = cond.get("minecraft:density_limit")
+            if mob in VANILLA_DENSITY and isinstance(limit, dict):
+                for where, cap in limit.items():
+                    limit[where] = min(cap, VANILLA_DENSITY[mob])
         write_json(BP / "spawn_rules" / f"{mob}.json", data)
         n += 1
     return n
@@ -1382,6 +1485,8 @@ def main() -> None:
             "render_controllers": [rc_name],
             "spawn_egg": {"base_color": r["egg"][0], "overlay_color": r["egg"][1]},
         }
+        if r["kind"] == "dragon":
+            desc["sound_effects"] = {"flap": "mob.enderdragon.flap"}
         if geo.render_scale != 1.0:
             desc["scripts"]["scale"] = str(geo.render_scale)
         write_json(RP / "entity" / f"{rid}.entity.json", {"format_version": "1.10.0",
@@ -1415,6 +1520,8 @@ def main() -> None:
     write_json(RP / "animations" / ANIM_FILE, animations())
     write_json(RP / "render_controllers" / RC_FILE, {"format_version": "1.10.0",
                                                      "render_controllers": render_controllers})
+
+    write_sounds()
 
     # Loot, trades, spawn rules
     for rid, table in loot_tables().items():

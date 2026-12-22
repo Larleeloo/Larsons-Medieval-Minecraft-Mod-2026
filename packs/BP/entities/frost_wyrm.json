@@ -52,6 +52,13 @@
           "priority": 5,
           "speed_multiplier": 1.0
         }
+      },
+      "larsons_medieval:guardian": {
+        "minecraft:boss": {
+          "should_darken_sky": false,
+          "hud_range": 55,
+          "name": "Hrimfang the Frost Wyrm"
+        }
       }
     },
     "components": {
@@ -166,6 +173,11 @@
         ]
       },
       "minecraft:freezing_immune": {},
+      "minecraft:ambient_sound_interval": {
+        "event_name": "ambient",
+        "value": 14,
+        "range": 18
+      },
       "minecraft:damage_sensor": {
         "triggers": [
           {
@@ -209,6 +221,13 @@
         "add": {
           "component_groups": [
             "larsons_medieval:garrison"
+          ]
+        }
+      },
+      "larsons_medieval:become_guardian": {
+        "add": {
+          "component_groups": [
+            "larsons_medieval:guardian"
           ]
         }
       }

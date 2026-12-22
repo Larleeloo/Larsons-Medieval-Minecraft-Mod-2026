@@ -294,8 +294,9 @@ def iround(v):
 
 
 # ---------------------------------------------------------------------------
-# 1. Goblin Warren: a lumpy earthen mound full of tunnels, crooked stilt
-#    lookouts, a spiked palisade, skull totems and junk heaps.
+# 1. Goblin Warren: tunnels and dens inside a colossal goblin head of mud and
+#    moss (you walk in through the grin), crooked stilt lookouts, a spiked
+#    palisade, patchwork tents, skull totems and junk heaps.
 # ---------------------------------------------------------------------------
 GOB_GROUND = Mix(("coarse_dirt", 4), ("podzol", 3), ("grass_path", 2), ("grass_block", 3), ("dirt_with_roots", 1),
                  scale=3.0, seed=1)
@@ -303,9 +304,9 @@ GOB_EARTH = Mix(("grass_block", 6), ("moss_block", 2), ("podzol", 2), ("coarse_d
                 scale=2.5, seed=2)
 
 
-def stilt_lookout(p: Piece, cx, cz, y0, h, salt=0, roof="spruce_stairs", deck="spruce_planks"):
-    """Crooked goblin lookout: leaning log stilts, a plank deck with a
-    trapdoor rail, a lopsided pyramid roof and a lantern."""
+def stilt_lookout(p: Piece, cx, cz, y0, h, salt=0, roof="planks"):
+    """Crooked goblin lookout: leaning log stilts and a railed plank deck
+    under a patched plank roof, a straw hat or a striped canopy."""
     rng = random.Random(p.seed + salt)
     lean = (rng.uniform(-1.2, 1.2), rng.uniform(-1.2, 1.2))
     for sx_, sz_ in ((-2, -2), (2, -2), (2, 2), (-2, 2)):
@@ -314,7 +315,7 @@ def stilt_lookout(p: Piece, cx, cz, y0, h, salt=0, roof="spruce_stairs", deck="s
         p.put(p.capsule(bot, top, 0.55), log("spruce_log"))
     yd = y0 + h
     dx, dz = int(round(cx + lean[0])), int(round(cz + lean[1]))
-    p.fill(dx - 3, yd, dz - 3, dx + 3, yd, dz + 3, blk(deck))
+    p.fill(dx - 3, yd, dz - 3, dx + 3, yd, dz + 3, Mix(("spruce_planks", 4), ("dark_oak_planks", 1), scale=0, seed=salt))
     for x in range(dx - 3, dx + 4):
         for z in (dz - 3, dz + 3):
             p.set(x, yd + 1, z, blk("spruce_fence"))
@@ -324,75 +325,190 @@ def stilt_lookout(p: Piece, cx, cz, y0, h, salt=0, roof="spruce_stairs", deck="s
     for x, z in ((dx - 3, dz - 3), (dx + 3, dz - 3), (dx + 3, dz + 3), (dx - 3, dz + 3)):
         for y in range(yd + 1, yd + 4):
             p.set(x, y, z, log("spruce_log"))
-    roof_mask = np.zeros(p.g.shape, dtype=bool)
-    for k in range(5):
-        r = 4 - k
-        roof_mask |= p.box(dx - r, yd + 4 + k, dz - r, dx + r, yd + 4 + k, dz + r)
-    p.put(roof_mask, Mix(("spruce_planks", 3), ("dark_oak_planks", 2), ("mossy_cobblestone", 1), scale=0, seed=salt))
-    p.roof_stairs(roof_mask, roof)
-    p.set(dx, yd + 9, dz, blk("spruce_fence"))
-    p.set(dx, yd + 10, dz, blk("skeleton_skull", facing_direction=1))
+    if roof == "straw":
+        cap = p.cone(dx, dz, 5.6, yd + 4, 0.5, yd + 11)
+        p.put(cap, Mix(("hay_block", 5), ("brown_wool", 1), scale=0, seed=salt))
+        p.carve(p.cone(dx, dz, 4.0, yd + 4, 0.0, yd + 8))
+        peak = yd + 12
+    elif roof == "canopy":
+        cap = p.cone(dx, dz, 5.2, yd + 4, 1.0, yd + 8)
+        slices = (np.floor((p.ang(dx, dz) + math.pi) / (math.pi / 6)).astype(int) % 2) == 0
+        p.put(cap, blk("red_wool"))
+        p.put(cap & slices, blk("yellow_wool"))
+        p.carve(p.cone(dx, dz, 4.2, yd + 4, 0.0, yd + 7))
+        peak = yd + 9
+    else:
+        cap = np.zeros(p.g.shape, dtype=bool)
+        for k in range(5):
+            r = 4 - k
+            cap |= p.box(dx - r, yd + 4 + k, dz - r, dx + r, yd + 4 + k, dz + r)
+        p.put(cap, Mix(("spruce_planks", 3), ("dark_oak_planks", 2), ("mossy_cobblestone", 1), scale=0, seed=salt))
+        p.roof_stairs(cap, "spruce_stairs")
+        peak = yd + 9
+    p.set(dx, peak, dz, blk("spruce_fence"))
+    p.set(dx, peak + 1, dz, blk("skeleton_skull", facing_direction=1))
     p.set(dx, yd + 3, dz, blk("iron_chain"))
     p.set(dx, yd + 2, dz, blk("lantern", hanging=True))
     p.set(dx + 1, yd + 1, dz - 1, blk("barrel", facing_direction=1, open_bit=False))
     return dx, yd, dz
 
 
+def plank_bridge(p: Piece, a, b, sag=2.0):
+    """Sagging plank bridge between two lookout decks; opens their railings."""
+    (ax, ay, az), (bx, by, bz) = a, b
+    steps = int(max(abs(bx - ax), abs(bz - az)))
+    for i in range(3, steps - 2):
+        t = i / steps
+        x, z = iround(ax + (bx - ax) * t), iround(az + (bz - az) * t)
+        y = iround(ay + (by - ay) * t - sag * math.sin(math.pi * t))
+        for ox, oz in ((0, 0), (1, 0) if abs(bz - az) > abs(bx - ax) else (0, 1)):
+            if p.empty(x + ox, y, z + oz):
+                p.set(x + ox, y, z + oz, slab("spruce_slab", top=True))
+            for k in (1, 2):
+                if "fence" in (p.name_at(x + ox, y + k, z + oz) or ""):
+                    p.set(x + ox, y + k, z + oz, AIR)
+
+
+GOB_SKIN = Mix(("lime_terracotta", 4), ("moss_block", 3), ("green_terracotta", 3), ("mossy_cobblestone", 1),
+               scale=2.2, seed=3)
+GOB_BROW = Mix(("green_terracotta", 4), ("mossy_cobblestone", 1), ("moss_block", 1), scale=0, seed=4)
+GOB_DUG = Mix(("packed_mud", 2), ("dirt", 3), ("dirt_with_roots", 1), ("cobblestone", 1), scale=1.5, seed=8)
+
+
+def goblin_ear(p: Piece, base, tip, width, skin, inner):
+    """Long pointed ear: a tapering blade in the x-y plane, cupped in front."""
+    (bx, by, bz), (tx, ty, tz) = base, tip
+    ax, ay = tx - bx, ty - by
+    ll = math.hypot(ax, ay)
+    t = ((p.X - bx) * ax + (p.Y - by) * ay) / (ll * ll)
+    q = np.abs((p.X - bx) * ay - (p.Y - by) * ax) / ll
+    w = width * np.clip(1 - np.clip(t, 0, 1), 0, 1) ** 0.75 + 0.3
+    zc = bz + t * (tz - bz)
+    blade = (t >= -0.15) & (t <= 1) & (q <= w) & (np.abs(p.Z - zc) <= 1.1 + 0.6 * (1 - t))
+    p.put(blade, skin)
+    front = blade & ~p.shift(blade, 0, 0, -1)
+    p.put(front & (q <= w * 0.5) & (t > 0.08) & (t < 0.8), inner)
+
+
 def build_goblin():
-    p = Piece("races/goblin_core", 60, 36, 60)
+    p = Piece("races/goblin_core", 60, 46, 60)
     c = 30
     disc = site(p, c, c, 29, GOB_GROUND)
-    # the mound: a lumpy heightfield
     X2, Z2 = np.indices((p.sx, p.sz))
     d = np.sqrt((X2 - c) ** 2 + (Z2 - c) ** 2)
-    n = p.noise2(5.0, 1)
-    hmap = 13.0 * np.clip(1 - (d / (17 + 3 * n)) ** 2, 0, 1) ** 0.75 + 2.5 * (p.noise2(3.0, 2) - 0.5)
-    mound = p.heightfield(hmap) & (p.Y >= 1) & col_mask(p, d < 22)
-    p.put(mound, blk("dirt"))
-    p.put(p.top_of(mound), GOB_EARTH)
-    # boulders poking out of the mound
-    for a in range(0, 360, 51):
-        r = 13 + (a % 3)
-        bx, bz = c + r * math.cos(math.radians(a)), c + r * math.sin(math.radians(a))
-        p.put(p.ellipsoid(bx, 2, bz, 2.2, 1.8, 2.0), Mix(("mossy_cobblestone", 2), ("cobblestone", 2), ("andesite", 1),
-                                                        scale=0, seed=a))
+    # the warren is dug into a colossal goblin head of mud and moss that glares south
+    n = p.noise(3.0, 5)
+    skull = p.ellipsoid(c, 7.0, c - 1, 14.5 + n, 14.5 + n, 14.0 + n)
+    jaw = p.ellipsoid(c, 2.5, c + 5, 11.5, 6.5, 11.0)
+    head = (skull | jaw) & (p.Y >= 1)
+    p.put(head, blk("dirt"))
+    skin = p.shell(head, 2)
+    p.put(skin, GOB_SKIN)
+    # overgrown scalp: the back of the head is a grassy hillock
+    p.put(p.top_of(head) & ((p.Y >= 15) | (p.Z < c - 2)), GOB_EARTH)
+    skirt = p.heightfield(5.0 * np.clip(1 - (d - 12) / 9, 0, 1) * (0.5 + p.noise2(4.0, 2))) & (p.Y >= 1)
+    p.put(skirt & (p.Z < c + 4) & ~head & col_mask(p, d < 22), GOB_EARTH)
+
     # warren: central hall, side dens, tunnels to four entrances
-    hall = p.ellipsoid(c, 1.5, c, 8.5, 6.0, 8.5) & (p.Y >= 1)
-    dens = [(c + 9, c - 7, 4.5), (c - 9, c - 6, 4.0), (c - 7, c + 9, 4.5), (c + 8, c + 9, 4.0)]
+    hall = p.ellipsoid(c, 1.5, c, 8.5, 7.0, 8.5) & (p.Y >= 1)
+    dens = [(c + 9, c - 7, 4.5), (c - 9, c - 6, 4.0), (c - 8, c + 6, 3.6), (c + 8, c + 6, 3.6)]
     rooms = hall.copy()
     for dx, dz, r in dens:
         rooms |= p.ellipsoid(dx, 1.0, dz, r, 3.6, r) & (p.Y >= 1)
     tunnels = np.zeros(p.g.shape, dtype=bool)
-    for a in (0, 90, 180, 270):
+    for a in (0, 180, 270):
         ex, ez = c + 26 * math.cos(math.radians(a)), c + 26 * math.sin(math.radians(a))
         tunnels |= p.curve([(c, 2.2, c), ((c + ex) / 2 + 3 * math.sin(math.radians(a)), 2.2,
                                           (c + ez) / 2 + 3 * math.cos(math.radians(a))), (ex, 2.2, ez)], 1.7)
     for dx, dz, r in dens:
         tunnels |= p.capsule((c, 2.0, c), (dx, 2.0, dz), 1.5)
-    cav = (rooms | tunnels) & (p.Y >= 1)
-    # line the cave with packed mud / cobble so it reads as dug out
-    lining = p.dilate2d(cav, 1) & ~cav & mound
-    p.put(p.shift(cav, 0, 1, 0) & ~cav & mound, Mix(("packed_mud", 2), ("dirt", 3), ("cobblestone", 1), scale=1.5, seed=7))
-    p.put(lining, Mix(("packed_mud", 2), ("dirt", 3), ("dirt_with_roots", 1), ("cobblestone", 1), scale=1.5, seed=8))
-    p.carve(cav)
-    p.put(p.shift(cav, 0, -1, 0) & (p.Y == 0), Mix(("coarse_dirt", 3), ("grass_path", 2), ("packed_mud", 1),
-                                                    scale=0, seed=9))
-    # timber props along tunnels and hall (posts + beams)
+    # the grin: a wide mouth that is also the front gate
+    gx = np.abs(p.X - c)
+    maw = (gx <= 8) & (p.Y >= 1) & (p.Y <= 5.6 - 0.02 * gx ** 2) & (p.Y >= 0.045 * gx ** 2 - 0.4) & (p.Z >= c + 6)
+    # the loft behind the eyes, reached by a stair from the hall
+    loft = p.ellipsoid(c - 1, 9.4, c + 4.5, 9.5, 5.2, 6.0) & (p.Y >= 10)
+    cav = (rooms | tunnels | maw) & (p.Y >= 1)
+    near = p.dilate2d(cav, 1) | p.shift(cav, 0, 1, 0) | p.dilate2d(loft, 1) | p.shift(loft, 0, 1, 0) | p.shift(loft, 0, -1, 0)
+    p.put(near & ~cav & ~loft & head & ~skin, GOB_DUG)
+    p.carve(cav | loft)
+    p.put(p.shift(loft, 0, -1, 0) & (p.Y == 9), Mix(("spruce_planks", 3), ("dark_oak_planks", 1), scale=0, seed=6))
+    p.put(p.shift(cav, 0, -1, 0) & (p.Y == 0) & col_mask(p, d < 24), Mix(("coarse_dirt", 3), ("grass_path", 2),
+                                                                        ("packed_mud", 1), scale=0, seed=9))
+    # gums, tongue and teeth
+    lips = p.dilate2d(maw, 1) | p.shift(maw, 0, 1, 0)
+    p.put(lips & ~maw & head & (p.Z >= c + 9), Mix(("red_terracotta", 3), ("brown_terracotta", 1), scale=0, seed=10))
+    for z in range(c + 8, c + 25):
+        for x in range(c - 1, c + 2):
+            p.set(x, 0, z, blk("pink_terracotta") if x == c else blk("red_terracotta"))
+    lip_z = {}
+    for x in range(c - 8, c + 9):
+        zs = np.argwhere(head[x, 5, :])
+        lip_z[x] = int(zs.max()) if len(zs) else c + 13
+    for x in range(c - 7, c + 8):
+        off = abs(x - c)
+        zf = lip_z[x] - 1
+        roof_y = int(5.6 - 0.02 * off * off)
+        if off % 2 == 0 and off != 0:
+            for y in range(roof_y - (1 if off != 4 else 2), roof_y + 1):
+                p.set(x, y, zf, blk("bone_block"))
+        if off == 5:
+            low = int(max(1, 0.045 * off * off - 0.4)) if off > 5 else 1
+            for y in range(low, low + 3):
+                p.set(x, y, zf, blk("bone_block"))
+            p.set(x, low + 3, zf, blk("calcite"))
+    # brow, eyes, hooked nose with a wart
+    for s in (-1, 1):
+        ex, ey, ez = c + s * 5.5, 11.5, c + 11.0
+        socket = p.ellipsoid(ex, ey, ez + 1.0, 3.6, 2.9, 4.0) & (p.Z >= c + 8)
+        p.put(socket & (head | (p.Z >= c + 9)), AIR)
+        ball = p.ellipsoid(ex, ey, ez - 0.4, 3.4, 2.7, 2.2)
+        p.put(ball, blk("ochre_froglight"))
+        pupil = p.ellipsoid(ex - s * 0.6, ey, ez + 1.4, 0.9, 1.6, 1.2)
+        p.put(pupil & ball, blk("black_concrete"))
+        p.put(p.curve([(c + s * 11.5, 16.0, c + 7.5), (c + s * 6, 14.8, c + 12.5), (c + s * 0.8, 12.6, c + 14.2)], 1.9, 1.5),
+              GOB_BROW)
+        # cheeks push the grin up
+        p.put(p.ellipsoid(c + s * 9.5, 6.5, c + 9.5, 3.2, 2.4, 3.0) & ~maw, GOB_SKIN)
+        goblin_ear(p, (c + s * 12.5, 9.5, c + 2), (c + s * 27.5, 18.0, c - 3), 4.4, GOB_SKIN,
+                   Mix(("pink_terracotta", 2), ("brown_terracotta", 1), scale=0, seed=11))
+    nose = p.curve([(c, 12.0, c + 12), (c, 10.6, c + 17), (c, 8.6, c + 20), (c, 6.9, c + 19.6)], 2.3, 1.3)
+    p.put(nose, Mix(("lime_terracotta", 5), ("lime_wool", 1), scale=0, seed=12))
+    p.put(p.bottom_of(nose), blk("green_terracotta"))
+    p.put(p.sphere(c + 2, 10.6, c + 17.6, 1.0), blk("red_terracotta"))
+    # gold rings through the left ear
+    for (x, yy) in ((c - 19, 9), (c - 22, 12)):
+        for y in range(yy, yy + 4):
+            if p.empty(x, y, c - 1):
+                p.set(x, y, c - 1, blk("iron_chain"))
+        p.set(x, yy - 1, c - 1, blk("gold_block"))
+    # ragged red mohawk along the crown
+    for z in range(c - 13, c + 8):
+        t = (z - (c - 13)) / 20
+        hgt = 2.2 + 3.4 * math.sin(math.pi * t) + 1.4 * ((z * 7) % 3)
+        base = max([y for y in range(1, 28) if head[c, y, z]] or [0])
+        if not base:
+            continue
+        for x in (c - 1, c):
+            for y in range(base, int(base + hgt) + 1):
+                p.set(x, y, z, blk(("red_wool", "red_wool", "orange_wool", "red_terracotta")[(x + y * 3 + z * 5) % 4]))
+
+    # timber props along the hall (posts + beams)
     for a in range(0, 360, 30):
-        r = 7.5
-        x, z = int(round(c + r * math.cos(math.radians(a)))), int(round(c + r * math.sin(math.radians(a))))
-        for y in range(1, 5):
+        x, z = iround(c + 7.5 * math.cos(math.radians(a))), iround(c + 7.5 * math.sin(math.radians(a)))
+        if abs(x - c) < 2 and z > c:
+            continue  # keep the way in from the mouth open
+        for y in range(1, 6):
             if cav[x, y, z]:
                 p.set(x, y, z, log("spruce_log"))
     for k in range(-7, 8):
-        for y in (5, 6):
+        for y in (6, 7):
             if cav[c + k, y, c]:
                 p.set(c + k, y, c, log("spruce_log", "x"))
             if cav[c, y, c + k]:
                 p.set(c, y, c + k, log("spruce_log", "z"))
     # hanging roots and lanterns from the ceilings
-    ceil = p.top_of(cav) & p.shift(p.solid_mask(), 0, -1, 0)
-    for i, (x, y, z) in enumerate(np.argwhere(ceil & (p.Y >= 3))):
+    ceil = p.top_of(cav | loft) & p.shift(p.solid_mask(), 0, -1, 0) & col_mask(p, d < 13)
+    for x, y, z in np.argwhere(ceil & (p.Y >= 3)):
         r = (x * 7 + z * 13 + y) % 23
         if r == 0:
             p.set(x, y, z, blk("lantern", hanging=True))
@@ -407,67 +523,66 @@ def build_goblin():
     tx, tz = c, c - 6
     p.fill(tx - 1, 1, tz - 1, tx + 1, 1, tz, blk("mossy_cobblestone"))
     p.set(tx, 2, tz, stair("cobblestone_stairs", "n"))
-    p.set(tx - 1, 2, tz - 1, blk("bone_block"))
-    p.set(tx + 1, 2, tz - 1, blk("bone_block"))
-    p.set(tx - 1, 3, tz - 1, blk("skeleton_skull", facing_direction=1))
-    p.set(tx + 1, 3, tz - 1, blk("skeleton_skull", facing_direction=1))
+    for s in (-1, 1):
+        p.set(tx + s, 2, tz - 1, blk("bone_block"))
+        p.set(tx + s, 3, tz - 1, blk("skeleton_skull", facing_direction=1))
     p.set(tx, 2, tz - 1, blk("gold_block"))
     p.chest(tx + 2, 1, tz, "s", loot("goblin"))
-    p.chest(c - 6, 1, c + 2, "e", loot("goblin"))
-    for x, z in ((c + 5, c + 4), (c + 6, c + 3), (c - 5, c - 4), (c + 4, c - 5)):
+    p.chest(c - 6, 1, c - 3, "e", loot("goblin"))
+    for x, z in ((c + 6, c + 3), (c - 5, c - 4), (c + 4, c - 5)):
         p.set(x, 1, z, blk("barrel", facing_direction=1, open_bit=False))
     p.set(c + 6, 2, c + 3, blk("hay_block"))
-    for (dx, dz, r), lt in zip(dens, ("goblin", "goblin", "goblin_hoard", "goblin")):
+    for dx, dz, r in dens:
         p.set(int(dx), 1, int(dz), blk("hay_block"))
-        p.chest(int(dx) + 1, 1, int(dz), "w", loot(lt))
+        p.chest(int(dx) + 1, 1, int(dz), "w", loot("goblin"))
         p.set(int(dx) - 1, 1, int(dz) + 1, blk("web"))
         p.set(int(dx), 1, int(dz) + 1, blk("bone_block"))
         p.marker(int(dx) - 1, 1, int(dz) - 1, "lmrace:goblin:2")
-    # gold glint in the hoard den
-    hx, hz, _ = dens[2]
-    for dx, dz in ((0, -1), (-1, -1), (1, -2)):
-        p.set(int(hx) + dx, 1, int(hz) + dz, blk("gold_block") if dx == 0 else blk("raw_gold_block"))
-    # lookouts on the mound and at the edge
+    # the chief's loft behind the eyes: the hoard, a rug and a look out over the yard
+    p.spiral_stair(c - 5, c + 2, 1, 1, 10, "spruce_stairs", blk("spruce_planks"), support=blk("spruce_planks"),
+                   core=log("spruce_log"))
+    p.chest(c + 4, 10, c + 3, "w", loot("goblin_hoard"))
+    for dx, dz, b in ((5, 2, "gold_block"), (5, 3, "raw_gold_block"), (4, 1, "raw_gold_block"), (4, 2, "gold_block")):
+        p.set(c + dx, 10, c + dz, blk(b))
+    p.set(c + 5, 11, c + 2, blk("raw_gold_block"))
+    for x in range(c, c + 3):
+        for z in range(c + 4, c + 7):
+            p.set(x, 10, z, blk("purple_carpet") if (x + z) % 2 else blk("yellow_carpet"))
+    p.marker(c + 1, 10, c + 5, "lmrace:goblin:2")
+
+    # lookouts behind the ears, with a plank bridge round the back of the head
     tops = []
-    for a, rr, h, s in ((40, 9, 8, 1), (150, 16, 10, 2), (300, 12, 9, 3)):
-        x = c + rr * math.cos(math.radians(a))
-        z = c + rr * math.sin(math.radians(a))
-        y0 = int(max(1, hmap[int(x), int(z)])) if rr < 17 else 1
-        tops.append(stilt_lookout(p, x, z, y0, h, salt=s))
-    # rope bridge between the two hill lookouts
-    (ax, ay, az), (bx, by, bz) = tops[0], tops[2]
-    steps = max(abs(bx - ax), abs(bz - az))
-    for i in range(1, steps):
-        t = i / steps
-        x, z = int(round(ax + (bx - ax) * t)), int(round(az + (bz - az) * t))
-        y = int(round(ay + (by - ay) * t - 2.0 * math.sin(math.pi * t)))
-        if p.empty(x, y, z) or "fence" in (p.name_at(x, y, z) or ""):
-            p.set(x, y, z, slab("spruce_slab", top=True))
-        for k in (1, 2):
-            if "fence" in (p.name_at(x, y + k, z) or ""):
-                p.set(x, y + k, z, AIR)
-    # spiked palisade with two gates, skull totems at the gates
+    for (x, z, h, s, roof) in ((c - 17, c - 13, 13, 2, "straw"), (c + 1, c - 20, 10, 1, "planks"),
+                               (c + 18, c - 12, 16, 3, "canopy")):
+        tops.append(stilt_lookout(p, x, z, 1, h, salt=s, roof=roof))
+    plank_bridge(p, tops[0], tops[1])
+    plank_bridge(p, tops[1], tops[2])
+    # spiked palisade with four gates, skull totems at the gates
     gates = tuple(math.radians(a) for a in (0, 90, 180, 270))
     palisade(p, c, c, 25.5, 1, log("spruce_log"), gates=gates, spike=blk("pointed_dripstone",
                                                                           dripstone_thickness="tip", hanging=False))
     for g in gates:
         for side in (-0.2, 0.2):
-            x = int(round(c + 25.5 * math.cos(g + side)))
-            z = int(round(c + 25.5 * math.sin(g + side)))
+            x, z = iround(c + 25.5 * math.cos(g + side)), iround(c + 25.5 * math.sin(g + side))
             skull_totem(p, x, z, 1, h=4, base=blk("bone_block"))
-    # tents and junk heaps between the palisade and the mound
-    for a, col in ((60, "brown_wool"), (215, "green_wool"), (325, "brown_wool")):
-        x = int(round(c + 20.5 * math.cos(math.radians(a))))
-        z = int(round(c + 20.5 * math.sin(math.radians(a))))
-        cone_tent(p, x, z, 2.6, 1, 5, Mix((col, 4), ("brown_terracotta", 1), scale=0, seed=a),
-                  door={60: "n", 215: "e", 325: "w"}[a])
+    # patchwork tents and junk heaps between the palisade and the head
+    for a, cols in ((118, ("purple_wool", "yellow_wool")), (152, ("orange_wool", "lime_wool")),
+                    (205, ("red_wool", "brown_wool")), (20, ("lime_wool", "purple_wool"))):
+        x, z = iround(c + 20.5 * math.cos(math.radians(a))), iround(c + 20.5 * math.sin(math.radians(a)))
+        cone_tent(p, x, z, 2.7, 1, 5, Mix((cols[0], 3), (cols[1], 2), scale=0, seed=a), trim=blk("brown_wool"),
+                  door={118: "n", 152: "e", 205: "e", 20: "w"}[a])
         p.marker(x, 1, z, "lmrace:goblin:1")
-    for a in (120, 245, 20):
-        x = c + 21 * math.cos(math.radians(a))
-        z = c + 21 * math.sin(math.radians(a))
+    for a in (38, 245, 345):
+        x, z = c + 21 * math.cos(math.radians(a)), c + 21 * math.sin(math.radians(a))
         p.put(p.ellipsoid(x, 0.5, z, 2.2, 1.6, 2.2) & (p.Y >= 1), Mix(("coarse_dirt", 2), ("cobblestone", 1),
                                                                     ("bone_block", 1), scale=0, seed=a))
         p.set(int(x), 3, int(z), blk("skeleton_skull", facing_direction=1))
+    # the stew pot: a tub of something green over the fire
+    kx, kz = c + 9, c + 18
+    p.put(p.cyl(kx, kz, 2.4, 1, 3), blk("polished_blackstone"))
+    p.put(p.cyl(kx, kz, 1.5, 2, 3), blk("verdant_froglight"))
+    for ox, oz in ((3, 0), (-3, 0), (0, 3), (0, -3)):
+        p.set(kx + ox, 1, kz + oz, blk("campfire"))
     scatter(p, disc, ["short_grass", "short_grass", "fern", "brown_mushroom", "dead_bush"], 0.06, salt=1)
     p.marker(c + 3, 1, c + 3, "lmrace:goblin:4")
     for (x, y, z) in tops:
@@ -484,7 +599,7 @@ def build_goblin_wings():
     site(p, 11, 11, 11, GOB_GROUND, wobble=0.3)
     for i in range(0, 4):
         p.set(11, 0, i, blk("grass_path"))
-    stilt_lookout(p, 11, 13, 1, 11, salt=5)
+    stilt_lookout(p, 11, 13, 1, 11, salt=5, roof="canopy")
     p.put(p.ellipsoid(5, 0.5, 17, 2.5, 1.6, 2.0) & (p.Y >= 1), Mix(("coarse_dirt", 2), ("cobblestone", 1), ("bone_block", 1),
                                                                     scale=0, seed=3))
     p.chest(16, 1, 6, "w", loot("goblin"))
@@ -500,12 +615,13 @@ def build_goblin_wings():
     for i in range(0, 6):
         p.set(12, 0, i, blk("grass_path"))
     p.set(12, 1, 12, blk("campfire"))
-    for a, col in ((0, "brown_wool"), (120, "lime_wool"), (240, "brown_wool")):
+    for a, cols in ((0, ("orange_wool", "yellow_wool")), (120, ("lime_wool", "purple_wool")),
+                    (240, ("red_wool", "brown_wool"))):
         x = int(round(12 + 7 * math.cos(math.radians(a + 30))))
         z = int(round(12 + 7 * math.sin(math.radians(a + 30))))
         door = "w" if math.cos(math.radians(a + 30)) > 0.5 else ("e" if math.cos(math.radians(a + 30)) < -0.5 else
                                                                  ("n" if math.sin(math.radians(a + 30)) > 0 else "s"))
-        cone_tent(p, x, z, 2.6, 1, 5, Mix((col, 5), ("green_terracotta", 1), scale=0, seed=a), door=door)
+        cone_tent(p, x, z, 2.6, 1, 5, Mix((cols[0], 3), (cols[1], 2), scale=0, seed=a), trim=blk("brown_wool"), door=door)
     for x in range(3, 9):
         for z in (17, 22):
             p.set(x, 1, z, blk("spruce_fence"))

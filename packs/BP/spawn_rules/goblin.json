@@ -28,16 +28,21 @@
           "surface": 8
         },
         "minecraft:biome_filter": {
-          "all_of": [
-            {
-              "test": "has_biome_tag",
-              "operator": "==",
-              "value": "overworld"
-            },
+          "any_of": [
             {
               "test": "has_biome_tag",
               "operator": "==",
               "value": "monster"
+            },
+            {
+              "test": "has_biome_tag",
+              "operator": "==",
+              "value": "ice_plains"
+            },
+            {
+              "test": "has_biome_tag",
+              "operator": "==",
+              "value": "ice"
             }
           ]
         }
@@ -66,14 +71,28 @@
         "minecraft:biome_filter": {
           "all_of": [
             {
-              "test": "has_biome_tag",
-              "operator": "==",
-              "value": "overworld"
+              "any_of": [
+                {
+                  "test": "has_biome_tag",
+                  "operator": "==",
+                  "value": "overworld"
+                },
+                {
+                  "test": "has_biome_tag",
+                  "operator": "==",
+                  "value": "overworld_generation"
+                }
+              ]
             },
             {
               "test": "has_biome_tag",
               "operator": "!=",
               "value": "deep_dark"
+            },
+            {
+              "test": "has_biome_tag",
+              "operator": "!=",
+              "value": "mooshroom_island"
             }
           ]
         }

@@ -15,7 +15,7 @@
           "adjust_for_weather": false
         },
         "minecraft:weight": {
-          "default": 4
+          "default": 8
         },
         "minecraft:herd": {
           "min_size": 1,
@@ -45,6 +45,11 @@
               "test": "has_biome_tag",
               "operator": "==",
               "value": "birch"
+            },
+            {
+              "test": "has_biome_tag",
+              "operator": "==",
+              "value": "flower_forest"
             }
           ]
         }

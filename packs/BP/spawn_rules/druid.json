@@ -10,7 +10,7 @@
         "minecraft:spawns_on_surface": {},
         "minecraft:spawns_on_block_filter": "minecraft:grass_block",
         "minecraft:weight": {
-          "default": 3
+          "default": 6
         },
         "minecraft:herd": {
           "min_size": 1,

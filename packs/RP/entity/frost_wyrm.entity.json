@@ -35,6 +35,9 @@
       "spawn_egg": {
         "base_color": "#8cc0e0",
         "overlay_color": "#e6f4fc"
+      },
+      "sound_effects": {
+        "flap": "mob.enderdragon.flap"
       }
     }
   }

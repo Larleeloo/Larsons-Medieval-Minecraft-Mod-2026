@@ -1,4 +1,4 @@
-import { world, system, EntityDamageCause, GameMode, ItemStack } from "@minecraft/server";
+import { world, system, Difficulty, EntityDamageCause, GameMode, ItemStack } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
 import { NS } from "./seasons.js";
 import { RACE_STRONGHOLDS } from "./race_sites.js";
@@ -16,6 +16,7 @@ import { RACE_STRONGHOLDS } from "./race_sites.js";
 
 const MARKER_ID = `${NS}:race_marker`;
 const GARRISON_EVENT = `${NS}:become_garrison`;
+const GUARDIAN_EVENT = `${NS}:become_guardian`; // boss bar with the guardian's own name
 const SITES_PROP = `${NS}:race_strongholds_v1`;
 const VISITED_PROP = `${NS}:race_visited_v1`;
 const BOSS_PROP = `${NS}:race_boss`;
@@ -192,7 +193,7 @@ export const RACE_INFO = {
     attitude: "Boss",
     lands: "Stony and jagged peaks, hills and badlands, on a floating island",
     lore: "A violet drake that blinks through space around its floating island and portal ring.",
-    ability: "Void Orbs and Void Pull: it lifts you into the air and lets you fall, and it teleports constantly.",
+    ability: "Void Orbs, Void Pull (it lifts you into the air and lets you fall) and Blink: it folds through space to strike from a new side.",
     drops: "Wyrm Heart, Eyes of Ender, Ender Pearls, obsidian and crying obsidian.",
     arrival: "The island hums with void energy.",
   },
@@ -265,6 +266,7 @@ const BOSSES = {
 const FRIENDLY_TYPES = new Set(
   ["high_elf", "wood_elf", "druid", "centaur", "treant", "neanae"].map(id)
 );
+const HOSTILE_RACES = new Set(RACE_ORDER.filter((race) => !FRIENDLY_TYPES.has(id(race))));
 const RACE_PROJECTILES = new Set(
   ["shadow_bolt", "thorn_bolt", "frost_breath", "void_orb", "ember_breath"].map(id)
 );
@@ -350,6 +352,14 @@ function healthOf(entity) {
     return entity.getComponent("minecraft:health");
   } catch {
     return undefined;
+  }
+}
+
+function isPeaceful() {
+  try {
+    return world.getDifficulty() === Difficulty.Peaceful;
+  } catch {
+    return false;
   }
 }
 
@@ -648,6 +658,7 @@ function spawnBoss(marker, race) {
   }
   enlist(boss);
   try {
+    if (HOSTILE_RACES.has(race)) boss.triggerEvent(GUARDIAN_EVENT);
     boss.nameTag = b.name;
     boss.addTag(BOSS_TAG);
     boss.setDynamicProperty(BOSS_PROP, race);
@@ -691,6 +702,8 @@ function handleMarker(marker) {
     safeRemove(marker);
     return false;
   }
+  // In Peaceful the hostile garrisons sleep on until the difficulty is raised
+  if (HOSTILE_RACES.has(info.race) && isPeaceful()) return false;
   // Vampires posted outdoors wait for nightfall rather than burning on arrival
   if (info.race === "vampire" && isDaylight() && exposedToSky(marker)) return false;
   if (info.kind === "boss") spawnBoss(marker, info.race);
@@ -745,6 +758,35 @@ function sweepSiteMarkers() {
     for (const m of markers) {
       const info = parseMarker(m.nameTag);
       if (info?.kind === "site") handleMarker(m);
+    }
+  }
+}
+
+/**
+ * Peaceful difficulty: hostile races vanish like vanilla monsters do. Garrison members
+ * and guardians leave a marker behind, so the stronghold wakes again on Easy or above.
+ */
+function peacefulTick() {
+  if (!isPeaceful()) return;
+  for (const dimId of ["minecraft:overworld", "minecraft:nether"]) {
+    let mobs;
+    try {
+      mobs = world.getDimension(dimId).getEntities({ families: ["monster"] });
+    } catch {
+      continue;
+    }
+    for (const mob of mobs) {
+      const race = mob.typeId.startsWith(`${NS}:`) ? mob.typeId.slice(NS.length + 1) : "";
+      if (!HOSTILE_RACES.has(race)) continue;
+      try {
+        if (mob.hasTag(GARRISON_TAG)) {
+          const marker = mob.dimension.spawnEntity(MARKER_ID, mob.location, { initialPersistence: true });
+          marker.nameTag = mob.hasTag(BOSS_TAG) ? `lmboss:${race}` : `lmrace:${race}:1`;
+        }
+      } catch {
+        continue; // unloaded: leave it for the next pass
+      }
+      safeRemove(mob);
     }
   }
 }
@@ -1111,8 +1153,52 @@ function frostWyrm(mob, player, now) {
   }
 }
 
+/** An open patch of air, big enough for a wyrm, on a ring around and above a point. */
+function openAir(dim, around, rMin, rMax) {
+  for (let tries = 0; tries < 12; tries++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = rMin + Math.random() * (rMax - rMin);
+    const spot = {
+      x: Math.floor(around.x + Math.cos(a) * r) + 0.5,
+      y: Math.floor(around.y + 3 + Math.random() * 4),
+      z: Math.floor(around.z + Math.sin(a) * r) + 0.5,
+    };
+    let free = true;
+    for (let dx = -2; free && dx <= 2; dx += 2)
+      for (let dz = -2; free && dz <= 2; dz += 2)
+        for (let dy = 0; free && dy <= 2; dy++) {
+          try {
+            free = Boolean(dim.getBlock({ x: spot.x + dx, y: spot.y + dy, z: spot.z + dz })?.isAir);
+          } catch {
+            free = false;
+          }
+        }
+    if (free) return spot;
+  }
+  return undefined;
+}
+
+/** Blink: the drake folds through space to another side of its prey. (The vanilla
+ *  teleport component would drop it off its floating island to the ground below.) */
+function voidBlink(mob, player) {
+  const dim = mob.dimension;
+  const spot = openAir(dim, player.location, 7, 13);
+  if (!spot) return;
+  const from = mob.location;
+  for (let i = 0; i < 4; i++) fx(dim, "minecraft:mob_portal", { x: from.x, y: from.y + 0.5 + i * 0.6, z: from.z });
+  mob.teleport(spot, { facingLocation: player.getHeadLocation() });
+  for (let i = 0; i < 4; i++) fx(dim, "minecraft:mob_portal", { x: spot.x, y: spot.y + 0.5 + i * 0.6, z: spot.z });
+  sfx(dim, "mob.endermen.portal", spot, 1.5, 0.6);
+}
+
 function voidDrake(mob, player, now) {
-  if (dist3(mob.location, player.location) > 16 || !ready(mob, "pull", now)) return;
+  const d = dist3(mob.location, player.location);
+  if (d < 20 && ready(mob, "blink", now)) {
+    cool(mob, "blink", now, 130);
+    voidBlink(mob, player);
+    return;
+  }
+  if (d > 16 || !ready(mob, "pull", now)) return;
   cool(mob, "pull", now, 240);
   if (!canSee(mob, player)) return;
   effect(player, "levitation", 40, 3);
@@ -1544,6 +1630,7 @@ export function initRaceSystems() {
 
   system.runInterval(wakeTick, 40);
   system.runInterval(sweepSiteMarkers, 200);
+  system.runInterval(peacefulTick, 100);
   system.runInterval(abilityTick, 10);
   system.runInterval(chargeTick, 2);
   system.runInterval(projectileTick, 20);
