@@ -47,10 +47,15 @@
             "max": 3.6
           },
           "attack_range": {
-            "min": 0.0,
+            "min": 3.0,
             "max": 18.0
           },
           "speed_multiplier": 0.9
+        },
+        "minecraft:behavior.melee_attack": {
+          "priority": 4,
+          "speed_multiplier": 1.0,
+          "track_target": true
         }
       },
       "larsons_medieval:wild": {
@@ -112,7 +117,18 @@
         "priority": 0
       },
       "minecraft:behavior.hurt_by_target": {
-        "priority": 1
+        "priority": 1,
+        "entity_types": [
+          {
+            "filters": {
+              "test": "is_family",
+              "subject": "other",
+              "operator": "!=",
+              "value": "dark_elf"
+            },
+            "max_dist": 64
+          }
+        ]
       },
       "minecraft:behavior.look_at_player": {
         "priority": 8,
@@ -142,6 +158,31 @@
         "speed_multiplier": 0.8
       },
       "minecraft:annotation.open_door": {},
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "on_damage": {
+              "filters": {
+                "any_of": [
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "operator": "==",
+                    "value": "dark_elf"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "operator": "==",
+                    "value": "shadow_bolt"
+                  }
+                ]
+              }
+            },
+            "deals_damage": "no"
+          }
+        ]
+      },
       "minecraft:behavior.nearest_attackable_target": {
         "priority": 2,
         "reselect_targets": true,

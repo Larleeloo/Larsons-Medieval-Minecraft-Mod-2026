@@ -10,7 +10,8 @@
     "components": {
       "minecraft:type_family": {
         "family": [
-          "projectile"
+          "projectile",
+          "shadow_bolt"
         ]
       },
       "minecraft:collision_box": {

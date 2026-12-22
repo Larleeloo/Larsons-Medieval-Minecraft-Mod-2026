@@ -997,10 +997,10 @@ def build_high_elf():
     ring_items(52, ("chest", "white_candle", "lectern", "white_candle"))
     for fy in floors[1:]:
         p.chandelier(c + 3, fy - 1, c - 3, drop=2)
-    p.marker(c + 3, 23, c, "lmrace:high_elf:2")
+    p.marker(c + 3, 23, c, "lmrace:high_elf:3")
     p.marker(c - 3, 43, c, "lmrace:high_elf:2")
-    p.marker(c, 2, c + 15, "lmrace:high_elf:3")
-    p.marker(c, 2, c - 15, "lmrace:high_elf:2")
+    p.marker(c, 2, c + 15, "lmrace:high_elf:4")
+    p.marker(c, 2, c - 15, "lmrace:high_elf:3")
     p.marker(c, 2, c, "lmsite:high_elf")
     return p
 
@@ -1273,10 +1273,10 @@ def build_druid():
     scatter(p, disc & (d < 9.5), ["lily_of_the_valley", "allium", "fern", "red_mushroom", "brown_mushroom",
                                   "azure_bluet"], 0.25, salt=6)
     scatter(p, disc & (d > 12), ["short_grass", "fern", "dandelion", "poppy", "cornflower"], 0.08, salt=7)
-    p.marker(c + 5, 1, c + 9, "lmrace:druid:2")
+    p.marker(c + 5, 1, c + 9, "lmrace:druid:3")
     p.marker(c - 9, 1, c - 5, "lmrace:druid:1")
-    p.marker(hx - 6, 1, hz, "lmrace:druid:1")
-    p.marker(iround(bx), 1, iround(bz), "lmrace:druid:1")
+    p.marker(hx - 6, 1, hz, "lmrace:druid:2")
+    p.marker(iround(bx), 1, iround(bz), "lmrace:druid:2")
     p.marker(c + 9, 1, c - 9, "lmrace:treant:1")
     p.marker(c - 9, 1, c + 9, "lmrace:treant:1")
     p.marker(c, 1, c, "lmsite:druid")
@@ -1472,10 +1472,10 @@ def build_vampire():
                                      (c - 18, c + 24, 8))):
         dead_tree(p, xx, zz, h, salt=i)
     scatter(p, disc, ["deadbush", "short_grass", "fern", "web"], 0.04, salt=4)
-    p.marker(mcx + 2, 14, mcz, "lmrace:vampire:2")
-    p.marker(mcx - 3, 20, mcz, "lmrace:vampire:1")
-    p.marker(mcx + 1, 1, mcz, "lmrace:vampire:2")
-    p.marker(gx0 + 4, 1, gz0 + 5, "lmrace:vampire:1")
+    p.marker(mcx + 2, 14, mcz, "lmrace:vampire:3")
+    p.marker(mcx - 3, 20, mcz, "lmrace:vampire:2")
+    p.marker(mcx + 1, 1, mcz, "lmrace:vampire:3")
+    p.marker(gx0 + 4, 1, gz0 + 5, "lmrace:vampire:2")
     p.marker(iround(x1 + 1), 38, iround(z0 - 1), "lmrace:vampire:1")
     p.marker(c, 14, c, "lmsite:vampire")
     return p
@@ -1719,8 +1719,9 @@ def build_minotaur():
             p.set(x, y + 1, z, blk("torch"))
     scatter(p, disc & (d > 29), ["deadbush", "short_grass"], 0.08, salt=3)
     p.marker(c, 1, c + 4, "lmboss:minotaur")
-    p.marker(cx_of(cells[len(cells) // 3][0]), 1, cx_of(cells[len(cells) // 3][1]), "lmrace:minotaur:1")
-    p.marker(cx_of(cells[2 * len(cells) // 3][0]), 1, cx_of(cells[2 * len(cells) // 3][1]), "lmrace:minotaur:1")
+    for k in (1, 2, 4, 5):
+        a, b = cells[k * len(cells) // 6]
+        p.marker(cx_of(a), 1, cx_of(b), "lmrace:minotaur:1")
     p.marker(c, 1, c, "lmsite:minotaur")
     return p
 
@@ -1879,9 +1880,9 @@ def build_gargoyle():
             p.set(iround(x), 2, iround(z), blk("cobblestone_wall"))
     scatter(p, disc, ["short_grass", "fern", "deadbush"], 0.05, salt=6)
     p.marker(cx, 37, cz - 4, "lmrace:gargoyle:2")
-    p.marker(20, 1, cz, "lmrace:gargoyle:2")
-    p.marker(cx, 1, cz - 14, "lmrace:gargoyle:1")
-    p.marker(cx, 1, cz + 14, "lmrace:gargoyle:1")
+    p.marker(20, 1, cz, "lmrace:gargoyle:3")
+    p.marker(cx, 1, cz - 14, "lmrace:gargoyle:2")
+    p.marker(cx, 1, cz + 14, "lmrace:gargoyle:2")
     p.marker(cx, 27, cz, "lmrace:gargoyle:1")
     p.marker(cx, 1, cz, "lmsite:gargoyle")
     return p
@@ -2032,8 +2033,8 @@ def build_giant_snake():
         p.put(p.ellipsoid(x - 0.5, 12.5, z + 0.5, 3.6, 2.2, 3.6), Mix(("jungle_leaves", 3), ("oak_leaves", 1), scale=0,
                                                                       seed=i + 20), only="empty")
     scatter(p, disc & (d > 19) & (d < 23.5), ["fern", "short_grass", "fern", "red_mushroom"], 0.2, salt=2)
-    p.marker(c, 4, c + 1, "lmrace:giant_snake:2")
-    p.marker(c, top_y + 1, c + 1, "lmrace:giant_snake:1")
+    p.marker(c, 4, c + 1, "lmrace:giant_snake:3")
+    p.marker(c, top_y + 1, c + 1, "lmrace:giant_snake:2")
     p.marker(c + 8, 1, c + 21, "lmrace:giant_snake:1")
     p.marker(c - 8, 1, c + 21, "lmrace:giant_snake:1")
     p.marker(c, 1, c, "lmsite:giant_snake")
@@ -2573,9 +2574,9 @@ def build_dartatzal():
         p.set(x, 33, z, blk("soul_campfire"))
     scatter(p, disc, ["crimson_roots", "warped_roots", "nether_sprouts"], 0.03, salt=3)
     p.marker(c - 4, 1, c, "lmrace:dartatzal:3")
-    p.marker(c + 4, 1, c + 6, "lmrace:dartatzal:2")
+    p.marker(c + 4, 1, c + 6, "lmrace:dartatzal:3")
     p.marker(c, 18, c + 12, "lmrace:dartatzal:2")
-    p.marker(c, 33, c + 2, "lmrace:dartatzal:2")
+    p.marker(c, 33, c + 2, "lmrace:dartatzal:3")
     p.marker(c, 1, c, "lmsite:dartatzal")
     return p
 
@@ -2705,9 +2706,9 @@ def build_neanae():
                 if p.empty(x, y - k, z):
                     p.set(x, y - k, z, blk("weeping_vines"))
     scatter(p, disc & (d > 20), ["crimson_roots", "warped_roots", "crimson_fungus", "warped_fungus"], 0.08, salt=4)
-    p.marker(c, 2, z0 + 6, "lmrace:neanae:2")
-    p.marker(c, 1, c + 17, "lmrace:neanae:3")
-    p.marker(c - 12, 1, c, "lmrace:neanae:1")
+    p.marker(c, 2, z0 + 6, "lmrace:neanae:3")
+    p.marker(c, 1, c + 17, "lmrace:neanae:4")
+    p.marker(c - 12, 1, c, "lmrace:neanae:2")
     p.marker(c, 1, c, "lmsite:neanae")
     return p
 
@@ -2788,7 +2789,7 @@ def build_infernal_wyrm():
         h = rng.randint(4, 12)
         p.put(p.cyl(x, z, 1.2, 1, h), blk("basalt"))
     p.marker(c, crater_floor + 1, c - 7, "lmboss:infernal_wyrm")
-    p.marker(c, 1, c + 12, "lmrace:dartatzal:2")
+    p.marker(c, 1, c + 12, "lmrace:dartatzal:4")
     p.marker(c, 1, c, "lmsite:infernal_wyrm")
     return p
 

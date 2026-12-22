@@ -1049,10 +1049,55 @@ class Piece:
             if not changed:
                 break
 
+    WALK_THROUGH = ("short_grass", "tall_grass", "fern", "_tulip", "dandelion", "poppy", "allium", "azure_bluet",
+                    "oxeye_daisy", "cornflower", "_petals", "wildflowers", "leaf_litter", "_carpet", "snow_layer")
+
+    def seat_markers(self):
+        """Move every garrison and boss marker to the nearest spot where its
+        race really fits: clear space for the whole body, solid ground under
+        the feet, and room beside it for the rest of the group. Mobs woken
+        inside a wall, a fence or a hoard would suffocate."""
+        names = [b[0].split(":", 1)[1] for b in self.pal] + [""]
+        solid = np.array([is_full("minecraft:" + n) or "stairs" in n or "slab" in n for n in names[:-1]] + [False])
+        clear = np.array([n == "air" or n.endswith(self.WALK_THROUGH) for n in names[:-1]] + [False])
+        clear_g, solid_g = clear[self.g], solid[self.g]  # structure void (-1) counts as neither
+        for e in self.entities:
+            tag = e.get("CustomName", "")
+            if not tag.startswith(("lmrace:", "lmboss:")):
+                continue
+            parts = tag.split(":")
+            width, height = race_box(parts[1])
+            group = int(parts[2]) if len(parts) > 2 else 1
+            side, tall = math.ceil(width / 2 - 0.5), math.ceil(height - 0.2)
+            ox, oy, oz = (math.floor(v) for v in e["Pos"])
+
+            def fits(x, y, z):
+                if not (side <= x < self.sx - side and 1 <= y <= self.sy - tall and side <= z < self.sz - side):
+                    return False
+                return bool(solid_g[x, y - 1, z] and
+                            clear_g[x - side:x + side + 1, y:y + tall, z - side:z + side + 1].all())
+
+            best = None
+            for dx in range(-9, 10):
+                for dz in range(-9, 10):
+                    for dy in range(-10, 6):
+                        x, y, z = ox + dx, oy + dy, oz + dz
+                        cost = dx * dx + dz * dz + 4 * dy * dy
+                        if (best and cost >= best[0]) or not fits(x, y, z):
+                            continue
+                        room = sum(fits(x + a, y, z + b) for a in (-2, -1, 0, 1, 2) for b in (-2, -1, 0, 1, 2)) - 1
+                        cost += 30 * max(0, group - 1 - room)
+                        if best is None or cost < best[0]:
+                            best = (cost, x, y, z)
+            if best is None:
+                raise ValueError(f"{self.path}: no room for {tag} near {(ox, oy, oz)}")
+            e["Pos"] = NBTList(TAG_FLOAT, [best[1] + 0.5, float(best[2]), best[3] + 0.5])
+
     # -- saving -----------------------------------------------------------------
     def save(self, base: Path | None = None) -> Path:
         self.connect()
         self.fix_supports()
+        self.seat_markers()
         reg = registry()
         if reg:
             for name, st in self.pal:
@@ -1104,6 +1149,18 @@ class Piece:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(encode_root(root))
         return path
+
+
+_BOXES: dict[str, tuple[float, float]] = {}
+
+
+def race_box(race: str) -> tuple[float, float]:
+    """(width, height) of a race's collision box, from its entity file."""
+    if race not in _BOXES:
+        entity = json.loads((BP / "entities" / f"{race}.json").read_text())["minecraft:entity"]
+        box = entity["components"]["minecraft:collision_box"]
+        _BOXES[race] = (box["width"], box["height"])
+    return _BOXES[race]
 
 
 def _state_str(b) -> str:

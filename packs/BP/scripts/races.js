@@ -53,7 +53,7 @@ export const RACE_INFO = {
     attitude: "Hostile",
     lands: "Dark and pale forests, dappled woods and taigas",
     lore: "Violet-eyed assassins and sorceresses. Their blades and shadow bolts leave you blind and weak.",
-    ability: "Shadow Step: a dark elf can vanish and reappear right behind you.",
+    ability: "Shadow Step: assassins vanish and reappear right behind you, sorceresses slip away to cast again.",
     drops: "Ender Pearls, Shadow Essence, obsidian, amethyst and diamonds.",
     arrival: "Violet witchfire burns on the spires.",
   },
@@ -395,6 +395,41 @@ function standSpot(dim, x, y, z) {
   return undefined;
 }
 
+// Offsets around a post, nearest first
+const NEARBY = [];
+for (let x = -4; x <= 4; x++) for (let z = -4; z <= 4; z++) for (let y = -2; y <= 3; y++) NEARBY.push([x, y, z]);
+NEARBY.sort((a, b) => a[0] ** 2 + a[2] ** 2 + 3 * a[1] ** 2 - (b[0] ** 2 + b[2] ** 2 + 3 * b[1] ** 2));
+
+/** True when a body reaching `side` blocks around (x, z) and `tall` blocks up stands free on solid ground. */
+function roomy(dim, x, y, z, side, tall) {
+  try {
+    if (!standable(dim, x, y, z)) return false;
+    for (let dx = -side; dx <= side; dx++)
+      for (let dz = -side; dz <= side; dz++)
+        for (let dy = 0; dy < tall; dy++) if (!passable(dim.getBlock({ x: x + dx, y: y + dy, z: z + dz }))) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Steps a freshly woken mob out of any wall, tree or hoard its body would be stuck in. */
+function giveRoom(mob) {
+  try {
+    const { extent } = mob.getAABB();
+    const side = Math.ceil(extent.x - 0.5);
+    const tall = Math.ceil(extent.y * 2 - 0.2);
+    const [bx, by, bz] = [Math.floor(mob.location.x), Math.floor(mob.location.y), Math.floor(mob.location.z)];
+    for (const [dx, dy, dz] of NEARBY) {
+      if (!roomy(mob.dimension, bx + dx, by + dy, bz + dz, side, tall)) continue;
+      if (dx || dy || dz) mob.teleport({ x: bx + dx + 0.5, y: by + dy, z: bz + dz + 0.5 });
+      return;
+    }
+  } catch {
+    // Not loaded yet: it stays at its post
+  }
+}
+
 function canSee(mob, player) {
   try {
     const from = mob.getHeadLocation();
@@ -636,7 +671,9 @@ function spawnGarrison(marker, race, count) {
   for (let i = 0; i < count; i++) {
     const loc = i === 0 ? base : spreadSpot(dim, base, i);
     try {
-      enlist(dim.spawnEntity(id(race), loc, { initialPersistence: true }));
+      const mob = dim.spawnEntity(id(race), loc, { initialPersistence: true });
+      giveRoom(mob);
+      enlist(mob);
     } catch {
       // Spawn refused (unloaded chunk): the marker is gone either way
     }
@@ -656,6 +693,7 @@ function spawnBoss(marker, race) {
   } catch {
     return;
   }
+  giveRoom(boss);
   enlist(boss);
   try {
     if (HOSTILE_RACES.has(race)) boss.triggerEvent(GUARDIAN_EVENT);
@@ -874,27 +912,40 @@ function shootAt(mob, projectileId, target, speed, spreadRad = 0, count = 1) {
   }
 }
 
+/** Assassins step out of the shadows behind you; sorceresses step away to keep casting. */
 function darkElf(mob, player, now) {
   const d = hdist(mob.location, player.location);
-  if (d < 4 || d > 14 || Math.abs(mob.location.y - player.location.y) > 4) return;
-  if (!ready(mob, "step", now)) return;
-  cool(mob, "step", now, 180);
-  const view = player.getViewDirection();
-  const vl = Math.hypot(view.x, view.z) || 1;
+  let sorceress = false;
+  try {
+    sorceress = mob.getComponent("minecraft:mark_variant")?.value === 1;
+  } catch {
+    // Assassin by default
+  }
+  if (sorceress ? d > 4.5 : d < 4 || d > 14) return;
+  if (Math.abs(mob.location.y - player.location.y) > 4 || !ready(mob, "step", now)) return;
+  cool(mob, "step", now, sorceress ? 140 : 180);
   const dim = mob.dimension;
-  const spot = standSpot(
-    dim,
-    player.location.x - (view.x / vl) * 2,
-    player.location.y,
-    player.location.z - (view.z / vl) * 2
-  );
+  const at = player.location;
+  let spot;
+  if (sorceress) {
+    const away = towards(at, mob.location);
+    for (let tries = 0; tries < 8 && !spot; tries++) {
+      const a = Math.atan2(away.z, away.x) + (Math.random() - 0.5) * 2.2;
+      const r = 8 + Math.random() * 3;
+      spot = standSpot(dim, at.x + Math.cos(a) * r, at.y, at.z + Math.sin(a) * r);
+    }
+  } else {
+    const view = player.getViewDirection();
+    const vl = Math.hypot(view.x, view.z) || 1;
+    spot = standSpot(dim, at.x - (view.x / vl) * 2, at.y, at.z - (view.z / vl) * 2);
+  }
   if (!spot) return;
   fx(dim, "minecraft:mob_portal", mob.location);
   fx(dim, "minecraft:witchspell_emitter", mob.location);
   mob.teleport(spot, { facingLocation: player.getHeadLocation() });
   fx(dim, "minecraft:mob_portal", spot);
   sfx(dim, "mob.endermen.portal", spot, 0.8, 0.7);
-  actionBar(player, "§5A dark elf steps out of the shadows behind you!");
+  if (!sorceress) actionBar(player, "§5A dark elf steps out of the shadows behind you!");
 }
 
 function vampire(mob, player, now) {

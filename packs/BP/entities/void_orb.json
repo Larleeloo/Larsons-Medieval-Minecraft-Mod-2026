@@ -10,7 +10,8 @@
     "components": {
       "minecraft:type_family": {
         "family": [
-          "projectile"
+          "projectile",
+          "void_orb"
         ]
       },
       "minecraft:collision_box": {

@@ -22,6 +22,7 @@ Checks:
 """
 
 import json
+import math
 import os
 import re
 import struct
@@ -63,6 +64,42 @@ def is_uuid(val) -> bool:
     return isinstance(val, str) and bool(
         re.match(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", val)
     )
+
+
+# ---------------------------------------------------------------------------
+# Garrison and boss markers in stronghold templates (lmrace:<race>:<count>, lmboss:<race>)
+# ---------------------------------------------------------------------------
+WALK_THROUGH = ("air", "grass", "fern", "_tulip", "dandelion", "poppy", "allium", "azure_bluet", "oxeye_daisy",
+                "cornflower", "_petals", "wildflowers", "leaf_litter", "_carpet", "snow_layer")
+
+
+def check_garrison_posts(label, entities, origin, get_blk):
+    """A mob woken inside a wall or a fence suffocates, so its whole body must fit at its post."""
+    for e in entities:
+        kind, _, rest = e.get("CustomName", "").partition(":")
+        if kind not in ("lmrace", "lmboss"):
+            continue
+        race = rest.split(":")[0]
+        path = BP / "entities" / f"{race}.json"
+        if not path.exists():
+            err(f"{label}: marker '{e['CustomName']}' names an unknown race")
+            continue
+        box = load_json(path)["minecraft:entity"]["components"]["minecraft:collision_box"]
+        x, y, z = (e["Pos"][i] - origin[i] for i in range(3))
+        half, top = box["width"] / 2, box["height"]
+        blocked = {
+            name
+            for bx in range(math.floor(x - half), math.floor(x + half - 1e-6) + 1)
+            for by in range(math.floor(y), math.floor(y + top - 1e-6) + 1)
+            for bz in range(math.floor(z - half), math.floor(z + half - 1e-6) + 1)
+            for name in [get_blk(bx, by, bz)[0]]
+            if name and not name.endswith(WALK_THROUGH)
+        }
+        if blocked:
+            err(f"{label}: '{e['CustomName']}' at ({x:.1f},{y:.1f},{z:.1f}) is stuck in {sorted(blocked)}")
+        floor = get_blk(math.floor(x), math.floor(y) - 1, math.floor(z))[0]
+        if not floor or floor.endswith(WALK_THROUGH):
+            err(f"{label}: '{e['CustomName']}' at ({x:.1f},{y:.1f},{z:.1f}) has no floor under it")
 
 
 # ---------------------------------------------------------------------------
@@ -975,6 +1012,8 @@ def check_structures(block_ids: set, vanilla_blocks: dict | None = None):
                     break
             if phys_errs >= 10:
                 break
+
+        check_garrison_posts(label, st.get("entities", []), root.get("structure_world_origin", [0, 0, 0]), get_blk)
 
         bpd = palette_default.get("block_position_data", {})
         for idx_str, rec in bpd.items():

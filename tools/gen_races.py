@@ -774,10 +774,13 @@ def attack_style(r: dict, style: str) -> dict:
                                                  "attack_range": {"min": 0.0, "max": 18.0}, "speed_multiplier": 1.0},
         }
     if style == "caster":
+        # Bolts leave the hand a stride ahead, so point-blank they would fly past the target:
+        # inside three blocks a caster swings the staff instead.
         return {
             "minecraft:shooter": {"def": f"{NS}:{proj}"},
             "minecraft:behavior.ranged_attack": {"priority": 3, "attack_interval": {"min": 2.2, "max": 3.6},
-                                                 "attack_range": {"min": 0.0, "max": 18.0}, "speed_multiplier": 0.9},
+                                                 "attack_range": {"min": 3.0, "max": 18.0}, "speed_multiplier": 0.9},
+            "minecraft:behavior.melee_attack": {"priority": 4, "speed_multiplier": 1.0, "track_target": True},
         }
     if style == "dragon":
         return {
@@ -788,6 +791,11 @@ def attack_style(r: dict, style: str) -> dict:
             "minecraft:behavior.melee_attack": {"priority": 4, "speed_multiplier": 1.25, "track_target": True},
         }
     raise ValueError(style)
+
+
+def kin_family(r: dict) -> str:
+    """The family a race never fights: the friendly peoples are allies, the others stand by their own."""
+    return "realm_folk" if r["attitude"] == "friendly" else r["families"][0]
 
 
 def hunt_behavior(r: dict) -> dict:
@@ -821,7 +829,9 @@ def build_entity(rid: str, r: dict, skins: list[str]) -> dict:
         "minecraft:pushable_by_block": {},
         "minecraft:conditional_bandwidth_optimization": {},
         "minecraft:behavior.float": {"priority": 0},
-        "minecraft:behavior.hurt_by_target": {"priority": 1},
+        # A stray arrow from a comrade must not start a brawl inside the garrison
+        "minecraft:behavior.hurt_by_target": {
+            "priority": 1, "entity_types": [{"filters": fam(kin_family(r), operator="!="), "max_dist": 64}]},
         "minecraft:behavior.look_at_player": {"priority": 8, "look_distance": 10},
         "minecraft:behavior.random_look_around": {"priority": 9},
     }
@@ -836,6 +846,11 @@ def build_entity(rid: str, r: dict, skins: list[str]) -> dict:
         comps.update(walker_components(r, humanoid=kind == "biped"))
     elif kind in ("dragon", "harpy"):
         comps.update(flyer_components(r, (6, 18) if kind == "dragon" else (3, 10)))
+
+    # Arrows count as their archer; the races' own bolts have to be named themselves
+    kin = [fam(kin_family(r))] + ([fam(r["projectile"])] if r.get("projectile") else [])
+    no_friendly_fire = {"on_damage": {"filters": {"any_of": kin} if len(kin) > 1 else kin[0]}, "deals_damage": "no"}
+    comps["minecraft:damage_sensor"] = {"triggers": [no_friendly_fire]}
 
     sensor_triggers = []
     if hostile:
@@ -854,7 +869,7 @@ def build_entity(rid: str, r: dict, skins: list[str]) -> dict:
     if kind in ("dragon", "treant"):
         comps["minecraft:ambient_sound_interval"] = {"event_name": "ambient", "value": 14, "range": 18}
     if kind in ("dragon", "harpy"):
-        comps["minecraft:damage_sensor"] = {"triggers": [{"cause": "fall", "deals_damage": "no"}]}
+        comps["minecraft:damage_sensor"]["triggers"].append({"cause": "fall", "deals_damage": "no"})
     if kind == "dragon":
         comps["minecraft:boss"] = {"should_darken_sky": False, "hud_range": 55, "name": r["name"]}
         if r.get("fireproof"):
@@ -914,7 +929,7 @@ def build_entity(rid: str, r: dict, skins: list[str]) -> dict:
     if kind == "gargoyle":
         awake = flyer_components(r, (2, 8))
         awake.update(attack_style(r, "melee"))
-        awake["minecraft:damage_sensor"] = {"triggers": [{"cause": "fall", "deals_damage": "no"}]}
+        awake["minecraft:damage_sensor"] = {"triggers": [no_friendly_fire, {"cause": "fall", "deals_damage": "no"}]}
         awake["minecraft:ambient_sound_interval"] = {"event_name": "ambient", "value": 8, "range": 16}
         groups[ev("awake")] = awake
         groups[ev("petrified")] = {
@@ -925,6 +940,7 @@ def build_entity(rid: str, r: dict, skins: list[str]) -> dict:
             "minecraft:ambient_sound_interval": {"event_name": "ambient", "value": 600, "range": 600},
             "minecraft:knockback_resistance": {"value": 1.0},
             "minecraft:damage_sensor": {"triggers": [
+                no_friendly_fire,
                 {"cause": "fall", "deals_damage": "no"},
                 {"cause": "all", "deals_damage": "yes", "damage_multiplier": 0.25},
             ]},
@@ -997,7 +1013,7 @@ def build_projectile(pid: str, p: dict) -> dict:
             "description": {"identifier": f"{NS}:{pid}", "is_spawnable": False, "is_summonable": True,
                             "is_experimental": False},
             "components": {
-                "minecraft:type_family": {"family": ["projectile"]},
+                "minecraft:type_family": {"family": ["projectile", pid]},
                 "minecraft:collision_box": {"width": 0.4, "height": 0.4},
                 "minecraft:damage_sensor": {"triggers": [{"deals_damage": "no"}]},
                 "minecraft:projectile": {

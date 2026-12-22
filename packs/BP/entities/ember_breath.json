@@ -10,7 +10,8 @@
     "components": {
       "minecraft:type_family": {
         "family": [
-          "projectile"
+          "projectile",
+          "ember_breath"
         ]
       },
       "minecraft:collision_box": {
