@@ -1,5 +1,6 @@
 import { world, system, BlockPermutation } from "@minecraft/server";
 import { NS, getPackSetting } from "./seasons.js";
+import { CLEARING_REACH, clearBuildingSite, whileLoaded } from "./forests.js";
 
 // ============================================================================
 // Jigsaw landmarks: market towns, royal citadels, brigand watchforts, mountain
@@ -18,6 +19,9 @@ const OUTPOSTS_PROP = `${NS}:converted_outposts_v1`;
 const CONVERTED_KEEP = `${NS}:jigsaw/fort/keep_converted`;
 const KEEP_SIZE = 19;
 const KEEP_HALF = 9;
+const KEEP_HEIGHT = 36;
+// The centre of the tower is known to within a few blocks before it is surveyed
+const OUTPOST_REACH = 6 + KEEP_HALF + 1 + CLEARING_REACH;
 
 export const JIGSAW_LANDMARK_LABELS = {
   market_town_heartland: "Heartland Market Town",
@@ -213,12 +217,8 @@ function areaLoaded(dim, x1, z1, x2, z2, y) {
 }
 
 const TOWER_FLOOR = "minecraft:birch_planks";
-const TOWER_BLOCKS = new Set([
-  "minecraft:birch_planks",
-  "minecraft:cobblestone",
-  "minecraft:dark_oak_log",
-  "minecraft:dark_oak_planks",
-]);
+const TOWER_POST = "minecraft:dark_oak_log";
+const TOWER_WALLS = new Set([TOWER_FLOOR, "minecraft:cobblestone", "minecraft:dark_oak_planks"]);
 
 function hasFloorNear(dim, x, y, z) {
   for (let dx = -1; dx <= 1; dx++) {
@@ -251,7 +251,12 @@ function surveyTower(dim, o) {
     if (below === null) break;
     floorY = below;
   }
-  // Footprint of the tower at its ground floor and the course of wall above it.
+  // Footprint of the tower at its ground floor and the course of wall above it. Posts count only
+  // beside a wall or floor, since trees around the tower may have dark oak trunks as well.
+  const isWall = (x, z) => [floorY, floorY + 1].some((y) => TOWER_WALLS.has(blockId(dim, x, y, z)));
+  const isPost = (x, z) =>
+    [floorY, floorY + 1].some((y) => blockId(dim, x, y, z) === TOWER_POST) &&
+    [-1, 0, 1].some((dx) => [-1, 0, 1].some((dz) => isWall(x + dx, z + dz)));
   let minX = Infinity;
   let maxX = -Infinity;
   let minZ = Infinity;
@@ -259,15 +264,12 @@ function surveyTower(dim, o) {
   let planks = 0;
   for (let x = o.x - 10; x <= o.x + 10; x++) {
     for (let z = o.z - 10; z <= o.z + 10; z++) {
-      for (const y of [floorY, floorY + 1]) {
-        const id = blockId(dim, x, y, z);
-        if (!id || !TOWER_BLOCKS.has(id)) continue;
-        if (id === TOWER_FLOOR && y === floorY) planks++;
-        minX = Math.min(minX, x);
-        maxX = Math.max(maxX, x);
-        minZ = Math.min(minZ, z);
-        maxZ = Math.max(maxZ, z);
-      }
+      if (!isWall(x, z) && !isPost(x, z)) continue;
+      if (blockId(dim, x, floorY, z) === TOWER_FLOOR) planks++;
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+      minZ = Math.min(minZ, z);
+      maxZ = Math.max(maxZ, z);
     }
   }
   const w = maxX - minX + 1;
@@ -332,12 +334,20 @@ const GARRISON_SPOTS = [
   [0, 25, 6],
 ];
 
-function convertOutpost(dim, o) {
+async function convertOutpost(dim, o) {
   const t = surveyTower(dim, o);
   if (!t) return "rejected";
   const x0 = t.cx - KEEP_HALF;
   const z0 = t.cz - KEEP_HALF;
-  if (!areaLoaded(dim, x0 - 2, z0 - 2, x0 + KEEP_SIZE + 1, z0 + KEEP_SIZE + 1, t.floorY)) return "pending";
+  // The keep is wider than the tower was: fell the trees that it would slice
+  await clearBuildingSite(dim, {
+    x1: x0 - 1,
+    z1: z0 - 1,
+    x2: x0 + KEEP_SIZE,
+    z2: z0 + KEEP_SIZE,
+    y: t.floorY,
+    height: KEEP_HEIGHT,
+  });
   try {
     world.structureManager.place(CONVERTED_KEEP, dim, { x: x0, y: t.floorY, z: z0 }, {
       includeBlocks: true,
@@ -370,22 +380,32 @@ function convertOutpost(dim, o) {
   return "done";
 }
 
+const converting = new Set();
+
 function processOutposts() {
   flushClusters();
   if (getPackSetting(`${NS}:enable_structure_gen`, true) === false) return;
-  let dirty = false;
   const dim = world.getDimension("overworld");
   for (const o of outposts) {
-    if (o.state !== "pending") continue;
+    if (o.state !== "pending" || converting.has(o)) continue;
     if (!areaLoaded(dim, o.x - 12, o.z - 12, o.x + 12, o.z + 12, o.y)) continue;
-    o.tries = (o.tries ?? 0) + 1;
-    const res = convertOutpost(dim, o);
-    if (res !== "pending" || o.tries > 30) {
-      o.state = res === "pending" ? "rejected" : res;
-      dirty = true;
-    }
+    converting.add(o);
+    whileLoaded(dim, `outpost_${o.x}_${o.z}`, o.x, o.z, OUTPOST_REACH, () => convertOutpost(dim, o))
+      .then(
+        (state) => {
+          o.state = state;
+        },
+        () => {
+          // The land around it could not be loaded: try again, but not for ever
+          o.tries = (o.tries ?? 0) + 1;
+          if (o.tries > 30) o.state = "rejected";
+        }
+      )
+      .finally(() => {
+        converting.delete(o);
+        writeList(OUTPOSTS_PROP, outposts, 200);
+      });
   }
-  if (dirty) writeList(OUTPOSTS_PROP, outposts, 200);
 }
 
 // ---------------------------------------------------------------------------

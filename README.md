@@ -37,7 +37,7 @@ Vanilla trees no longer generate anywhere on the Overworld surface. In their pla
 - **Rooted in the ground**: trunks and roots sink 2 to 3 blocks into the soil, so trees sit firmly on slopes and never float.
 - **Grand open forests**: big trees stand apart with room to walk between them, from lone landmark oaks on the plains to dense redwood, rainforest and dark forest stands.
 - **Living details**: vines, cocoa pods on jungle trunks, bee nests, shelf mushrooms, glow lichen, moss, hanging pale moss with creaking hearts in Pale Gardens, lanterns hung from Lanternwood boughs, mangrove propagules and snow-laden branches in cold biomes.
-- **Built into the woods**: trees grow around towns, citadels and forts, never through a building. Keeps, wizard towers, dungeons and dragon lairs stand in clearings: only the trees that reach into the site are felled, crown, vines and roots, and the forest closes around them.
+- **Built into the woods**: trees grow around towns, citadels and forts, never through a building. Keeps, wizard towers, dungeons, dragon lairs and seized outposts stand in clearings: only the trees that reach into the site are felled, crown, vines and roots, and the forest closes around them.
 - **Seasons in the woods**: winter snow settles on the treetops and on the forest floor below, and autumn leaves drift down from the tall crowns.
 - **2 new leaf blocks**: *Wisteria Blossom Leaves* and *Moonpetal Blossom Leaves* join the 5 custom biome leaves (*Golden Autumn, Frost Pine, Shadowwood, Elder Willow, Palm Frond*). Shears collect them.
 - Cherry petals, pale moss, eyeblossoms, lily pads, seagrass and leaf litter still carpet the forest floors where vanilla puts them. Saplings you plant still grow their vanilla trees.

@@ -1,4 +1,4 @@
-import { world, system, StructureRotation, BlockPermutation } from "@minecraft/server";
+import { world, system, StructureRotation, BlockPermutation, BlockTypes, BlockVolume } from "@minecraft/server";
 import { NS, getPackSetting } from "./seasons.js";
 import { equipCastleGarrisonMob } from "./mobs.js";
 import {
@@ -7,7 +7,7 @@ import {
   isNearJigsawFortification,
   isNearJigsawLandmark,
 } from "./jigsaw_sites.js";
-import { CLEARING_REACH, clearBuildingSite, findGround } from "./forests.js";
+import { CLEARING_REACH, clearBuildingSite, findGround, whileLoaded } from "./forests.js";
 
 const REGION_SIZE = 224; // 14x14 chunks per medieval landmark region
 const STRUCTURES_PROP = `${NS}:placed_structures_v2`;
@@ -145,23 +145,6 @@ export function getNearestStructures(location) {
   return all.sort((a, b) => a.dist - b.dist);
 }
 
-/** Does some work on a square of land while its chunks are held loaded, wherever the players are. */
-async function whileLoaded(dim, name, x, z, radius, work) {
-  const areas = world.tickingAreaManager;
-  const id = `${NS}:${name}`;
-  if (areas.hasTickingArea(id)) areas.removeTickingArea(id);
-  await areas.createTickingArea(id, {
-    dimension: dim,
-    from: { x: x - radius, y: 64, z: z - radius },
-    to: { x: x + radius, y: 64, z: z + radius },
-  });
-  try {
-    await work();
-  } finally {
-    areas.removeTickingArea(id);
-  }
-}
-
 /** Height of the ground at a column, below any tree standing there; null on water and in the peaks. */
 function findGroundY(dim, x, z) {
   try {
@@ -189,23 +172,17 @@ function clearLandmarkSite(dim, type, cx, y, cz) {
   return clearBuildingSite(dim, { x1: cx - r, z1: cz - r, x2: cx + r, z2: cz + r, y, height });
 }
 
-// Surface blocks that only appear where something was built (jigsaw towns, forts, ruins)
-const BUILT_RE = /planks|_stairs|_slab|bricks|cobblestone|_wool|glass|_fence|grass_path|dirt_path|farmland|hay_block|lantern|_door|bell|campfire/;
+// Blocks that only stand on the surface where something was built (jigsaw towns, forts, ruins)
+const BUILT_RE = /planks|_stairs|_slab|bricks|_wool|glass|_fence|grass_path|farmland|hay_block|_door|bell|campfire/;
+let builtTypes;
 
-/** Samples a 5x5 grid of surface blocks; true if several look man-made. */
+/** True if anything man-made stands on or beside a square of land, be it only the corner of a roof. */
 function looksBuiltUp(dim, cx, cz, half) {
-  let built = 0;
-  for (let i = -2; i <= 2; i++) {
-    for (let j = -2; j <= 2; j++) {
-      try {
-        const top = findGround(dim, cx + Math.round((i * half) / 2), cz + Math.round((j * half) / 2));
-        if (top && BUILT_RE.test(top.typeId)) built++;
-      } catch {
-        // Unloaded column: ignore
-      }
-    }
-  }
-  return built >= 3;
+  const y = findGround(dim, cx, cz)?.y;
+  if (y === undefined) return false;
+  builtTypes ??= BlockTypes.getAll().map((type) => type.id).filter((id) => BUILT_RE.test(id));
+  const box = new BlockVolume({ x: cx - half, y: y - 10, z: cz - half }, { x: cx + half, y: y + 40, z: cz + half });
+  return dim.containsBlock(box, { includeTypes: builtTypes });
 }
 
 function isReplaceableTerrain(blk) {
@@ -464,7 +441,7 @@ export function registerWildDragonHoardIfNeeded(dragon) {
   const key = `wild_hoard_${hx}_${hz}`;
   whileLoaded(dim, key, hx + 14, hz + 14, LANDMARK_REACH, async () => {
     const hy = findGroundY(dim, hx + 14, hz + 14);
-    if (hy === null) return;
+    if (hy === null || looksBuiltUp(dim, hx + 14, hz + 14, 14 + SITE_MARGIN)) return;
     await clearLandmarkSite(dim, "dragon_hoard", hx + 14, hy, hz + 14);
     if (dragon.isValid && placeDragonHoard(dim, hx, hy, hz, dragon)) {
       placedMap.set(key, { key, type: "dragon_hoard", x: hx + 14, y: hy, z: hz + 14, skipped: false });

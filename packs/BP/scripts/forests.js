@@ -1,4 +1,4 @@
-import { system, BlockVolume, LiquidType, ListBlockVolume } from "@minecraft/server";
+import { world, system, BlockVolume, LiquidType, ListBlockVolume } from "@minecraft/server";
 import { NS } from "./seasons.js";
 
 /**
@@ -148,6 +148,27 @@ export const CLEARING_REACH = 32;
 /** Heights above and below the site searched for the trees that lean over it. */
 const SEARCH_UP = 90;
 const SEARCH_DOWN = 30;
+
+/**
+ * Does some work on a square of land while its chunks are held loaded, wherever the players are.
+ * The work begins a second later, since entities such as site markers arrive after their chunk.
+ */
+export async function whileLoaded(dim, name, x, z, radius, work) {
+  const areas = world.tickingAreaManager;
+  const id = `${NS}:${name}`;
+  if (areas.hasTickingArea(id)) areas.removeTickingArea(id);
+  await areas.createTickingArea(id, {
+    dimension: dim,
+    from: { x: x - radius, y: 64, z: z - radius },
+    to: { x: x + radius, y: 64, z: z + radius },
+  });
+  try {
+    await system.waitTicks(20);
+    return await work();
+  } finally {
+    areas.removeTickingArea(id);
+  }
+}
 
 /**
  * Fells every tree that stands on a building site or stretches a bough into it, crown and all, and
