@@ -1,0 +1,69 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "larsons_medieval:thorn_bolt",
+      "is_spawnable": false,
+      "is_summonable": true,
+      "is_experimental": false
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": [
+          "projectile",
+          "thorn_bolt"
+        ]
+      },
+      "minecraft:collision_box": {
+        "width": 0.4,
+        "height": 0.4
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "deals_damage": "no"
+          }
+        ]
+      },
+      "minecraft:projectile": {
+        "on_hit": {
+          "impact_damage": {
+            "damage": {
+              "min": 3,
+              "max": 5
+            },
+            "knockback": true
+          },
+          "mob_effect": {
+            "effects": [
+              {
+                "effect": "slowness",
+                "amplifier": 0,
+                "durationeasy": 40,
+                "durationnormal": 80,
+                "durationhard": 120
+              }
+            ]
+          },
+          "remove_on_hit": {}
+        },
+        "power": 1.6,
+        "gravity": 0.0,
+        "inertia": 1.0,
+        "anchor": "eye_height",
+        "offset": [
+          0,
+          -0.2,
+          0
+        ],
+        "reflect_on_hurt": true,
+        "isolated_physics": false,
+        "particle": "villagerhappy"
+      },
+      "minecraft:physics": {
+        "has_gravity": false,
+        "has_collision": true
+      }
+    }
+  }
+}

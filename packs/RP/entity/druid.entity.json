@@ -1,0 +1,47 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "larsons_medieval:druid",
+      "materials": {
+        "default": "entity_emissive_alpha",
+        "cutout": "entity_alphatest"
+      },
+      "textures": {
+        "oak": "textures/larsons_medieval/entity/races/druid_oak",
+        "rowan": "textures/larsons_medieval/entity/races/druid_rowan",
+        "ash": "textures/larsons_medieval/entity/races/druid_ash"
+      },
+      "geometry": {
+        "default": "geometry.larsons_medieval.druid"
+      },
+      "animations": {
+        "look": "animation.larsons_medieval.race.look",
+        "walk": "animation.larsons_medieval.race.walk",
+        "idle": "animation.larsons_medieval.race.idle",
+        "attack": "animation.larsons_medieval.race.attack",
+        "cast": "animation.larsons_medieval.race.cast"
+      },
+      "scripts": {
+        "animate": [
+          "look",
+          "walk",
+          "idle",
+          {
+            "attack": "variable.attack_time > 0"
+          },
+          {
+            "cast": "q.has_target"
+          }
+        ]
+      },
+      "render_controllers": [
+        "controller.render.larsons_medieval.race.druid"
+      ],
+      "spawn_egg": {
+        "base_color": "#4b6b32",
+        "overlay_color": "#d8c49a"
+      }
+    }
+  }
+}

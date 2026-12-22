@@ -276,6 +276,3 @@ def register(reg: Registry):
         reg.pool(_pool(S, "civic_shop_b"), [(shops["scriptorium"], 1), (shops["cartographer"], 1)])
         reg.pool(_pool(S, "civic_guard"), [(tower, 2), (stable, 1)])
         reg.structure(f"{NS}:market_town_{s_name}", _pool(S, "plaza"), TOWN_BIOMES[s_name], 9, max_distance=116)
-        # one set per style so every grid cell in the right biome can host a town
-        reg.structure_set(f"{NS}:market_towns_{s_name}", [(f"{NS}:market_town_{s_name}", 1)],
-                          salt=20261221 + 7919 * list(STYLES).index(s_name), spacing=34, separation=16)

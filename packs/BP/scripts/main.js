@@ -4,6 +4,7 @@ import { initSeasonWeather } from "./season_weather.js";
 import { registerGeodeComponents } from "./geodes.js";
 import { registerWeaponComponents, initWeaponSystems } from "./weapons.js";
 import { initMobSystems } from "./mobs.js";
+import { initRaceSystems } from "./races.js";
 import { initStructureSystems } from "./structures.js";
 import { registerUtilityComponents, initCodexStarterGift } from "./codex.js";
 
@@ -22,5 +23,6 @@ world.afterEvents.worldLoad.subscribe(() => {
   initWeaponSystems();
   initStructureSystems();
   initMobSystems();
+  initRaceSystems();
   initCodexStarterGift();
 });

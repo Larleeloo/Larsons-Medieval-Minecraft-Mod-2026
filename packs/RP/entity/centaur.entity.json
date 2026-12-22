@@ -1,0 +1,48 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "larsons_medieval:centaur",
+      "materials": {
+        "default": "entity_emissive_alpha",
+        "cutout": "entity_alphatest"
+      },
+      "textures": {
+        "chestnut": "textures/larsons_medieval/entity/races/centaur_chestnut",
+        "dapple": "textures/larsons_medieval/entity/races/centaur_dapple",
+        "midnight": "textures/larsons_medieval/entity/races/centaur_midnight",
+        "palomino": "textures/larsons_medieval/entity/races/centaur_palomino"
+      },
+      "geometry": {
+        "default": "geometry.larsons_medieval.centaur"
+      },
+      "animations": {
+        "look": "animation.larsons_medieval.race.look",
+        "gallop": "animation.larsons_medieval.race.gallop",
+        "idle": "animation.larsons_medieval.race.idle",
+        "attack": "animation.larsons_medieval.race.attack",
+        "aim_bow": "animation.larsons_medieval.race.aim_bow"
+      },
+      "scripts": {
+        "animate": [
+          "look",
+          "gallop",
+          "idle",
+          {
+            "attack": "variable.attack_time > 0"
+          },
+          {
+            "aim_bow": "q.has_target"
+          }
+        ]
+      },
+      "render_controllers": [
+        "controller.render.larsons_medieval.race.centaur"
+      ],
+      "spawn_egg": {
+        "base_color": "#8a4a22",
+        "overlay_color": "#d8a870"
+      }
+    }
+  }
+}

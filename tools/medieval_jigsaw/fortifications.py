@@ -487,8 +487,6 @@ def register(reg: Registry):
     reg.structure(f"{NS}:royal_citadel", f"{NS}:citadel/castle",
                   [any_of(tag("oak_forest"), tag("birch"), tag("flower_forest"), tag("dappled_forest"))],
                   7, max_distance=116)
-    reg.structure_set(f"{NS}:royal_citadels", [(f"{NS}:royal_citadel", 1)], salt=1066, spacing=48,
-                      separation=20)
 
     keep = reg.add(fort_keep(False))
     reg.add(fort_keep(True))  # template only: structures.js swaps it in for vanilla outpost towers
@@ -497,5 +495,3 @@ def register(reg: Registry):
     reg.pool(f"{NS}:fort/camp", [(camps[0], 3), (camps[1], 2), (camps[2], 2), (camps[3], 2)])
     reg.structure(f"{NS}:brigand_watchfort", f"{NS}:fort/keep",
                   [any_of(tag("extreme_hills"), tag("mega"), tag("roofed"))], 2, max_distance=64)
-    reg.structure_set(f"{NS}:brigand_watchforts", [(f"{NS}:brigand_watchfort", 1)], salt=1215, spacing=30,
-                      separation=12)

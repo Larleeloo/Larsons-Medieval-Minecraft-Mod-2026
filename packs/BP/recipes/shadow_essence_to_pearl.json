@@ -1,0 +1,29 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "larsons_medieval:shadow_essence_to_pearl"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "EE",
+      "EE"
+    ],
+    "key": {
+      "E": {
+        "item": "larsons_medieval:shadow_essence"
+      }
+    },
+    "unlock": [
+      {
+        "item": "larsons_medieval:shadow_essence"
+      }
+    ],
+    "result": {
+      "item": "minecraft:ender_pearl",
+      "count": 1
+    }
+  }
+}

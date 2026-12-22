@@ -1,0 +1,49 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "larsons_medieval:goblin",
+      "materials": {
+        "default": "entity_emissive_alpha",
+        "cutout": "entity_alphatest"
+      },
+      "textures": {
+        "moss": "textures/larsons_medieval/entity/races/goblin_moss",
+        "bog": "textures/larsons_medieval/entity/races/goblin_bog",
+        "cave": "textures/larsons_medieval/entity/races/goblin_cave"
+      },
+      "geometry": {
+        "default": "geometry.larsons_medieval.goblin"
+      },
+      "animations": {
+        "look": "animation.larsons_medieval.race.look",
+        "walk": "animation.larsons_medieval.race.walk",
+        "idle": "animation.larsons_medieval.race.idle",
+        "attack": "animation.larsons_medieval.race.attack",
+        "aim_bow": "animation.larsons_medieval.race.aim_bow",
+        "ears": "animation.larsons_medieval.race.ears"
+      },
+      "scripts": {
+        "animate": [
+          "look",
+          "walk",
+          "idle",
+          {
+            "attack": "variable.attack_time > 0"
+          },
+          {
+            "aim_bow": "q.has_target && (q.mark_variant == 1)"
+          },
+          "ears"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.larsons_medieval.race.goblin"
+      ],
+      "spawn_egg": {
+        "base_color": "#5f8f3a",
+        "overlay_color": "#6b4a2e"
+      }
+    }
+  }
+}

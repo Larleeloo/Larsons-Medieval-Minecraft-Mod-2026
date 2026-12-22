@@ -3,3 +3,4 @@ __pycache__/
 .DS_Store
 Thumbs.db
 tools/_item_lang.json
+tools/previews/

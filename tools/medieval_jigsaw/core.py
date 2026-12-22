@@ -373,14 +373,13 @@ class Piece(StructureBuilder):
 
 
 # ---------------------------------------------------------------------------
-# Registry of pieces, pools, structures and structure sets
+# Registry of pieces, pools and structures (tools/realm_grid.py places them)
 # ---------------------------------------------------------------------------
 class Registry:
     def __init__(self):
         self.pieces: dict[str, Piece] = {}
         self.pools: dict[str, dict] = {}
         self.structures: dict[str, dict] = {}
-        self.sets: dict[str, dict] = {}
 
     def add(self, piece: Piece) -> Piece:
         if piece.path in self.pieces:
@@ -419,14 +418,6 @@ class Registry:
         if start_jigsaw:
             d["start_jigsaw_name"] = start_jigsaw
         self.structures[sid] = d
-
-    def structure_set(self, set_id, entries, salt, spacing, separation, spread="triangular"):
-        self.sets[set_id] = {
-            "description": {"identifier": set_id},
-            "placement": {"type": "minecraft:random_spread", "salt": salt, "spacing": spacing,
-                          "separation": separation, "spread_type": spread},
-            "structures": [{"structure": s, "weight": w} for s, w in entries],
-        }
 
     # -- output -----------------------------------------------------------------
     def write(self):
@@ -471,8 +462,6 @@ class Registry:
             _out("template_pools", pid, {"format_version": FORMAT, "minecraft:template_pool": body})
         for sid, s in self.structures.items():
             _out("structures", sid, {"format_version": FORMAT, "minecraft:jigsaw": s})
-        for sid, s in self.sets.items():
-            _out("structure_sets", sid, {"format_version": FORMAT, "minecraft:structure_set": s})
         MANIFEST.write_text(json.dumps({"comment": "Worldgen files written by tools/gen_jigsaw_structures.py",
                                         "files": sorted(written)}, indent=1) + "\n")
 
@@ -511,13 +500,6 @@ class Registry:
         for sid, s in self.structures.items():
             if s["start_pool"] not in self.pools:
                 issues.append(f"structure {sid} start pool missing")
-        for st in self.sets.values():
-            pl = st["placement"]
-            if not pl["separation"] * 2 < pl["spacing"]:
-                issues.append(f"set {st['description']['identifier']}: separation must be < spacing / 2")
-            for e in st["structures"]:
-                if e["structure"] not in self.structures:
-                    issues.append(f"set references unknown structure {e['structure']}")
         return issues
 
 
