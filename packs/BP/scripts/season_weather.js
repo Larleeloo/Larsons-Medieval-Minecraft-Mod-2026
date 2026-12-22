@@ -1,5 +1,6 @@
 import { world, system, WeatherType, MolangVariableMap } from "@minecraft/server";
 import { NS, getSeasonInfo, getPackSetting } from "./seasons.js";
+import { belowTrees, canopyAbove, skyTop } from "./forests.js";
 
 /**
  * Dynamic Seasonal Weather & Atmosphere
@@ -370,9 +371,10 @@ function isLushGround(id) {
   );
 }
 
-function getTop(dim, x, z) {
+/** Looks down a column with one of the forests.js finders; unloaded columns have nothing in them. */
+function look(find, dim, x, z) {
   try {
-    return dim.getTopmostBlock({ x: Math.floor(x), z: Math.floor(z) });
+    return find(dim, x, z);
   } catch {
     return undefined;
   }
@@ -423,34 +425,21 @@ function autumnWindFx(player, dim, head, exposure) {
     { gust_count: Math.round(1 + wind.strength * 7), leaf_ratio: 0.22 }
   );
 
-  // Leaves drifting down from nearby canopies
+  // Leaves drifting down from nearby canopies. The giants are far taller than a leaf can be seen to
+  // fall, so from high crowns it joins the player's view a few blocks up.
   let nearTrees = false;
   for (let i = 0; i < 2; i++) {
     const x = head.x + (Math.random() - 0.5) * 20;
     const z = head.z + (Math.random() - 0.5) * 20;
-    const top = getTop(dim, x, z);
-    if (!top || Math.abs(top.y - head.y) > 24 || !isDeciduousLeaf(top.typeId)) continue;
+    const leaf = canopyAbove(dim, { x, y: head.y, z });
+    if (!leaf || !isDeciduousLeaf(leaf.typeId)) continue;
     nearTrees = true;
-    // Find the underside of the canopy
-    for (let dy = 1; dy <= 12; dy++) {
-      let below;
-      try {
-        below = top.below(dy);
-      } catch {
-        break;
-      }
-      if (!below) break;
-      if (below.typeId.includes("leaves")) continue;
-      if (below.isAir) {
-        spawnFor(
-          player,
-          `${NS}:autumn_falling_leaves`,
-          { x: below.x + 0.5, y: below.y + 0.7, z: below.z + 0.5 },
-          { leaf_count: 2 + Math.floor(Math.random() * 3) }
-        );
-      }
-      break;
-    }
+    spawnFor(
+      player,
+      `${NS}:autumn_falling_leaves`,
+      { x, y: Math.min(leaf.y - 0.3, head.y + 4 + Math.random() * 7), z },
+      { leaf_count: 2 + Math.floor(Math.random() * 3) }
+    );
   }
 
   // Rustling canopies & a soft rush of air when a strong gust arrives
@@ -485,10 +474,10 @@ function summerFx(player, dim, head, exposure, tod) {
   if (isDaytime(tod) || !exposure.outdoors || isWet() || Math.random() < 0.4) return;
   const x = head.x + (Math.random() - 0.5) * 20;
   const z = head.z + (Math.random() - 0.5) * 20;
-  const top = getTop(dim, x, z);
-  if (!top || Math.abs(top.y - head.y) > 8 || !isLushGround(top.typeId)) return;
+  const ground = look(belowTrees, dim, x, z);
+  if (!ground || Math.abs(ground.y - head.y) > 8 || !isLushGround(ground.typeId)) return;
   try {
-    player.spawnParticle("minecraft:firefly_particle", { x, y: top.y + 1.2 + Math.random() * 2, z });
+    player.spawnParticle("minecraft:firefly_particle", { x, y: ground.y + 1.2 + Math.random() * 2, z });
   } catch {
     // Ignore
   }
@@ -520,17 +509,16 @@ function atmosphereTick() {
       } catch {
         // Keep default
       }
-      // Exposure: what (if anything) is overhead. Tree canopies count as outdoors.
-      const top = getTop(dim, head.x, head.z);
+      // Exposure: what roof (if any) is overhead. Under a tree you are still outdoors.
+      const top = look(belowTrees, dim, head.x, head.z);
       const roofHeight = top ? top.y - Math.floor(head.y) : -1;
-      const canopy = top !== undefined && (top.typeId.includes("leaves") || top.typeId.includes("_log"));
-      const sealed = sky <= 0 || (roofHeight > 12 && !canopy);
+      const sealed = sky <= 0 || roofHeight > 12;
       if (sealed) {
         // Caves & sealed rooms: no weather visuals
         setFog(player, "");
         continue;
       }
-      const exposure = { roofHeight, outdoors: roofHeight <= 0 || canopy };
+      const exposure = { roofHeight, outdoors: roofHeight <= 0 };
 
       if (snowing) {
         winterSnowFx(player, head, top, exposure);
@@ -704,13 +692,19 @@ function groundTick() {
       const dim = player.dimension;
       const loc = player.location;
       for (let i = 0; i < attempts; i++) {
-        const top = getTop(dim, loc.x + (Math.random() - 0.5) * 48, loc.z + (Math.random() - 0.5) * 48);
-        if (!top || Math.abs(top.y - loc.y) > 48) continue;
-        if (winter) {
-          if (top.typeId === "minecraft:water") tryFreeze(dim, top);
-          else if (snowing) trySnow(top, blizzard ? 2 : 1);
-        } else {
-          tryThaw(dim, top);
+        const x = loc.x + (Math.random() - 0.5) * 48;
+        const z = loc.z + (Math.random() - 0.5) * 48;
+        // Snow settles on the treetops and sifts down to the forest floor
+        const top = look(skyTop, dim, x, z);
+        const floor = look(belowTrees, dim, x, z);
+        for (const surface of top?.y === floor?.y ? [top] : [top, floor]) {
+          if (!surface || Math.abs(surface.y - loc.y) > 64) continue;
+          if (winter) {
+            if (surface.typeId === "minecraft:water") tryFreeze(dim, surface);
+            else if (snowing) trySnow(surface, blizzard ? 2 : 1);
+          } else {
+            tryThaw(dim, surface);
+          }
         }
       }
     } catch {

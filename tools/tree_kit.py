@@ -586,6 +586,43 @@ class Tree:
         return n
 
     # ------------------------------------------------------------------ finishing
+    def loose_parts(self) -> list[list[tuple[int, int, int]]]:
+        """Clumps that hang in the air without touching the tree that stands on the ground."""
+        left = set(self.cells)
+
+        def flood(front: list) -> list:
+            left.difference_update(front)
+            for (x, y, z) in front:  # grows while it is read
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        for dz in (-1, 0, 1):
+                            c = (x + dx, y + dy, z + dz)
+                            if c in left:
+                                left.remove(c)
+                                front.append(c)
+            return front
+
+        flood([c for c in sorted(left) if c[1] <= 0 and self.is_wood(*c)])
+        return [flood([c]) for c in sorted(left) if c in left]
+
+    def tether(self, crumbs: int = 6) -> None:
+        """Reach out to every loose clump with a thin bough. Crumbs of a few blocks are dropped."""
+        while parts := self.loose_parts():
+            loose = {c for part in parts for c in part}
+            held = sorted(c for c in self.cells if c not in loose and self.is_wood(*c))
+            for part in parts:
+                if len(part) <= crumbs:
+                    for c in part:
+                        self.drop(*c)
+                    continue
+                start, end = min(((h, c) for h in held for c in part), key=lambda pair: math.dist(*pair))
+                block = self.name(*start)
+                wood = next((w for w, names in WOODS.items() if block in names), MUSHROOM_STEM)
+                if wood != MUSHROOM_STEM:  # hide the tip of the bough inside the foliage
+                    middle = tuple(sum(c[k] for c in part) / len(part) for k in range(3))
+                    end = min(part, key=lambda c: math.dist(c, middle))
+                self.limb(start, end, 0.5, 0.5, wood)
+
     def anchor(self) -> None:
         """Sink every low log column into the soil so nothing floats on uneven ground."""
         cols: dict[tuple[int, int], int] = {}

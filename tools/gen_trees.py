@@ -899,6 +899,7 @@ def _grow_once(key: str, snowy: bool, fit: float) -> Tree:
         t = Tree(f"tree_{key}", seed, ground=spec["ground"])
         t.fit = fit
         ARCHITECTS[spec["arch"]](t, **dict(spec["params"]))
+    t.tether()
     for d in spec["deco"]:
         decorate(t, d)
     if snowy and not any(d[0] == "snow" for d in spec["deco"]):
@@ -923,6 +924,7 @@ def grow(key: str, snowy: bool = False) -> Tree:
         t.notes.append(f"crown fitted at {t.fit:.2f}x reach")
     if not _fits(t):
         t.crop((MAX_WIDTH - 1) // 2)
+        t.tether()
     return t
 
 
@@ -1223,6 +1225,7 @@ def main() -> None:
         sb, ground = t.to_structure()
         assert sb.sx <= MAX_WIDTH and sb.sz <= MAX_WIDTH and sb.sy <= MAX_HEIGHT, (
             f"{sid} is {sb.sx}x{sb.sy}x{sb.sz}, over {MAX_WIDTH}x{MAX_HEIGHT}x{MAX_WIDTH}")
+        assert not t.loose_parts(), f"{sid} has parts that hang in the air"
         issues = sb.verify_physics(sid) if hasattr(sb, "verify_physics") else []
         if issues:
             for i in issues[:5]:

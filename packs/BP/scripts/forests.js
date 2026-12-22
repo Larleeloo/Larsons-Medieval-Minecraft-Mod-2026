@@ -1,20 +1,20 @@
-import { BlockVolume, ListBlockVolume } from "@minecraft/server";
+import { system, BlockVolume, LiquidType, ListBlockVolume } from "@minecraft/server";
 import { NS } from "./seasons.js";
 
 /**
  * Living among the grand forests (tools/gen_trees.py)
  *
- * The custom trees stand up to 61 blocks tall with crowns up to 31 blocks wide. Scripts that look for
- * "the ground", decide what is overhead or stamp a building into the world have to see through them:
- *  - Dimension.getTopmostBlock skips vanilla leaves, snow layers and water but stops at boughs, so it
- *    is neither the ground nor the top of the canopy.
+ * The custom trees stand up to 58 blocks tall with crowns up to 31 blocks wide. Scripts that look for
+ * the ground, decide what is overhead or stamp a building into the world have to see through them:
+ *  - Dimension.getTopmostBlock is no help. It skips vanilla leaves, snow layers and water but stops
+ *    at boughs and custom leaves, so it returns neither the ground nor the top of the canopy.
  *  - A building placed over a trunk would leave the rest of the tree hanging in the air.
  */
 
 const WOODS = ["oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "pale_oak", "poplar"];
 
-/** Trunks, boughs, prop roots and mushroom stems: what holds a tree up. */
-const WOOD_TYPES = [
+/** Trunks, boughs and prop roots: what holds a tree up. */
+const LOG_TYPES = [
   ...WOODS.flatMap((w) => [
     `minecraft:${w}_log`,
     `minecraft:${w}_wood`,
@@ -22,12 +22,10 @@ const WOOD_TYPES = [
     `minecraft:stripped_${w}_wood`,
   ]),
   "minecraft:mangrove_roots",
-  "minecraft:mushroom_stem",
   "minecraft:creaking_heart",
 ];
 
-/** Foliage and mushroom caps. */
-const CROWN_TYPES = [
+const LEAF_TYPES = [
   ...WOODS.filter((w) => w !== "poplar").map((w) => `minecraft:${w}_leaves`),
   "minecraft:orange_poplar_leaves",
   "minecraft:red_poplar_leaves",
@@ -41,12 +39,13 @@ const CROWN_TYPES = [
   `${NS}:palm_frond_leaves`,
   `${NS}:wisteria_blossom_leaves`,
   `${NS}:moonpetal_blossom_leaves`,
-  "minecraft:red_mushroom_block",
-  "minecraft:brown_mushroom_block",
-  "minecraft:shroomlight",
 ];
 
-/** Whatever hangs from, climbs on or rests upon a tree. */
+/** Giant mushrooms are trees too: a stem for a trunk and a cap for a crown. */
+const STEM_TYPES = ["minecraft:mushroom_stem"];
+const CAP_TYPES = ["minecraft:red_mushroom_block", "minecraft:brown_mushroom_block", "minecraft:shroomlight"];
+
+/** Whatever hangs from, climbs on or lies upon a tree. */
 const TRIMMING_TYPES = [
   "minecraft:vine",
   "minecraft:cocoa",
@@ -68,105 +67,146 @@ const TRIMMING_TYPES = [
   "minecraft:red_mushroom",
 ];
 
-const WOOD_SET = new Set(WOOD_TYPES);
-const TREE_SET = new Set([...WOOD_TYPES, ...CROWN_TYPES]);
-const EVERY_TREE_BLOCK = [...WOOD_TYPES, ...CROWN_TYPES, ...TRIMMING_TYPES];
+const TRUNK_TYPES = [...LOG_TYPES, ...STEM_TYPES];
+const TREE_TYPES = [...TRUNK_TYPES, ...LEAF_TYPES, ...CAP_TYPES];
+const TRUNKS = new Set(TRUNK_TYPES);
+const LEAVES = new Set(LEAF_TYPES);
+const TREES = new Set(TREE_TYPES);
+const SNOW = "minecraft:snow_layer";
 
-/** Crowns reach at most this far from the trunk, and trees stand at most this tall. */
-const CROWN_REACH = 16;
-const TREE_HEIGHT = 66;
-/** Roots are sunk up to this deep into the soil. */
-const ROOT_DEPTH = 6;
+const EVERYTHING = { includePassableBlocks: true, includeLiquidBlocks: true };
+const ALL_BUT_TREES = { ...EVERYTHING, excludeTypes: [...TREE_TYPES, ...TRIMMING_TYPES.filter((id) => id !== SNOW)] };
+const ALL_BUT_TRIMMINGS = { ...EVERYTHING, excludeTypes: TRIMMING_TYPES };
 
-/** The first thing the open sky touches in a column: canopy, snow, water, grass or bare ground. */
+function fromTheSky(dim, x, z, options) {
+  return dim.getBlockBelow({ x: Math.floor(x), y: dim.heightRange.max - 1, z: Math.floor(z) }, options);
+}
+
+/** The first thing the open sky touches in a column: treetop, snow, water, grass or bare ground. */
 export function skyTop(dim, x, z) {
-  return dim.getBlockBelow(
-    { x: Math.floor(x), y: dim.heightRange.max - 1, z: Math.floor(z) },
-    { includePassableBlocks: true, includeLiquidBlocks: true }
-  );
+  return fromTheSky(dim, x, z, EVERYTHING);
 }
 
-/** Is this column topped by a tree? Rain, snow and wind still reach you under one. */
-export function isCanopy(top) {
-  if (!top) return false;
-  const block = top.typeId === "minecraft:snow_layer" ? top.below() : top;
-  return block !== undefined && TREE_SET.has(block.typeId);
+/** The first thing in a column that is no part of a tree: a roof, or the grass, snow or water below. */
+export function belowTrees(dim, x, z) {
+  let block = fromTheSky(dim, x, z, ALL_BUT_TREES);
+  while (block?.typeId === SNOW && TREES.has(block.below()?.typeId)) {
+    block = dim.getBlockBelow(block.below().location, ALL_BUT_TREES);
+  }
+  return block;
 }
 
-function groundUnder(dim, x, z) {
-  return dim.getBlockBelow(
-    { x, y: dim.heightRange.max - 1, z },
-    { excludeTypes: EVERY_TREE_BLOCK, includeLiquidBlocks: true }
+/** The lowest leaves over a point; undefined in the open, below a bare bough and under a roof. */
+export function canopyAbove(dim, { x, y, z }) {
+  const block = dim.getBlockAbove(
+    { x: Math.floor(x), y: Math.floor(y), z: Math.floor(z) },
+    { ...ALL_BUT_TRIMMINGS, maxDistance: 64 }
   );
+  return block && LEAVES.has(block.typeId) ? block : undefined;
 }
 
 /**
- * The ground of a column, seen through any tree standing there (or the water above it).
+ * The ground of a column, below any tree, plant or snow on it; or the water that covers it.
  * A column that runs down a trunk ends at its sunken roots, so it steps sideways out of the trunk.
  */
 export function findGround(dim, x, z) {
   for (let r = 0; r <= 8; r += 2) {
-    const around = r === 0 ? [[0, 0]] : [[r, 0], [-r, 0], [0, r], [0, -r]];
-    for (const [dx, dz] of around) {
-      const ground = groundUnder(dim, Math.floor(x) + dx, Math.floor(z) + dz);
-      if (ground && !WOOD_SET.has(ground.above()?.typeId)) return ground;
+    for (const [dx, dz] of r === 0 ? [[0, 0]] : [[r, 0], [-r, 0], [0, r], [0, -r]]) {
+      let block = belowTrees(dim, x + dx, z + dz);
+      // Water stops at the ground but not at flowers, carpets, snow and the like
+      while (block && !block.isLiquid && (GROWS_TALL.has(block.typeId) || !block.isLiquidBlocking(LiquidType.Water))) {
+        block = block.below();
+      }
+      if (block && !TRUNKS.has(block.typeId) && !TRUNKS.has(block.above()?.typeId)) return block;
     }
   }
   return undefined;
 }
 
-const EMPTY = 0;
+const GROWS_TALL = new Set(["minecraft:bamboo", "minecraft:cactus"]);
+
+// ============================================================================
+// Clearing a building site
+// ============================================================================
+// What a block is to its tree; FUNGUS is added for the parts of a giant mushroom
 const WOOD = 1;
 const CROWN = 2;
-const TRIMMING = 3;
+const TRIMMING = 4;
+const FUNGUS = 8;
+const PARTS = [
+  [TRIMMING, TRIMMING_TYPES],
+  [CROWN, LEAF_TYPES],
+  [WOOD, LOG_TYPES],
+  [CROWN | FUNGUS, CAP_TYPES],
+  [WOOD | FUNGUS, STEM_TYPES],
+];
 
-const STANDING = 1;
-const FELLED = 2;
+/** Roots are sunk at most this deep. */
+const ROOT_DEPTH = 6;
+/** How far trees that lean over a site can reach: a crown to the trunk and a crown beyond it. */
+export const CLEARING_REACH = 32;
+/** Heights above and below the site searched for the trees that lean over it. */
+const SEARCH_UP = 90;
+const SEARCH_DOWN = 30;
 
 /**
- * Fells every tree that stands on a building site (x1..x2, z1..z2 with its floor at height y): trunk,
- * boughs, crown and all. Neighbours keep their crowns even where the two are interlaced.
- *
- * Returns false when a tree has to go but its crown reaches into chunks that are not loaded yet;
- * nothing is touched then, so the caller can try again later.
+ * Fells every tree that stands on a building site or stretches a bough into it, crown and all, and
+ * leaves its neighbours whole even where their crowns are interlaced. The site is the box x1..x2,
+ * z1..z2, from its floor at y up to y + height. The chunks around it must be loaded for as far as
+ * CLEARING_REACH. The work is spread over several ticks.
  */
-export function fellTreesOnSite(dim, x1, z1, x2, z2, y) {
-  const onSite = dim.getBlocks(
-    new BlockVolume({ x: x1, y: y - ROOT_DEPTH, z: z1 }, { x: x2, y: y + ROOT_DEPTH, z: z2 }),
-    { includeTypes: WOOD_TYPES },
-    true
-  );
-  if (onSite.getCapacity() === 0) return true;
+export async function clearBuildingSite(dim, site) {
+  const { x1, z1, x2, z2, y, height } = site;
+  const box = new BlockVolume({ x: x1, y: y - ROOT_DEPTH, z: z1 }, { x: x2, y: y + height, z: z2 });
+  if (dim.getBlocks(box, { includeTypes: TRUNK_TYPES }).getCapacity() === 0) return;
+  await new Promise((resolve, reject) => {
+    system.runJob(
+      (function* () {
+        try {
+          yield* fellTrees(dim, site);
+          resolve();
+        } catch (error) {
+          reject(error);
+        }
+      })()
+    );
+  });
+}
 
-  const x0 = x1 - CROWN_REACH;
-  const z0 = z1 - CROWN_REACH;
-  const y0 = Math.max(dim.heightRange.min, y - ROOT_DEPTH * 2);
-  const w = x2 - x1 + 1 + CROWN_REACH * 2;
-  const d = z2 - z1 + 1 + CROWN_REACH * 2;
-  const h = Math.min(dim.heightRange.max, y + TREE_HEIGHT + ROOT_DEPTH) - y0;
-  for (let cx = x0; cx < x0 + w + 15; cx += 16) {
-    for (let cz = z0; cz < z0 + d + 15; cz += 16) {
-      const corner = { x: Math.min(cx, x0 + w - 1), y, z: Math.min(cz, z0 + d - 1) };
-      if (!dim.isChunkLoaded(corner)) return false;
-    }
-  }
-
+function* fellTrees(dim, site) {
   // Every tree block around the site, in one flat grid
+  const x0 = site.x1 - CLEARING_REACH;
+  const z0 = site.z1 - CLEARING_REACH;
+  const y0 = Math.max(dim.heightRange.min, site.y - SEARCH_DOWN);
+  const w = site.x2 - site.x1 + 1 + CLEARING_REACH * 2;
+  const d = site.z2 - site.z1 + 1 + CLEARING_REACH * 2;
+  const h = Math.min(dim.heightRange.max, site.y + SEARCH_UP) - y0;
   const layer = w * d;
   const kind = new Uint8Array(layer * h);
-  const box = new BlockVolume({ x: x0, y: y0, z: z0 }, { x: x0 + w - 1, y: y0 + h - 1, z: z0 + d - 1 });
   const trimmings = [];
-  for (const [types, value] of [[TRIMMING_TYPES, TRIMMING], [CROWN_TYPES, CROWN], [WOOD_TYPES, WOOD]]) {
-    for (const loc of dim.getBlocks(box, { includeTypes: types }, true).getBlockLocationIterator()) {
-      const i = (loc.y - y0) * layer + (loc.z - z0) * w + (loc.x - x0);
-      kind[i] = value;
-      if (value === TRIMMING) trimmings.push(i);
+  for (let bx = 0; bx < w; bx += 16) {
+    for (let bz = 0; bz < d; bz += 16) {
+      const slice = new BlockVolume(
+        { x: x0 + bx, y: y0, z: z0 + bz },
+        { x: x0 + Math.min(bx + 16, w) - 1, y: y0 + h - 1, z: z0 + Math.min(bz + 16, d) - 1 }
+      );
+      for (const [part, types] of PARTS) {
+        for (const p of dim.getBlocks(slice, { includeTypes: types }).getBlockLocationIterator()) {
+          const i = (p.y - y0) * layer + (p.z - z0) * w + (p.x - x0);
+          kind[i] = part;
+          if (part === TRIMMING) trimmings.push(i);
+        }
+      }
+      yield;
     }
   }
+
   const at = (i) => ({ x: x0 + (i % w), y: y0 + Math.floor(i / layer), z: z0 + (Math.floor(i / w) % d) });
-  const inside = (i) => {
-    const p = at(i);
-    return p.x >= x1 && p.x <= x2 && p.z >= z1 && p.z <= z2;
+  const beside = (i) => [i - 1, i + 1, i - w, i + w];
+  const isGround = (i) => {
+    if (kind[i] !== 0) return false;
+    const block = dim.getBlock(at(i));
+    return block !== undefined && !block.isAir && block.isLiquidBlocking(LiquidType.Water);
   };
   const eachNeighbour = (i, visit) => {
     const px = i % w;
@@ -181,82 +221,126 @@ export function fellTreesOnSite(dim, x1, z1, x2, z2, y) {
     }
   };
 
-  // Stumps: the lowest wood of each column that rests on something, plus the wood just above it
+  // Stumps: the lowest wood of each column that rests on something, and the wood just above it
   const stump = new Uint8Array(layer * h);
-  const rooted = [];
+  const bottoms = new Set();
   for (let c = 0; c < layer; c++) {
+    if (c % w === 0) yield;
     let i = c;
-    while (i < kind.length && kind[i] !== WOOD) i += layer;
-    if (i >= kind.length || i < layer) continue;
-    const below = dim.getBlock(at(i - layer));
-    if (!below || below.isAir || below.isLiquid || TREE_SET.has(below.typeId)) continue;
-    rooted.push(i);
-    for (let k = 0; k <= ROOT_DEPTH && i + k * layer < kind.length && kind[i + k * layer] === WOOD; k++) {
-      stump[i + k * layer] = 1;
-    }
+    while (i < kind.length && !(kind[i] & WOOD)) i += layer;
+    if (i >= kind.length || i < layer || !isGround(i - layer)) continue;
+    bottoms.add(i);
+    for (let k = 0; k <= ROOT_DEPTH && kind[i + k * layer] & WOOD; k++) stump[i + k * layer] = 1;
   }
 
-  // One stump belongs to one tree: it is felled as soon as any part of it is on the site
-  const fate = new Uint8Array(layer * h);
-  let front = [];
-  for (const start of rooted) {
-    if (fate[start]) continue;
-    const members = [start];
-    let doomed = false;
-    fate[start] = STANDING;
-    for (let n = 0; n < members.length; n++) {
-      doomed = doomed || inside(members[n]);
-      eachNeighbour(members[n], (j) => {
-        if (stump[j] && !fate[j]) {
-          fate[j] = STANDING;
-          members.push(j);
+  // Stumps that touch belong to one tree. Those sunk into the soil are trunks for certain, others
+  // may be boughs that lean on a hillside.
+  const trees = [];
+  for (const bottom of bottoms) {
+    if (stump[bottom] !== 1) continue;
+    const cells = [bottom];
+    stump[bottom] = 2;
+    for (let n = 0; n < cells.length; n++) {
+      eachNeighbour(cells[n], (j) => {
+        if (stump[j] === 1) {
+          stump[j] = 2;
+          cells.push(j);
         }
       });
     }
-    if (doomed) for (const i of members) fate[i] = FELLED;
-    for (const i of members) front.push(i);
+    trees.push({ cells, sunk: cells.some((i) => bottoms.has(i) && beside(i).some(isGround)), felled: false });
   }
+  yield;
 
-  // Trees claim their wood first, then their foliage, each block going to the nearest stump
-  for (const claims of [WOOD, CROWN]) {
-    let next = [];
-    let wave = claims === WOOD ? front : front.filter((i) => kind[i] === WOOD);
-    while (wave.length) {
-      next = [];
-      for (const i of wave) {
-        eachNeighbour(i, (j) => {
-          if (kind[j] === claims && !fate[j]) {
-            fate[j] = fate[i];
-            next.push(j);
-            front.push(j);
-          }
-        });
-      }
-      wave = next;
+  // Each tree claims its trunk and boughs, then its foliage, then whatever is left within reach.
+  // Every block goes to the nearest tree, and neither leaves nor mushroom caps grow into the other.
+  const owner = new Uint16Array(layer * h);
+  const claimed = [];
+  function* grow(parts, anyKind = false) {
+    for (let n = 0; n < claimed.length; n++) {
+      const i = claimed[n];
+      eachNeighbour(i, (j) => {
+        if (kind[j] & parts && owner[j] === 0 && (anyKind || !((kind[i] ^ kind[j]) & FUNGUS))) {
+          owner[j] = owner[i];
+          claimed.push(j);
+        }
+      });
+      if (n % 512 === 0) yield;
     }
   }
+  for (const sunk of [true, false]) {
+    trees.forEach((tree, id) => {
+      if (tree.sunk !== sunk || tree.cells.some((i) => owner[i] !== 0)) return;
+      for (const i of tree.cells) {
+        owner[i] = id + 1;
+        claimed.push(i);
+      }
+    });
+    yield* grow(WOOD);
+  }
+  for (const i of claimed) {
+    const p = at(i);
+    if (
+      p.x >= site.x1 && p.x <= site.x2 && p.z >= site.z1 && p.z <= site.z2 &&
+      p.y >= site.y - ROOT_DEPTH && p.y <= site.y + site.height
+    ) {
+      trees[owner[i] - 1].felled = true;
+    }
+  }
+  yield* grow(WOOD | CROWN);
+  yield* grow(WOOD | CROWN, true);
 
-  // Vines, snow, lanterns and the like go with whatever carried them, top to bottom
+  // Vines, snow, lanterns and the like go with whatever carried them, from top to bottom
+  const isFelled = (i) => owner[i] > 0 && trees[owner[i] - 1].felled;
   trimmings.sort((a, b) => b - a);
   for (const i of trimmings) {
-    const above = i + layer < fate.length ? fate[i + layer] : 0;
-    const carriers = [above, i >= layer ? fate[i - layer] : 0, fate[i - 1], fate[i + 1], fate[i - w], fate[i + w]];
-    if (above === FELLED || (carriers.includes(FELLED) && !carriers.includes(STANDING))) fate[i] = FELLED;
+    const carriers = [i + layer, ...beside(i), i - layer].filter((j) => owner[j] > 0);
+    const carrier = owner[i + layer] > 0 ? i + layer : carriers.find((j) => !isFelled(j)) ?? carriers[0];
+    if (carrier !== undefined) owner[i] = owner[carrier];
   }
+  yield;
 
-  const air = [];
+  // Root holes are closed, layer by layer, up to the ground around them
   const soil = [];
-  const bottoms = new Set(rooted);
-  for (let i = 0; i < fate.length; i++) {
-    if (fate[i] !== FELLED) continue;
-    // Close the root holes of trunks at the edge of the site
-    const sunken = bottoms.has(i) || (i >= layer && bottoms.has(i - layer));
-    (sunken && !inside(i) ? soil : air).push(at(i));
-  }
-  for (const [cells, block] of [[air, "minecraft:air"], [soil, "minecraft:dirt"]]) {
-    for (let n = 0; n < cells.length; n += 16384) {
-      dim.fillBlocks(new ListBlockVolume(cells.slice(n, n + 16384)), block, { ignoreChunkBoundErrors: true });
+  const air = [];
+  const filled = new Set();
+  const isHole = (i) => kind[i] & WOOD && !filled.has(i) && isFelled(i) && (bottoms.has(i) || filled.has(i - layer));
+  const felled = claimed.concat(trimmings).filter(isFelled).sort((a, b) => a - b);
+  for (const [n, start] of felled.entries()) {
+    if (n % 1024 === 0) yield;
+    if (filled.has(start)) continue;
+    if (!isHole(start)) {
+      air.push(at(start));
+      continue;
+    }
+    const hole = [start];
+    const seen = new Set(hole);
+    let rim = 0;
+    let ground = 0;
+    for (let k = 0; k < hole.length; k++) {
+      for (const j of beside(hole[k])) {
+        if (seen.has(j)) continue;
+        seen.add(j);
+        if (isHole(j)) hole.push(j);
+        else if (!isFelled(j)) {
+          rim++;
+          if (isGround(j)) ground++;
+        }
+      }
+    }
+    if (ground * 2 < rim) {
+      air.push(at(start));
+      continue;
+    }
+    for (const i of hole) {
+      filled.add(i);
+      soil.push(at(i));
     }
   }
-  return true;
+  for (const [cells, block] of [[air, "minecraft:air"], [soil, "minecraft:dirt"]]) {
+    for (let n = 0; n < cells.length; n += 4096) {
+      dim.fillBlocks(new ListBlockVolume(cells.slice(n, n + 4096)), block);
+      yield;
+    }
+  }
 }
