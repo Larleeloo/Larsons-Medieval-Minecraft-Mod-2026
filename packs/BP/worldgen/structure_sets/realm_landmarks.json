@@ -1,0 +1,109 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:structure_set": {
+    "description": {
+      "identifier": "larsons_medieval:realm_landmarks"
+    },
+    "placement": {
+      "type": "minecraft:random_spread",
+      "salt": 1286,
+      "spacing": 22,
+      "separation": 10,
+      "spread_type": "triangular"
+    },
+    "structures": [
+      {
+        "structure": "larsons_medieval:market_town_heartland",
+        "weight": 5
+      },
+      {
+        "structure": "larsons_medieval:market_town_timber",
+        "weight": 5
+      },
+      {
+        "structure": "larsons_medieval:market_town_sandstone",
+        "weight": 5
+      },
+      {
+        "structure": "larsons_medieval:market_town_savanna",
+        "weight": 5
+      },
+      {
+        "structure": "larsons_medieval:royal_citadel",
+        "weight": 2
+      },
+      {
+        "structure": "larsons_medieval:brigand_watchfort",
+        "weight": 3
+      },
+      {
+        "structure": "larsons_medieval:mountain_monastery",
+        "weight": 3
+      },
+      {
+        "structure": "larsons_medieval:stilt_hamlet",
+        "weight": 4
+      },
+      {
+        "structure": "larsons_medieval:mining_hold",
+        "weight": 4
+      },
+      {
+        "structure": "larsons_medieval:race_goblin",
+        "weight": 3
+      },
+      {
+        "structure": "larsons_medieval:race_dark_elf",
+        "weight": 2
+      },
+      {
+        "structure": "larsons_medieval:race_high_elf",
+        "weight": 2
+      },
+      {
+        "structure": "larsons_medieval:race_wood_elf",
+        "weight": 2
+      },
+      {
+        "structure": "larsons_medieval:race_druid",
+        "weight": 2
+      },
+      {
+        "structure": "larsons_medieval:race_vampire",
+        "weight": 2
+      },
+      {
+        "structure": "larsons_medieval:race_centaur",
+        "weight": 2
+      },
+      {
+        "structure": "larsons_medieval:race_minotaur",
+        "weight": 2
+      },
+      {
+        "structure": "larsons_medieval:race_gargoyle",
+        "weight": 2
+      },
+      {
+        "structure": "larsons_medieval:race_giant_snake",
+        "weight": 2
+      },
+      {
+        "structure": "larsons_medieval:race_harpy",
+        "weight": 2
+      },
+      {
+        "structure": "larsons_medieval:race_treant",
+        "weight": 2
+      },
+      {
+        "structure": "larsons_medieval:race_frost_wyrm",
+        "weight": 1
+      },
+      {
+        "structure": "larsons_medieval:race_void_drake",
+        "weight": 1
+      }
+    ]
+  }
+}

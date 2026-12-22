@@ -280,6 +280,15 @@
     },
     "larsons_medieval:wayfinder_compass": {
       "textures": "textures/larsons_medieval/items/wayfinder_compass"
+    },
+    "larsons_medieval:shadow_essence": {
+      "textures": "textures/larsons_medieval/items/shadow_essence"
+    },
+    "larsons_medieval:ember_scale": {
+      "textures": "textures/larsons_medieval/items/ember_scale"
+    },
+    "larsons_medieval:wyrm_heart": {
+      "textures": "textures/larsons_medieval/items/wyrm_heart"
     }
   }
 }

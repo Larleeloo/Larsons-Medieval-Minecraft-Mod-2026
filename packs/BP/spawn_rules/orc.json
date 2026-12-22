@@ -37,9 +37,23 @@
               "value": "overworld"
             },
             {
-              "test": "has_biome_tag",
-              "operator": "==",
-              "value": "monster"
+              "any_of": [
+                {
+                  "test": "has_biome_tag",
+                  "operator": "==",
+                  "value": "monster"
+                },
+                {
+                  "test": "has_biome_tag",
+                  "operator": "==",
+                  "value": "ice_plains"
+                },
+                {
+                  "test": "has_biome_tag",
+                  "operator": "==",
+                  "value": "ice"
+                }
+              ]
             }
           ]
         }

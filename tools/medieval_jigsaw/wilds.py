@@ -634,8 +634,6 @@ def register(reg: Registry):
     reg.structure(f"{NS}:mountain_monastery", f"{NS}:monastery/cloister",
                   [any_of(tag("grove"), tag("snowy_slopes"), tag("cherry_grove"), tag("jagged_peaks"))], 3,
                   max_distance=90)
-    reg.structure_set(f"{NS}:mountain_monasteries", [(f"{NS}:mountain_monastery", 1)], salt=529, spacing=36,
-                      separation=14)
     # stilt hamlet
     lh = reg.add(longhouse())
     walks = {k: reg.add(walk(k)) for k in ("long", "short", "cross", "turn_w", "turn_e")}
@@ -648,7 +646,6 @@ def register(reg: Registry):
     reg.pool(f"{NS}:hamlet/huts", [(huts[0], 2), (huts[1], 1), (huts[2], 1), (huts[3], 3), (None, 1)])
     reg.structure(f"{NS}:stilt_hamlet", f"{NS}:hamlet/longhouse", [any_of(tag("swamp"), tag("mangrove_swamp"))], 6,
                   max_distance=72, terrain="none", start_height=-3)
-    reg.structure_set(f"{NS}:stilt_hamlets", [(f"{NS}:stilt_hamlet", 1)], salt=1347, spacing=26, separation=10)
     # mining hold
     hold = reg.add(mining_hold())
     sh = reg.add(shaft())
@@ -659,4 +656,3 @@ def register(reg: Registry):
              fallback=f"{NS}:mine/gallery_ends")
     reg.pool(f"{NS}:mine/gallery_ends", [(gal["end"], 1)])
     reg.structure(f"{NS}:mining_hold", f"{NS}:mine/hold", [tag("mesa")], 7, max_distance=80)
-    reg.structure_set(f"{NS}:mining_holds", [(f"{NS}:mining_hold", 1)], salt=1849, spacing=28, separation=10)

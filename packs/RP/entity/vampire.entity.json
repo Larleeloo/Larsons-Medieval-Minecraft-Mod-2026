@@ -1,0 +1,45 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "larsons_medieval:vampire",
+      "materials": {
+        "default": "entity_emissive_alpha",
+        "cutout": "entity_alphatest"
+      },
+      "textures": {
+        "noble": "textures/larsons_medieval/entity/races/vampire_noble",
+        "count": "textures/larsons_medieval/entity/races/vampire_count",
+        "elder": "textures/larsons_medieval/entity/races/vampire_elder"
+      },
+      "geometry": {
+        "default": "geometry.larsons_medieval.vampire"
+      },
+      "animations": {
+        "look": "animation.larsons_medieval.race.look",
+        "walk": "animation.larsons_medieval.race.walk",
+        "idle": "animation.larsons_medieval.race.idle",
+        "attack": "animation.larsons_medieval.race.attack",
+        "cape": "animation.larsons_medieval.race.cape"
+      },
+      "scripts": {
+        "animate": [
+          "look",
+          "walk",
+          "idle",
+          {
+            "attack": "variable.attack_time > 0"
+          },
+          "cape"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.larsons_medieval.race.vampire"
+      ],
+      "spawn_egg": {
+        "base_color": "#1c1418",
+        "overlay_color": "#9a1022"
+      }
+    }
+  }
+}

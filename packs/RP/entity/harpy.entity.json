@@ -1,0 +1,41 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "larsons_medieval:harpy",
+      "materials": {
+        "default": "entity_emissive_alpha",
+        "cutout": "entity_alphatest"
+      },
+      "textures": {
+        "storm": "textures/larsons_medieval/entity/races/harpy_storm",
+        "sunset": "textures/larsons_medieval/entity/races/harpy_sunset",
+        "raven": "textures/larsons_medieval/entity/races/harpy_raven"
+      },
+      "geometry": {
+        "default": "geometry.larsons_medieval.harpy"
+      },
+      "animations": {
+        "look": "animation.larsons_medieval.race.look",
+        "harpy_fly": "animation.larsons_medieval.race.harpy_fly",
+        "talons": "animation.larsons_medieval.race.talons"
+      },
+      "scripts": {
+        "animate": [
+          "look",
+          "harpy_fly",
+          {
+            "talons": "variable.attack_time > 0"
+          }
+        ]
+      },
+      "render_controllers": [
+        "controller.render.larsons_medieval.race.harpy"
+      ],
+      "spawn_egg": {
+        "base_color": "#4a4e5a",
+        "overlay_color": "#e0b040"
+      }
+    }
+  }
+}

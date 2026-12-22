@@ -1,0 +1,28 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:template_pool": {
+    "description": {
+      "identifier": "larsons_medieval:race_wood_elf/wings"
+    },
+    "elements": [
+      {
+        "element": {
+          "element_type": "minecraft:single_pool_element",
+          "location": "larsons_medieval/races/wood_elf_wing_tree1",
+          "projection": "rigid",
+          "processors": "larsons_medieval:race_cover_grove"
+        },
+        "weight": 2
+      },
+      {
+        "element": {
+          "element_type": "minecraft:single_pool_element",
+          "location": "larsons_medieval/races/wood_elf_wing_tree2",
+          "projection": "rigid",
+          "processors": "larsons_medieval:race_cover_grove"
+        },
+        "weight": 2
+      }
+    ]
+  }
+}

@@ -1,6 +1,7 @@
 import { world, system, StructureRotation, BlockPermutation } from "@minecraft/server";
 import { NS, getPackSetting } from "./seasons.js";
 import { equipCastleGarrisonMob } from "./mobs.js";
+import { isNearRaceStronghold } from "./races.js";
 import {
   initJigsawSites,
   getNearestJigsawLandmarks,
@@ -505,10 +506,11 @@ function tryGenerateRegion(dim, rx, rz) {
     return;
   }
 
-  // Never stamp a landmark over a jigsaw town, citadel or other generated structure
+  // Never stamp a landmark over a race stronghold, jigsaw town, citadel or other generated structure
   const groundY = findGroundY(dim, plan.x, plan.z);
   if (
     groundY === null ||
+    isNearRaceStronghold({ x: plan.x, z: plan.z }, halfPad + 48) ||
     isNearJigsawLandmark({ x: plan.x, z: plan.z }, halfPad + 8) ||
     looksBuiltUp(dim, plan.x, plan.z, halfPad + 8)
   ) {

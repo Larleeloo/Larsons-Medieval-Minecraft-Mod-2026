@@ -1,0 +1,51 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "larsons_medieval:dark_elf",
+      "materials": {
+        "default": "entity_emissive_alpha",
+        "cutout": "entity_alphatest"
+      },
+      "textures": {
+        "ashen": "textures/larsons_medieval/entity/races/dark_elf_ashen",
+        "dusk": "textures/larsons_medieval/entity/races/dark_elf_dusk",
+        "obsidian": "textures/larsons_medieval/entity/races/dark_elf_obsidian"
+      },
+      "geometry": {
+        "default": "geometry.larsons_medieval.dark_elf"
+      },
+      "animations": {
+        "look": "animation.larsons_medieval.race.look",
+        "walk": "animation.larsons_medieval.race.walk",
+        "idle": "animation.larsons_medieval.race.idle",
+        "attack": "animation.larsons_medieval.race.attack",
+        "cast": "animation.larsons_medieval.race.cast",
+        "cape": "animation.larsons_medieval.race.cape",
+        "ears": "animation.larsons_medieval.race.ears"
+      },
+      "scripts": {
+        "animate": [
+          "look",
+          "walk",
+          "idle",
+          {
+            "attack": "variable.attack_time > 0"
+          },
+          {
+            "cast": "q.has_target && (q.mark_variant == 1)"
+          },
+          "cape",
+          "ears"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.larsons_medieval.race.dark_elf"
+      ],
+      "spawn_egg": {
+        "base_color": "#2e2836",
+        "overlay_color": "#c23cff"
+      }
+    }
+  }
+}

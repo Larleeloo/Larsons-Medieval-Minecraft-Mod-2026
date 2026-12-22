@@ -3,6 +3,7 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { NS, getSeasonInfo } from "./seasons.js";
 import { getWeatherLabel } from "./season_weather.js";
 import { getNearestStructures } from "./structures.js";
+import { openRacesChapter, describeRaceStrongholds } from "./races.js";
 
 function compassBearing(from, to) {
   const dx = to.x - from.x;
@@ -30,8 +31,13 @@ function showSundialInfo(player) {
 }
 
 function showWayfinderInfo(player) {
+  const raceLines = describeRaceStrongholds(player);
   if (player.dimension.id !== "minecraft:overworld") {
-    player.sendMessage("§cThe Medieval Wayfinder only resonates in the Overworld.");
+    if (raceLines.length === 0) {
+      player.sendMessage("§cThe Medieval Wayfinder only resonates in the Overworld.");
+      return;
+    }
+    player.sendMessage(["§8=== §6Medieval Wayfinder — Nether Strongholds §8===", ...raceLines].join("\n"));
     return;
   }
   const nearby = getNearestStructures(player.location);
@@ -41,6 +47,7 @@ function showWayfinderInfo(player) {
     const status = s.generated ? "§a[Discovered]" : "§7[Unexplored]";
     lines.push(`§e${s.label}§7: §f~${s.dist}m ${dir} §8(X:${s.x}, Z:${s.z}) ${status}`);
   }
+  if (raceLines.length > 0) lines.push("§8--- §5Race Strongholds §8---", ...raceLines);
   player.sendMessage(lines.join("\n"));
   try {
     player.playSound("block.bell.hit", { volume: 0.5, pitch: 1.4 });
@@ -62,6 +69,7 @@ async function openCodexMenu(player) {
     .button("Dynamic Weapons & Staves")
     .button("Ores, Geodes & Tall Trees")
     .button("Medieval Mobs & Structures")
+    .button("Races of the Realm")
     .button("Locate Nearest Structures");
 
   let res;
@@ -141,6 +149,8 @@ async function openCodexMenu(player) {
       .button("Close");
     await infoForm.show(player);
   } else if (res.selection === 4) {
+    await openRacesChapter(player);
+  } else if (res.selection === 5) {
     showWayfinderInfo(player);
   }
 }

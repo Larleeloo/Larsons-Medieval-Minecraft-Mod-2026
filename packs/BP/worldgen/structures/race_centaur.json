@@ -1,0 +1,36 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:jigsaw": {
+    "description": {
+      "identifier": "larsons_medieval:race_centaur"
+    },
+    "step": "surface_structures",
+    "terrain_adaptation": "none",
+    "start_pool": "larsons_medieval:race_centaur/core",
+    "max_depth": 1,
+    "start_height": {
+      "type": "constant",
+      "value": {
+        "absolute": -14
+      }
+    },
+    "max_distance_from_center": 116,
+    "biome_filters": {
+      "any_of": [
+        {
+          "test": "has_biome_tag",
+          "value": "plains"
+        },
+        {
+          "test": "has_biome_tag",
+          "value": "savanna"
+        },
+        {
+          "test": "has_biome_tag",
+          "value": "meadow"
+        }
+      ]
+    },
+    "heightmap_projection": "world_surface"
+  }
+}

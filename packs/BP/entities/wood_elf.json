@@ -1,0 +1,309 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "larsons_medieval:wood_elf",
+      "is_spawnable": true,
+      "is_summonable": true,
+      "is_experimental": false
+    },
+    "component_groups": {
+      "larsons_medieval:skin_greenwood": {
+        "minecraft:variant": {
+          "value": 0
+        }
+      },
+      "larsons_medieval:skin_autumn": {
+        "minecraft:variant": {
+          "value": 1
+        }
+      },
+      "larsons_medieval:skin_frostwood": {
+        "minecraft:variant": {
+          "value": 2
+        }
+      },
+      "larsons_medieval:loadout_ranger": {
+        "minecraft:mark_variant": {
+          "value": 0
+        },
+        "minecraft:shooter": {
+          "def": "minecraft:arrow"
+        },
+        "minecraft:behavior.ranged_attack": {
+          "priority": 3,
+          "attack_interval": {
+            "min": 1.4,
+            "max": 2.4
+          },
+          "attack_range": {
+            "min": 0.0,
+            "max": 18.0
+          },
+          "speed_multiplier": 1.0
+        }
+      },
+      "larsons_medieval:wild": {
+        "minecraft:despawn": {
+          "despawn_from_distance": {}
+        }
+      },
+      "larsons_medieval:garrison": {
+        "minecraft:persistent": {},
+        "minecraft:home": {
+          "restriction_radius": 24,
+          "restriction_type": "random_movement"
+        },
+        "minecraft:behavior.move_towards_home_restriction": {
+          "priority": 5,
+          "speed_multiplier": 1.0
+        }
+      }
+    },
+    "components": {
+      "minecraft:is_hidden_when_invisible": {},
+      "minecraft:type_family": {
+        "family": [
+          "wood_elf",
+          "elf",
+          "realm_folk",
+          "mob"
+        ]
+      },
+      "minecraft:health": {
+        "value": 26,
+        "max": 26
+      },
+      "minecraft:collision_box": {
+        "width": 0.6,
+        "height": 2.0
+      },
+      "minecraft:movement": {
+        "value": 0.32
+      },
+      "minecraft:follow_range": {
+        "value": 28,
+        "max": 36
+      },
+      "minecraft:knockback_resistance": {
+        "value": 0.0
+      },
+      "minecraft:loot": {
+        "table": "loot_tables/larsons_medieval/entities/wood_elf.json"
+      },
+      "minecraft:experience_reward": {
+        "on_death": "query.last_hit_by_player ? 5 : 0"
+      },
+      "minecraft:nameable": {},
+      "minecraft:pushable_by_entity": {},
+      "minecraft:pushable_by_block": {},
+      "minecraft:conditional_bandwidth_optimization": {},
+      "minecraft:behavior.float": {
+        "priority": 0
+      },
+      "minecraft:behavior.hurt_by_target": {
+        "priority": 1,
+        "entity_types": [
+          {
+            "filters": {
+              "all_of": [
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "operator": "!=",
+                  "value": "realm_folk"
+                },
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "operator": "!=",
+                  "value": "player"
+                }
+              ]
+            },
+            "max_dist": 64
+          }
+        ]
+      },
+      "minecraft:behavior.look_at_player": {
+        "priority": 8,
+        "look_distance": 10
+      },
+      "minecraft:behavior.random_look_around": {
+        "priority": 9
+      },
+      "minecraft:attack": {
+        "damage": 5
+      },
+      "minecraft:navigation.walk": {
+        "can_path_over_water": true,
+        "avoid_water": true,
+        "avoid_damage_blocks": true,
+        "can_open_doors": true
+      },
+      "minecraft:movement.basic": {},
+      "minecraft:jump.static": {},
+      "minecraft:can_climb": {},
+      "minecraft:physics": {},
+      "minecraft:behavior.random_stroll": {
+        "priority": 7,
+        "speed_multiplier": 0.8
+      },
+      "minecraft:annotation.open_door": {},
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "on_damage": {
+              "filters": {
+                "test": "is_family",
+                "subject": "other",
+                "operator": "==",
+                "value": "realm_folk"
+              }
+            },
+            "deals_damage": "no"
+          }
+        ]
+      },
+      "minecraft:behavior.nearest_attackable_target": {
+        "priority": 2,
+        "reselect_targets": true,
+        "must_see": true,
+        "scan_interval": 10,
+        "entity_types": [
+          {
+            "filters": {
+              "all_of": [
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "operator": "==",
+                  "value": "player"
+                },
+                {
+                  "test": "has_tag",
+                  "subject": "other",
+                  "operator": "==",
+                  "value": "lm_wronged_wood_elf"
+                }
+              ]
+            },
+            "max_dist": 28,
+            "reevaluate_description": true
+          },
+          {
+            "filters": {
+              "all_of": [
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "operator": "==",
+                  "value": "monster"
+                },
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "operator": "!=",
+                  "value": "creeper"
+                }
+              ]
+            },
+            "max_dist": 16
+          }
+        ]
+      },
+      "minecraft:economy_trade_table": {
+        "display_name": "entity.larsons_medieval:wood_elf.name",
+        "new_screen": true,
+        "table": "trading/larsons_medieval/wood_elf_trades.json"
+      },
+      "minecraft:behavior.trade_with_player": {
+        "priority": 2,
+        "filters": {
+          "all_of": [
+            {
+              "test": "in_water",
+              "value": false
+            },
+            {
+              "test": "has_target",
+              "value": false
+            }
+          ]
+        }
+      },
+      "minecraft:behavior.trade_interest": {
+        "priority": 4,
+        "within_radius": 6,
+        "interest_time": 30,
+        "remove_item_time": 1,
+        "carried_item_switch_time": 2,
+        "cooldown": 2
+      },
+      "minecraft:behavior.look_at_trading_player": {
+        "priority": 3
+      }
+    },
+    "events": {
+      "minecraft:entity_spawned": {
+        "sequence": [
+          {
+            "randomize": [
+              {
+                "weight": 1,
+                "add": {
+                  "component_groups": [
+                    "larsons_medieval:skin_greenwood"
+                  ]
+                }
+              },
+              {
+                "weight": 1,
+                "add": {
+                  "component_groups": [
+                    "larsons_medieval:skin_autumn"
+                  ]
+                }
+              },
+              {
+                "weight": 1,
+                "add": {
+                  "component_groups": [
+                    "larsons_medieval:skin_frostwood"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "weight": 1,
+            "add": {
+              "component_groups": [
+                "larsons_medieval:loadout_ranger"
+              ]
+            }
+          },
+          {
+            "add": {
+              "component_groups": [
+                "larsons_medieval:wild"
+              ]
+            }
+          }
+        ]
+      },
+      "larsons_medieval:become_garrison": {
+        "remove": {
+          "component_groups": [
+            "larsons_medieval:wild"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "larsons_medieval:garrison"
+          ]
+        }
+      }
+    }
+  }
+}

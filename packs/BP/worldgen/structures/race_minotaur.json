@@ -1,0 +1,40 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:jigsaw": {
+    "description": {
+      "identifier": "larsons_medieval:race_minotaur"
+    },
+    "step": "surface_structures",
+    "terrain_adaptation": "none",
+    "start_pool": "larsons_medieval:race_minotaur/core",
+    "max_depth": 1,
+    "start_height": {
+      "type": "constant",
+      "value": {
+        "absolute": -18
+      }
+    },
+    "max_distance_from_center": 116,
+    "biome_filters": {
+      "any_of": [
+        {
+          "test": "has_biome_tag",
+          "value": "savanna"
+        },
+        {
+          "test": "has_biome_tag",
+          "value": "mesa"
+        },
+        {
+          "test": "has_biome_tag",
+          "value": "desert"
+        },
+        {
+          "test": "has_biome_tag",
+          "value": "extreme_hills"
+        }
+      ]
+    },
+    "heightmap_projection": "world_surface"
+  }
+}

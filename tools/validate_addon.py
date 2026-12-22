@@ -11,16 +11,18 @@ Checks:
   5. Entity 1.26.50-1.26.70 strict schema (ranged_attack, random_hover, projectile, fire_immune,
      RP client entity geometry/texture/animation/render_controller resolution, spawn rules)
   6. Features & Feature Rules (filename-identifier match, target blocks, rule links)
-  7. Recipes & Loot Tables (all larsons_medieval:* IDs exist, survival unlock arrays)
+  7. Recipes & Loot Tables (all larsons_medieval:* IDs exist, survival unlock arrays); vanilla item names
+     in loot, trades & recipes exist in Bedrock; every custom mob has a voice in RP/sounds.json
   8. Full binary little-endian NBT round-trip verification of all .mcstructure files
   9. JavaScript syntax check via `node --check`, import check, custom component cross-check
  10. Localization completeness (en_US.lang) & Pillow PNG verification across all textures
  11. Seasonal particle effects & fog settings (identifiers, textures, script references)
-  8b. Jigsaw worldgen: pools, structures and structure sets resolve; jigsaw blocks in templates
+  8b. Jigsaw worldgen: pools, structures, structure sets and processors resolve; jigsaw blocks in templates
       target real pools; one configuration per template; separation under half of spacing
 """
 
 import json
+import math
 import os
 import re
 import struct
@@ -62,6 +64,42 @@ def is_uuid(val) -> bool:
     return isinstance(val, str) and bool(
         re.match(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", val)
     )
+
+
+# ---------------------------------------------------------------------------
+# Garrison and boss markers in stronghold templates (lmrace:<race>:<count>, lmboss:<race>)
+# ---------------------------------------------------------------------------
+WALK_THROUGH = ("air", "grass", "fern", "_tulip", "dandelion", "poppy", "allium", "azure_bluet", "oxeye_daisy",
+                "cornflower", "_petals", "wildflowers", "leaf_litter", "_carpet", "snow_layer")
+
+
+def check_garrison_posts(label, entities, origin, get_blk):
+    """A mob woken inside a wall or a fence suffocates, so its whole body must fit at its post."""
+    for e in entities:
+        kind, _, rest = e.get("CustomName", "").partition(":")
+        if kind not in ("lmrace", "lmboss"):
+            continue
+        race = rest.split(":")[0]
+        path = BP / "entities" / f"{race}.json"
+        if not path.exists():
+            err(f"{label}: marker '{e['CustomName']}' names an unknown race")
+            continue
+        box = load_json(path)["minecraft:entity"]["components"]["minecraft:collision_box"]
+        x, y, z = (e["Pos"][i] - origin[i] for i in range(3))
+        half, top = box["width"] / 2, box["height"]
+        blocked = {
+            name
+            for bx in range(math.floor(x - half), math.floor(x + half - 1e-6) + 1)
+            for by in range(math.floor(y), math.floor(y + top - 1e-6) + 1)
+            for bz in range(math.floor(z - half), math.floor(z + half - 1e-6) + 1)
+            for name in [get_blk(bx, by, bz)[0]]
+            if name and not name.endswith(WALK_THROUGH)
+        }
+        if blocked:
+            err(f"{label}: '{e['CustomName']}' at ({x:.1f},{y:.1f},{z:.1f}) is stuck in {sorted(blocked)}")
+        floor = get_blk(math.floor(x), math.floor(y) - 1, math.floor(z))[0]
+        if not floor or floor.endswith(WALK_THROUGH):
+            err(f"{label}: '{e['CustomName']}' at ({x:.1f},{y:.1f},{z:.1f}) has no floor under it")
 
 
 # ---------------------------------------------------------------------------
@@ -668,7 +706,14 @@ def check_entities():
             continue
         sr_count += 1
         ident = sr.get("minecraft:spawn_rules", {}).get("description", {}).get("identifier")
-        if ident not in bp_entities:
+        if isinstance(ident, str) and ident.startswith("minecraft:"):
+            # Vanilla spawn-rule override (tools/gen_races.py scales vanilla hostiles down). It only
+            # replaces the vanilla rule when it keeps the vanilla file name.
+            if srpath.stem != ident.split(":", 1)[1]:
+                err(f"Vanilla spawn-rule override {srpath.name} must be named {ident.split(':', 1)[1]}.json")
+            if not sr.get("minecraft:spawn_rules", {}).get("conditions"):
+                err(f"Vanilla spawn-rule override {srpath.name} has no conditions")
+        elif ident not in bp_entities:
             err(f"Spawn rule {srpath.name} references unknown entity {ident}")
 
     print(
@@ -768,6 +813,74 @@ def check_recipes_and_loot(block_ids: set, item_ids: set):
                         err(f"Loot table {lpath.relative_to(BP)} references unknown item/block '{nm}'")
 
     print(f"[7/11] Checked {recipe_count} recipes & {loot_count} loot tables.")
+
+
+def check_vanilla_item_names(samples_dir: Path):
+    """Every item in loot, trades and recipes must exist: in Bedrock (no Java-only items) or in this mod."""
+    meta = samples_dir / "metadata" / "vanilladata_modules"
+    known = set()
+    for fname in ("mojang-items.json", "mojang-blocks.json"):
+        known |= {x["name"] for x in json.loads((meta / fname).read_text(encoding="utf-8"))["data_items"]}
+    checked = set()
+    ours = {f"{NS}:{f.stem}" for kind in ("items", "blocks") for f in (BP / kind).rglob("*.json")}
+
+    def walk(node, label: str):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if k in ("name", "item") and isinstance(v, str) and v.startswith(f"{NS}:") and v not in ours:
+                    err(f"{label}: this mod has no item '{v}'")
+                elif k in ("name", "item") and isinstance(v, str) and v.startswith("minecraft:"):
+                    base = ":".join(v.split(":")[:2])
+                    checked.add(base)
+                    if base not in known:
+                        err(f"{label}: item '{base}' does not exist in Bedrock 1.26.70")
+                else:
+                    walk(v, label)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v, label)
+
+    for folder in ("loot_tables", "trading", "recipes"):
+        for fp in sorted((BP / folder).rglob("*.json")):
+            walk(load_json(fp), str(fp.relative_to(BP)))
+    print(f"[7b/11] Checked {len(checked)} vanilla item names used by loot, trades & recipes.")
+
+
+# ---------------------------------------------------------------------------
+# 7c. Mob voices (RP/sounds.json)
+# ---------------------------------------------------------------------------
+def check_mob_sounds(entity_ids: set, samples_dir: Path | None = None):
+    path = RP / "sounds.json"
+    voices = (load_json(path) or {}).get("entity_sounds", {}).get("entities", {}) if path.exists() else {}
+    known = None
+    if samples_dir:
+        raw = (samples_dir / "resource_pack/sounds/sound_definitions.json").read_text(encoding="utf-8")
+        raw = "\n".join(line for line in raw.splitlines() if not line.strip().startswith("//"))
+        known = set(json.loads(raw)["sound_definitions"])
+
+    def check(label: str, sound: str):
+        if known is not None and sound and sound not in known:
+            err(f"{label}: sound '{sound}' is not a vanilla 1.26.70 sound event")
+
+    for ident, voice in voices.items():
+        if ident not in entity_ids:
+            err(f"sounds.json: voice for unknown entity {ident}")
+        for event, spec in voice.get("events", {}).items():
+            check(f"sounds.json {ident} {event}", spec if isinstance(spec, str) else spec.get("sound", ""))
+    # A living custom mob without a voice is mute and yelps like a player when hurt
+    for epath in sorted((BP / "entities").glob("*.json")):
+        ent = (load_json(epath) or {}).get("minecraft:entity", {})
+        ident = ent.get("description", {}).get("identifier", "")
+        families = ent.get("components", {}).get("minecraft:type_family", {}).get("family", [])
+        if "mob" in families or "monster" in families:
+            missing = {"ambient", "hurt", "death"} - set(voices.get(ident, {}).get("events", {}))
+            if missing:
+                err(f"{epath.name}: mob has no {', '.join(sorted(missing))} sound in RP/sounds.json")
+    for epath in sorted((RP / "entity").glob("*.entity.json")):
+        desc = (load_json(epath) or {}).get("minecraft:client_entity", {}).get("description", {})
+        for sound in desc.get("sound_effects", {}).values():
+            check(f"RP {epath.name} sound_effects", sound)
+    print(f"[7c/11] Checked the voices of {len(voices)} mobs.")
 
 
 # ---------------------------------------------------------------------------
@@ -903,6 +1016,8 @@ def check_structures(block_ids: set, vanilla_blocks: dict | None = None):
             if phys_errs >= 10:
                 break
 
+        check_garrison_posts(label, st.get("entities", []), root.get("structure_world_origin", [0, 0, 0]), get_blk)
+
         bpd = palette_default.get("block_position_data", {})
         for idx_str, rec in bpd.items():
             bed = rec.get("block_entity_data", {})
@@ -924,10 +1039,11 @@ def check_structures(block_ids: set, vanilla_blocks: dict | None = None):
 JIGSAW_BLOCKS: list[tuple[str, str, str, str]] = []  # (template, name, target, target_pool)
 
 
-def check_worldgen(struct_names: set):
+def check_worldgen(struct_names: set, vanilla_blocks: dict | None = None):
     wg = BP / "worldgen"
-    pools, structures, sets = {}, {}, {}
-    for folder, key, store in (("template_pools", "minecraft:template_pool", pools),
+    processors, pools, structures, sets = {}, {}, {}, {}
+    for folder, key, store in (("processors", "minecraft:processor_list", processors),
+                               ("template_pools", "minecraft:template_pool", pools),
                                ("structures", "minecraft:jigsaw", structures),
                                ("structure_sets", "minecraft:structure_set", sets)):
         for fp in sorted((wg / folder).glob("*.json")):
@@ -942,6 +1058,23 @@ def check_worldgen(struct_names: set):
             if ident in store:
                 err(f"worldgen/{folder}/{fp.name}: duplicate identifier {ident}")
             store[ident] = (fp.name, body)
+
+    def check_processor_block(ident: str, ref):
+        """A block in a processor rule: a plain name, or {"name", "states"}."""
+        name, states = (ref.get("name", ""), ref.get("states", {})) if isinstance(ref, dict) else (ref, {})
+        if vanilla_blocks is not None and name.startswith("minecraft:"):
+            if name not in vanilla_blocks:
+                err(f"processor list {ident}: unknown 1.26.70 vanilla block '{name}'")
+            elif set(states) - vanilla_blocks[name]:
+                err(f"processor list {ident}: '{name}' has unknown states {set(states) - vanilla_blocks[name]}")
+
+    for ident, (fname, body) in processors.items():
+        for proc in body.get("processors", []):
+            for rule in proc.get("rules", []):
+                for pred in ("input_predicate", "location_predicate"):
+                    if rule.get(pred, {}).get("block"):
+                        check_processor_block(ident, rule[pred]["block"])
+                check_processor_block(ident, rule.get("output_state", ""))
 
     configs: dict[str, set] = {}
     names_in_pool: dict[str, set] = {}
@@ -959,6 +1092,9 @@ def check_worldgen(struct_names: set):
             if el.get("projection", "rigid") != "rigid":
                 err(f"template pool {ident}: {loc} uses projection {el.get('projection')} (only rigid places reliably)")
             configs.setdefault(loc, set()).add((el.get("projection", "rigid"), json.dumps(el.get("processors"))))
+            procs = el.get("processors")
+            if isinstance(procs, str) and procs.startswith(f"{NS}:") and procs not in processors:
+                err(f"template pool {ident}: {loc} uses processor list {procs}, which does not exist")
             rel = loc.split("/", 1)[1] if loc.startswith(NS + "/") else None
             if rel is None or rel not in struct_names:
                 err(f"template pool {ident}: template '{loc}' not found under BP/structures/")
@@ -988,17 +1124,22 @@ def check_worldgen(struct_names: set):
     for ident, (fname, body) in structures.items():
         if body.get("start_pool") not in pools:
             err(f"jigsaw structure {ident}: start_pool {body.get('start_pool')} does not exist")
+    placed: dict[str, list] = {}
     for ident, (fname, body) in sets.items():
         pl = body.get("placement", {})
         spacing, separation = pl.get("spacing", 0), pl.get("separation", 0)
         if not separation * 2 < spacing:
             err(f"structure set {ident}: separation {separation} must be under half of spacing {spacing}")
         for entry in body.get("structures", []):
+            placed.setdefault(entry.get("structure"), []).append(ident)
             if entry.get("structure") not in structures:
                 err(f"structure set {ident}: unknown structure {entry.get('structure')}")
+    for ident in structures:
+        if len(placed.get(ident, [])) != 1:
+            err(f"jigsaw structure {ident} is in {len(placed.get(ident, []))} structure sets, not 1 (see tools/realm_grid.py)")
 
     print(f"[8b/11] Cross-checked jigsaw worldgen: {len(pools)} template pools, {len(structures)} structures, "
-          f"{len(sets)} structure sets, {len(JIGSAW_BLOCKS)} jigsaw blocks.")
+          f"{len(sets)} structure sets, {len(processors)} processor lists, {len(JIGSAW_BLOCKS)} jigsaw blocks.")
 
 
 # ---------------------------------------------------------------------------
@@ -1317,8 +1458,11 @@ def main():
     entity_ids, spawnable_entities = check_entities()
     check_features(block_ids, vanilla_blocks)
     check_recipes_and_loot(block_ids, item_ids)
+    if samples_dir:
+        check_vanilla_item_names(samples_dir)
+    check_mob_sounds(entity_ids, samples_dir)
     struct_names = check_structures(block_ids, vanilla_blocks)
-    check_worldgen(struct_names)
+    check_worldgen(struct_names, vanilla_blocks)
     check_scripts(block_ccs, item_ccs, struct_names)
     check_particles_and_fogs()
     check_lang_and_pngs(block_ids, item_ids, entity_ids, spawnable_entities)

@@ -1,0 +1,267 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "larsons_medieval:void_drake",
+      "is_spawnable": true,
+      "is_summonable": true,
+      "is_experimental": false
+    },
+    "component_groups": {
+      "larsons_medieval:loadout_wyrm": {
+        "minecraft:mark_variant": {
+          "value": 0
+        },
+        "minecraft:shooter": {
+          "def": "larsons_medieval:void_orb"
+        },
+        "minecraft:behavior.ranged_attack": {
+          "priority": 3,
+          "attack_interval": {
+            "min": 2.2,
+            "max": 3.6
+          },
+          "attack_range": {
+            "min": 5.0,
+            "max": 32.0
+          },
+          "in_range_movement_mode": "follow_target",
+          "speed_multiplier": 1.15
+        },
+        "minecraft:behavior.melee_attack": {
+          "priority": 4,
+          "speed_multiplier": 1.25,
+          "track_target": true
+        }
+      },
+      "larsons_medieval:wild": {
+        "minecraft:despawn": {
+          "despawn_from_distance": {
+            "min_distance": 64,
+            "max_distance": 128
+          }
+        }
+      },
+      "larsons_medieval:garrison": {
+        "minecraft:persistent": {},
+        "minecraft:home": {
+          "restriction_radius": 40,
+          "restriction_type": "random_movement"
+        },
+        "minecraft:behavior.move_towards_home_restriction": {
+          "priority": 5,
+          "speed_multiplier": 1.0
+        }
+      },
+      "larsons_medieval:guardian": {
+        "minecraft:boss": {
+          "should_darken_sky": false,
+          "hud_range": 55,
+          "name": "Nyxareth the Void Drake"
+        }
+      }
+    },
+    "components": {
+      "minecraft:is_hidden_when_invisible": {},
+      "minecraft:type_family": {
+        "family": [
+          "dragon",
+          "wyrm",
+          "boss",
+          "monster",
+          "mob"
+        ]
+      },
+      "minecraft:health": {
+        "value": 200,
+        "max": 200
+      },
+      "minecraft:collision_box": {
+        "width": 3.0,
+        "height": 2.4
+      },
+      "minecraft:movement": {
+        "value": 0.34
+      },
+      "minecraft:follow_range": {
+        "value": 48,
+        "max": 56
+      },
+      "minecraft:knockback_resistance": {
+        "value": 0.8
+      },
+      "minecraft:loot": {
+        "table": "loot_tables/larsons_medieval/entities/void_drake.json"
+      },
+      "minecraft:experience_reward": {
+        "on_death": "query.last_hit_by_player ? 280 : 0"
+      },
+      "minecraft:nameable": {},
+      "minecraft:pushable_by_entity": {},
+      "minecraft:pushable_by_block": {},
+      "minecraft:conditional_bandwidth_optimization": {},
+      "minecraft:behavior.float": {
+        "priority": 0
+      },
+      "minecraft:behavior.hurt_by_target": {
+        "priority": 1,
+        "entity_types": [
+          {
+            "filters": {
+              "test": "is_family",
+              "subject": "other",
+              "operator": "!=",
+              "value": "dragon"
+            },
+            "max_dist": 64
+          }
+        ]
+      },
+      "minecraft:behavior.look_at_player": {
+        "priority": 8,
+        "look_distance": 10
+      },
+      "minecraft:behavior.random_look_around": {
+        "priority": 9
+      },
+      "minecraft:attack": {
+        "damage": 13
+      },
+      "minecraft:can_fly": {},
+      "minecraft:flying_speed": {
+        "value": 0.48
+      },
+      "minecraft:navigation.hover": {
+        "can_path_over_water": true,
+        "can_sink": false,
+        "can_pass_doors": false,
+        "can_path_from_air": true,
+        "avoid_water": true,
+        "avoid_damage_blocks": true,
+        "avoid_sun": false
+      },
+      "minecraft:movement.hover": {},
+      "minecraft:jump.static": {},
+      "minecraft:physics": {
+        "has_gravity": false
+      },
+      "minecraft:behavior.random_hover": {
+        "priority": 7,
+        "xz_dist": 14,
+        "y_dist": 6,
+        "y_offset": 2,
+        "interval": 1,
+        "hover_height": {
+          "min": 6,
+          "max": 18
+        }
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "on_damage": {
+              "filters": {
+                "any_of": [
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "operator": "==",
+                    "value": "dragon"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "operator": "==",
+                    "value": "void_orb"
+                  }
+                ]
+              }
+            },
+            "deals_damage": "no"
+          },
+          {
+            "cause": "fall",
+            "deals_damage": "no"
+          }
+        ]
+      },
+      "minecraft:behavior.nearest_attackable_target": {
+        "priority": 2,
+        "reselect_targets": true,
+        "must_see": false,
+        "scan_interval": 10,
+        "entity_types": [
+          {
+            "filters": {
+              "any_of": [
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "operator": "==",
+                  "value": "player"
+                },
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "operator": "==",
+                  "value": "irongolem"
+                }
+              ]
+            },
+            "max_dist": 44
+          }
+        ]
+      },
+      "minecraft:ambient_sound_interval": {
+        "event_name": "ambient",
+        "value": 14,
+        "range": 18
+      },
+      "minecraft:boss": {
+        "should_darken_sky": false,
+        "hud_range": 55,
+        "name": "Void Drake"
+      }
+    },
+    "events": {
+      "minecraft:entity_spawned": {
+        "sequence": [
+          {
+            "weight": 1,
+            "add": {
+              "component_groups": [
+                "larsons_medieval:loadout_wyrm"
+              ]
+            }
+          },
+          {
+            "add": {
+              "component_groups": [
+                "larsons_medieval:wild"
+              ]
+            }
+          }
+        ]
+      },
+      "larsons_medieval:become_garrison": {
+        "remove": {
+          "component_groups": [
+            "larsons_medieval:wild"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "larsons_medieval:garrison"
+          ]
+        }
+      },
+      "larsons_medieval:become_guardian": {
+        "add": {
+          "component_groups": [
+            "larsons_medieval:guardian"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Generate Larson's Medieval jigsaw worldgen: templates, pools, structures, sets.
+"""Generate Larson's Medieval jigsaw worldgen: templates, pools, structures.
 
 Writes:
   packs/BP/structures/larsons_medieval/jigsaw/**.mcstructure   rigid template pieces
-  packs/BP/worldgen/{template_pools,structures,structure_sets}  data-driven jigsaw JSON
+  packs/BP/worldgen/{template_pools,structures}                 data-driven jigsaw JSON
+  packs/BP/worldgen/structure_sets                              placement grids (tools/realm_grid.py)
   packs/BP/loot_tables/larsons_medieval/chests/*.json            new chest loot
   packs/BP/biomes/*.biome.json                                  village-free biome overrides
                                                                 (only with BEDROCK_SAMPLES set)
@@ -21,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from medieval_jigsaw import biomes, landmarks, towns  # noqa: E402
 from medieval_jigsaw.core import Registry  # noqa: E402
 from medieval_jigsaw.loot import write_loot_tables  # noqa: E402
+from realm_grid import write_grids  # noqa: E402
 
 
 def main() -> int:
@@ -34,12 +36,13 @@ def main() -> int:
             print("  -", i)
         return 1
     reg.write()
+    write_grids()
     loot = write_loot_tables()
     samples = os.environ.get("BEDROCK_SAMPLES")
     if samples:
         biomes.write_overrides(Path(samples))
     print(f"Wrote {len(reg.pieces)} jigsaw pieces, {len(reg.pools)} template pools, "
-          f"{len(reg.structures)} jigsaw structures, {len(reg.sets)} structure sets, {len(loot)} loot tables.")
+          f"{len(reg.structures)} jigsaw structures, {len(loot)} loot tables.")
     return 0
 
 

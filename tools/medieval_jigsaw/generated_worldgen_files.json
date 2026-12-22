@@ -1,15 +1,6 @@
 {
  "comment": "Worldgen files written by tools/gen_jigsaw_structures.py",
  "files": [
-  "worldgen/structure_sets/brigand_watchforts.json",
-  "worldgen/structure_sets/market_towns_heartland.json",
-  "worldgen/structure_sets/market_towns_sandstone.json",
-  "worldgen/structure_sets/market_towns_savanna.json",
-  "worldgen/structure_sets/market_towns_timber.json",
-  "worldgen/structure_sets/mining_holds.json",
-  "worldgen/structure_sets/mountain_monasteries.json",
-  "worldgen/structure_sets/royal_citadels.json",
-  "worldgen/structure_sets/stilt_hamlets.json",
   "worldgen/structures/brigand_watchfort.json",
   "worldgen/structures/market_town_heartland.json",
   "worldgen/structures/market_town_sandstone.json",

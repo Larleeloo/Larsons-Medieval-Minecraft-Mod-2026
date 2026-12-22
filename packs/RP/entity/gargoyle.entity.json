@@ -1,0 +1,49 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "larsons_medieval:gargoyle",
+      "materials": {
+        "default": "entity_emissive_alpha",
+        "cutout": "entity_alphatest"
+      },
+      "textures": {
+        "granite": "textures/larsons_medieval/entity/races/gargoyle_granite",
+        "basalt": "textures/larsons_medieval/entity/races/gargoyle_basalt",
+        "sandstone": "textures/larsons_medieval/entity/races/gargoyle_sandstone"
+      },
+      "geometry": {
+        "default": "geometry.larsons_medieval.gargoyle"
+      },
+      "animations": {
+        "look": "animation.larsons_medieval.race.look",
+        "gargoyle_fly": "animation.larsons_medieval.race.gargoyle_fly",
+        "attack": "animation.larsons_medieval.race.attack",
+        "tail": "animation.larsons_medieval.race.tail"
+      },
+      "scripts": {
+        "animate": [
+          {
+            "look": "!q.property('larsons_medieval:petrified')"
+          },
+          {
+            "gargoyle_fly": "!q.property('larsons_medieval:petrified')"
+          },
+          {
+            "attack": "!q.property('larsons_medieval:petrified') && variable.attack_time > 0"
+          },
+          {
+            "tail": "!q.property('larsons_medieval:petrified')"
+          }
+        ]
+      },
+      "render_controllers": [
+        "controller.render.larsons_medieval.race.gargoyle"
+      ],
+      "spawn_egg": {
+        "base_color": "#7a7a80",
+        "overlay_color": "#4a6a3a"
+      }
+    }
+  }
+}

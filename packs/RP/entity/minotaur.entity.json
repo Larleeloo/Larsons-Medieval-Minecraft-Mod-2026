@@ -1,0 +1,45 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "larsons_medieval:minotaur",
+      "materials": {
+        "default": "entity_emissive_alpha",
+        "cutout": "entity_alphatest"
+      },
+      "textures": {
+        "black": "textures/larsons_medieval/entity/races/minotaur_black",
+        "auburn": "textures/larsons_medieval/entity/races/minotaur_auburn",
+        "ashen": "textures/larsons_medieval/entity/races/minotaur_ashen"
+      },
+      "geometry": {
+        "default": "geometry.larsons_medieval.minotaur"
+      },
+      "animations": {
+        "look": "animation.larsons_medieval.race.look",
+        "walk": "animation.larsons_medieval.race.walk",
+        "idle": "animation.larsons_medieval.race.idle",
+        "chop": "animation.larsons_medieval.race.chop",
+        "tail": "animation.larsons_medieval.race.tail"
+      },
+      "scripts": {
+        "animate": [
+          "look",
+          "walk",
+          "idle",
+          {
+            "chop": "variable.attack_time > 0"
+          },
+          "tail"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.larsons_medieval.race.minotaur"
+      ],
+      "spawn_egg": {
+        "base_color": "#2a2020",
+        "overlay_color": "#e8dcc0"
+      }
+    }
+  }
+}

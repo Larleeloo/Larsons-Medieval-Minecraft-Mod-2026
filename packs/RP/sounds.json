@@ -1,0 +1,860 @@
+{
+  "entity_sounds": {
+    "entities": {
+      "larsons_medieval:goblin": {
+        "volume": 1.0,
+        "pitch": [
+          0.9,
+          1.1
+        ],
+        "events": {
+          "ambient": {
+            "sound": "mob.witch.ambient",
+            "pitch": [
+              1.35,
+              1.65
+            ],
+            "volume": 0.7
+          },
+          "hurt": {
+            "sound": "mob.piglin.hurt",
+            "pitch": [
+              1.4,
+              1.65
+            ],
+            "volume": 0.9
+          },
+          "death": {
+            "sound": "mob.witch.death",
+            "pitch": [
+              1.4,
+              1.6
+            ],
+            "volume": 0.9
+          }
+        }
+      },
+      "larsons_medieval:dark_elf": {
+        "volume": 1.0,
+        "pitch": [
+          0.9,
+          1.1
+        ],
+        "events": {
+          "ambient": {
+            "sound": "mob.vex.ambient",
+            "pitch": [
+              0.55,
+              0.7
+            ],
+            "volume": 0.6
+          },
+          "hurt": {
+            "sound": "mob.vindicator.hurt",
+            "pitch": [
+              1.15,
+              1.3
+            ],
+            "volume": 0.9
+          },
+          "death": {
+            "sound": "mob.vindicator.death",
+            "pitch": [
+              1.15,
+              1.25
+            ],
+            "volume": 0.9
+          }
+        }
+      },
+      "larsons_medieval:high_elf": {
+        "volume": 1.0,
+        "pitch": [
+          0.9,
+          1.1
+        ],
+        "events": {
+          "ambient": {
+            "sound": "mob.wanderingtrader.idle",
+            "pitch": [
+              1.15,
+              1.25
+            ],
+            "volume": 0.7
+          },
+          "hurt": {
+            "sound": "mob.wanderingtrader.hurt",
+            "pitch": [
+              1.15,
+              1.25
+            ],
+            "volume": 0.9
+          },
+          "death": {
+            "sound": "mob.wanderingtrader.death",
+            "pitch": [
+              1.15,
+              1.2
+            ],
+            "volume": 0.9
+          },
+          "haggle": {
+            "sound": "mob.wanderingtrader.haggle",
+            "pitch": [
+              1.15,
+              1.25
+            ],
+            "volume": 1.0
+          },
+          "haggle.yes": {
+            "sound": "mob.wanderingtrader.yes",
+            "pitch": [
+              1.15,
+              1.25
+            ],
+            "volume": 1.0
+          },
+          "haggle.no": {
+            "sound": "mob.wanderingtrader.no",
+            "pitch": [
+              1.15,
+              1.25
+            ],
+            "volume": 1.0
+          }
+        }
+      },
+      "larsons_medieval:wood_elf": {
+        "volume": 1.0,
+        "pitch": [
+          0.9,
+          1.1
+        ],
+        "events": {
+          "ambient": {
+            "sound": "mob.wanderingtrader.idle",
+            "pitch": [
+              1.3,
+              1.45
+            ],
+            "volume": 0.7
+          },
+          "hurt": {
+            "sound": "mob.wanderingtrader.hurt",
+            "pitch": [
+              1.3,
+              1.45
+            ],
+            "volume": 0.9
+          },
+          "death": {
+            "sound": "mob.wanderingtrader.death",
+            "pitch": [
+              1.3,
+              1.4
+            ],
+            "volume": 0.9
+          },
+          "haggle": {
+            "sound": "mob.wanderingtrader.haggle",
+            "pitch": [
+              1.3,
+              1.45
+            ],
+            "volume": 1.0
+          },
+          "haggle.yes": {
+            "sound": "mob.wanderingtrader.yes",
+            "pitch": [
+              1.3,
+              1.45
+            ],
+            "volume": 1.0
+          },
+          "haggle.no": {
+            "sound": "mob.wanderingtrader.no",
+            "pitch": [
+              1.3,
+              1.45
+            ],
+            "volume": 1.0
+          }
+        }
+      },
+      "larsons_medieval:druid": {
+        "volume": 1.0,
+        "pitch": [
+          0.9,
+          1.1
+        ],
+        "events": {
+          "ambient": {
+            "sound": "mob.villager.idle",
+            "pitch": [
+              0.7,
+              0.8
+            ],
+            "volume": 0.8
+          },
+          "hurt": {
+            "sound": "mob.villager.hit",
+            "pitch": [
+              0.75,
+              0.85
+            ],
+            "volume": 0.9
+          },
+          "death": {
+            "sound": "mob.villager.death",
+            "pitch": [
+              0.7,
+              0.8
+            ],
+            "volume": 0.9
+          },
+          "haggle": {
+            "sound": "mob.villager.haggle",
+            "pitch": [
+              0.7,
+              0.8
+            ],
+            "volume": 1.0
+          },
+          "haggle.yes": {
+            "sound": "mob.villager.yes",
+            "pitch": [
+              0.7,
+              0.8
+            ],
+            "volume": 1.0
+          },
+          "haggle.no": {
+            "sound": "mob.villager.no",
+            "pitch": [
+              0.7,
+              0.8
+            ],
+            "volume": 1.0
+          }
+        }
+      },
+      "larsons_medieval:vampire": {
+        "volume": 1.0,
+        "pitch": [
+          0.9,
+          1.1
+        ],
+        "events": {
+          "ambient": {
+            "sound": "mob.evocation_illager.ambient",
+            "pitch": [
+              0.75,
+              0.85
+            ],
+            "volume": 0.8
+          },
+          "hurt": {
+            "sound": "mob.evocation_illager.hurt",
+            "pitch": [
+              0.75,
+              0.85
+            ],
+            "volume": 0.9
+          },
+          "death": {
+            "sound": "mob.evocation_illager.death",
+            "pitch": [
+              0.7,
+              0.8
+            ],
+            "volume": 1.0
+          }
+        }
+      },
+      "larsons_medieval:dartatzal": {
+        "volume": 1.0,
+        "pitch": [
+          0.9,
+          1.1
+        ],
+        "events": {
+          "ambient": {
+            "sound": "mob.hoglin.angry",
+            "pitch": [
+              0.6,
+              0.75
+            ],
+            "volume": 0.7
+          },
+          "hurt": {
+            "sound": "mob.blaze.hit",
+            "pitch": [
+              0.65,
+              0.8
+            ],
+            "volume": 0.8
+          },
+          "death": {
+            "sound": "mob.hoglin.death",
+            "pitch": [
+              0.7,
+              0.8
+            ],
+            "volume": 1.0
+          },
+          "step": {
+            "sound": "mob.hoglin.step",
+            "pitch": [
+              0.9,
+              1.0
+            ],
+            "volume": 0.4
+          }
+        }
+      },
+      "larsons_medieval:neanae": {
+        "volume": 1.0,
+        "pitch": [
+          0.9,
+          1.1
+        ],
+        "events": {
+          "ambient": {
+            "sound": "mob.wanderingtrader.idle",
+            "pitch": [
+              0.85,
+              0.95
+            ],
+            "volume": 0.7
+          },
+          "hurt": {
+            "sound": "mob.wanderingtrader.hurt",
+            "pitch": [
+              0.85,
+              0.95
+            ],
+            "volume": 0.9
+          },
+          "death": {
+            "sound": "mob.wanderingtrader.death",
+            "pitch": [
+              0.85,
+              0.9
+            ],
+            "volume": 0.9
+          },
+          "haggle": {
+            "sound": "mob.wanderingtrader.haggle",
+            "pitch": [
+              0.85,
+              0.95
+            ],
+            "volume": 1.0
+          },
+          "haggle.yes": {
+            "sound": "mob.wanderingtrader.yes",
+            "pitch": [
+              0.85,
+              0.95
+            ],
+            "volume": 1.0
+          },
+          "haggle.no": {
+            "sound": "mob.wanderingtrader.no",
+            "pitch": [
+              0.85,
+              0.95
+            ],
+            "volume": 1.0
+          }
+        }
+      },
+      "larsons_medieval:frost_wyrm": {
+        "volume": 1.0,
+        "pitch": [
+          0.9,
+          1.1
+        ],
+        "events": {
+          "ambient": {
+            "sound": "mob.enderdragon.growl",
+            "pitch": [
+              1.15,
+              1.3
+            ],
+            "volume": 0.6
+          },
+          "hurt": {
+            "sound": "mob.enderdragon.hit",
+            "pitch": [
+              1.1,
+              1.25
+            ],
+            "volume": 0.7
+          },
+          "death": {
+            "sound": "mob.enderdragon.death",
+            "pitch": 1.2,
+            "volume": 0.7
+          }
+        }
+      },
+      "larsons_medieval:infernal_wyrm": {
+        "volume": 1.0,
+        "pitch": [
+          0.9,
+          1.1
+        ],
+        "events": {
+          "ambient": {
+            "sound": "mob.enderdragon.growl",
+            "pitch": [
+              0.7,
+              0.8
+            ],
+            "volume": 0.7
+          },
+          "hurt": {
+            "sound": "mob.enderdragon.hit",
+            "pitch": [
+              0.75,
+              0.85
+            ],
+            "volume": 0.8
+          },
+          "death": {
+            "sound": "mob.enderdragon.death",
+            "pitch": 0.85,
+            "volume": 0.8
+          }
+        }
+      },
+      "larsons_medieval:void_drake": {
+        "volume": 1.0,
+        "pitch": [
+          0.9,
+          1.1
+        ],
+        "events": {
+          "ambient": {
+            "sound": "mob.enderdragon.growl",
+            "pitch": [
+              0.95,
+              1.1
+            ],
+            "volume": 0.6
+          },
+          "hurt": {
+            "sound": "mob.enderdragon.hit",
+            "pitch": [
+              0.9,
+              1.05
+            ],
+            "volume": 0.7
+          },
+          "death": {
+            "sound": "mob.enderdragon.death",
+            "pitch": 1.0,
+            "volume": 0.7
+          }
+        }
+      },
+      "larsons_medieval:centaur": {
+        "volume": 1.0,
+        "pitch": [
+          0.9,
+          1.1
+        ],
+        "events": {
+          "ambient": {
+            "sound": "mob.horse.breathe",
+            "pitch": [
+              0.85,
+              1.0
+            ],
+            "volume": 0.9
+          },
+          "hurt": {
+            "sound": "mob.horse.hit",
+            "pitch": [
+              0.85,
+              1.0
+            ],
+            "volume": 0.6
+          },
+          "death": {
+            "sound": "mob.horse.death",
+            "pitch": [
+              0.85,
+              0.95
+            ],
+            "volume": 0.7
+          },
+          "step": {
+            "sound": "mob.horse.gallop",
+            "pitch": [
+              0.95,
+              1.1
+            ],
+            "volume": 0.35
+          },
+          "haggle": {
+            "sound": "mob.wanderingtrader.haggle",
+            "pitch": [
+              0.75,
+              0.85
+            ],
+            "volume": 1.0
+          },
+          "haggle.yes": {
+            "sound": "mob.wanderingtrader.yes",
+            "pitch": [
+              0.75,
+              0.85
+            ],
+            "volume": 1.0
+          },
+          "haggle.no": {
+            "sound": "mob.wanderingtrader.no",
+            "pitch": [
+              0.75,
+              0.85
+            ],
+            "volume": 1.0
+          }
+        }
+      },
+      "larsons_medieval:minotaur": {
+        "volume": 1.0,
+        "pitch": [
+          0.9,
+          1.1
+        ],
+        "events": {
+          "ambient": {
+            "sound": "mob.ravager.ambient",
+            "pitch": [
+              0.85,
+              1.0
+            ],
+            "volume": 1.0
+          },
+          "hurt": {
+            "sound": "mob.ravager.hurt",
+            "pitch": [
+              0.85,
+              1.0
+            ],
+            "volume": 1.0
+          },
+          "death": {
+            "sound": "mob.ravager.death",
+            "pitch": [
+              0.8,
+              0.9
+            ],
+            "volume": 1.0
+          },
+          "step": {
+            "sound": "mob.ravager.step",
+            "pitch": [
+              0.9,
+              1.0
+            ],
+            "volume": 0.6
+          }
+        }
+      },
+      "larsons_medieval:gargoyle": {
+        "volume": 1.0,
+        "pitch": [
+          0.9,
+          1.1
+        ],
+        "events": {
+          "ambient": {
+            "sound": "mob.phantom.idle",
+            "pitch": [
+              0.5,
+              0.65
+            ],
+            "volume": 4.0
+          },
+          "hurt": {
+            "sound": "dig.stone",
+            "pitch": [
+              0.6,
+              0.8
+            ],
+            "volume": 1.0
+          },
+          "death": {
+            "sound": "mob.irongolem.death",
+            "pitch": [
+              0.8,
+              0.9
+            ],
+            "volume": 0.9
+          }
+        }
+      },
+      "larsons_medieval:giant_snake": {
+        "volume": 1.0,
+        "pitch": [
+          0.9,
+          1.1
+        ],
+        "events": {
+          "ambient": {
+            "sound": "mob.cat.hiss",
+            "pitch": [
+              0.5,
+              0.65
+            ],
+            "volume": 1.2
+          },
+          "hurt": {
+            "sound": "mob.cat.hiss",
+            "pitch": [
+              0.7,
+              0.85
+            ],
+            "volume": 1.5
+          },
+          "death": {
+            "sound": "mob.spider.death",
+            "pitch": [
+              0.55,
+              0.65
+            ],
+            "volume": 1.0
+          },
+          "step": {
+            "sound": "step.sand",
+            "pitch": [
+              0.6,
+              0.8
+            ],
+            "volume": 0.25
+          }
+        }
+      },
+      "larsons_medieval:harpy": {
+        "volume": 1.0,
+        "pitch": [
+          0.9,
+          1.1
+        ],
+        "events": {
+          "ambient": {
+            "sound": "mob.goat.ambient.screamer",
+            "pitch": [
+              1.4,
+              1.65
+            ],
+            "volume": 0.5
+          },
+          "hurt": {
+            "sound": "mob.fox.screech",
+            "pitch": [
+              1.1,
+              1.3
+            ],
+            "volume": 0.8
+          },
+          "death": {
+            "sound": "mob.goat.death.screamer",
+            "pitch": [
+              1.35,
+              1.5
+            ],
+            "volume": 0.8
+          }
+        }
+      },
+      "larsons_medieval:treant": {
+        "volume": 1.0,
+        "pitch": [
+          0.9,
+          1.1
+        ],
+        "events": {
+          "ambient": {
+            "sound": "mob.creaking.ambient",
+            "pitch": [
+              0.55,
+              0.7
+            ],
+            "volume": 1.0
+          },
+          "hurt": {
+            "sound": "dig.wood",
+            "pitch": [
+              0.5,
+              0.65
+            ],
+            "volume": 1.0
+          },
+          "death": {
+            "sound": "mob.creaking.death",
+            "pitch": [
+              0.55,
+              0.65
+            ],
+            "volume": 1.0
+          },
+          "step": {
+            "sound": "mob.creaking.step",
+            "pitch": [
+              0.55,
+              0.7
+            ],
+            "volume": 0.9
+          }
+        }
+      },
+      "larsons_medieval:overworld_dragon": {
+        "volume": 1.0,
+        "pitch": [
+          0.9,
+          1.1
+        ],
+        "events": {
+          "ambient": {
+            "sound": "mob.enderdragon.growl",
+            "pitch": [
+              0.85,
+              1.0
+            ],
+            "volume": 0.5
+          },
+          "hurt": {
+            "sound": "mob.enderdragon.hit",
+            "pitch": [
+              0.95,
+              1.05
+            ],
+            "volume": 0.6
+          },
+          "death": {
+            "sound": "mob.enderdragon.death",
+            "pitch": 1.1,
+            "volume": 0.6
+          }
+        }
+      },
+      "larsons_medieval:boar": {
+        "volume": 1.0,
+        "pitch": [
+          0.9,
+          1.1
+        ],
+        "events": {
+          "ambient": {
+            "sound": "mob.pig.say",
+            "pitch": [
+              0.6,
+              0.75
+            ],
+            "volume": 0.9
+          },
+          "hurt": {
+            "sound": "mob.hoglin.hurt",
+            "pitch": [
+              1.2,
+              1.35
+            ],
+            "volume": 0.8
+          },
+          "death": {
+            "sound": "mob.hoglin.death",
+            "pitch": [
+              1.25,
+              1.35
+            ],
+            "volume": 0.8
+          },
+          "step": {
+            "sound": "mob.pig.step",
+            "pitch": 1.0,
+            "volume": 0.15
+          }
+        }
+      },
+      "larsons_medieval:orc": {
+        "volume": 1.0,
+        "pitch": [
+          0.9,
+          1.1
+        ],
+        "events": {
+          "ambient": {
+            "sound": "mob.piglin_brute.ambient",
+            "pitch": [
+              0.7,
+              0.85
+            ],
+            "volume": 0.8
+          },
+          "hurt": {
+            "sound": "mob.piglin_brute.hurt",
+            "pitch": [
+              0.7,
+              0.85
+            ],
+            "volume": 0.9
+          },
+          "death": {
+            "sound": "mob.piglin_brute.death",
+            "pitch": [
+              0.7,
+              0.8
+            ],
+            "volume": 0.9
+          },
+          "step": {
+            "sound": "mob.piglin_brute.step",
+            "pitch": [
+              0.8,
+              1.0
+            ],
+            "volume": 0.3
+          }
+        }
+      },
+      "larsons_medieval:wizard": {
+        "volume": 1.0,
+        "pitch": [
+          0.9,
+          1.1
+        ],
+        "events": {
+          "ambient": {
+            "sound": "mob.evocation_illager.ambient",
+            "pitch": [
+              1.1,
+              1.25
+            ],
+            "volume": 0.7
+          },
+          "hurt": {
+            "sound": "mob.evocation_illager.hurt",
+            "pitch": [
+              1.1,
+              1.25
+            ],
+            "volume": 0.9
+          },
+          "death": {
+            "sound": "mob.evocation_illager.death",
+            "pitch": [
+              1.1,
+              1.2
+            ],
+            "volume": 0.9
+          }
+        }
+      }
+    }
+  }
+}

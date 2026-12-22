@@ -1,0 +1,51 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "larsons_medieval:wood_elf",
+      "materials": {
+        "default": "entity_emissive_alpha",
+        "cutout": "entity_alphatest"
+      },
+      "textures": {
+        "greenwood": "textures/larsons_medieval/entity/races/wood_elf_greenwood",
+        "autumn": "textures/larsons_medieval/entity/races/wood_elf_autumn",
+        "frostwood": "textures/larsons_medieval/entity/races/wood_elf_frostwood"
+      },
+      "geometry": {
+        "default": "geometry.larsons_medieval.wood_elf"
+      },
+      "animations": {
+        "look": "animation.larsons_medieval.race.look",
+        "walk": "animation.larsons_medieval.race.walk",
+        "idle": "animation.larsons_medieval.race.idle",
+        "attack": "animation.larsons_medieval.race.attack",
+        "aim_bow": "animation.larsons_medieval.race.aim_bow",
+        "cape": "animation.larsons_medieval.race.cape",
+        "ears": "animation.larsons_medieval.race.ears"
+      },
+      "scripts": {
+        "animate": [
+          "look",
+          "walk",
+          "idle",
+          {
+            "attack": "variable.attack_time > 0"
+          },
+          {
+            "aim_bow": "q.has_target"
+          },
+          "cape",
+          "ears"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.larsons_medieval.race.wood_elf"
+      ],
+      "spawn_egg": {
+        "base_color": "#3f6e2e",
+        "overlay_color": "#e8bc94"
+      }
+    }
+  }
+}

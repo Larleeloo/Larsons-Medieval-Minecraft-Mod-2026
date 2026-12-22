@@ -1,0 +1,29 @@
+{
+  "format_version": "1.26.70",
+  "minecraft:structure_set": {
+    "description": {
+      "identifier": "larsons_medieval:nether_strongholds"
+    },
+    "placement": {
+      "type": "minecraft:random_spread",
+      "salt": 7101,
+      "spacing": 22,
+      "separation": 7,
+      "spread_type": "triangular"
+    },
+    "structures": [
+      {
+        "structure": "larsons_medieval:race_dartatzal",
+        "weight": 2
+      },
+      {
+        "structure": "larsons_medieval:race_neanae",
+        "weight": 2
+      },
+      {
+        "structure": "larsons_medieval:race_infernal_wyrm",
+        "weight": 1
+      }
+    ]
+  }
+}

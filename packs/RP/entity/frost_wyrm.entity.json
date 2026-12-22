@@ -1,0 +1,44 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "larsons_medieval:frost_wyrm",
+      "materials": {
+        "default": "entity_emissive_alpha",
+        "cutout": "entity_alphatest"
+      },
+      "textures": {
+        "glacier": "textures/larsons_medieval/entity/races/frost_wyrm_glacier"
+      },
+      "geometry": {
+        "default": "geometry.larsons_medieval.frost_wyrm"
+      },
+      "animations": {
+        "dragon_fly": "animation.larsons_medieval.race.dragon_fly",
+        "dragon_breath": "animation.larsons_medieval.race.dragon_breath",
+        "dragon_bite": "animation.larsons_medieval.race.dragon_bite"
+      },
+      "scripts": {
+        "animate": [
+          "dragon_fly",
+          {
+            "dragon_breath": "q.has_target"
+          },
+          {
+            "dragon_bite": "variable.attack_time > 0"
+          }
+        ]
+      },
+      "render_controllers": [
+        "controller.render.larsons_medieval.race.frost_wyrm"
+      ],
+      "spawn_egg": {
+        "base_color": "#8cc0e0",
+        "overlay_color": "#e6f4fc"
+      },
+      "sound_effects": {
+        "flap": "mob.enderdragon.flap"
+      }
+    }
+  }
+}
