@@ -359,7 +359,10 @@ function placeDungeon(dim, x, y, z) {
           const b = dim.getBlock({ x: x + dx, y: sy, z: z + dz });
           if (!b) continue;
           const isWall = dx === 12 || dx === 18 || dz === 12 || dz === 18;
-          if (isWall) {
+          // At the foot of the stairs archways lead out into the rotunda (the first steps climb the fourth side)
+          const isArchway =
+            isWall && sy <= undergroundY + 3 && dz !== 12 && (Math.abs(dx - 15) <= 1 || Math.abs(dz - 15) <= 1);
+          if (isWall && !isArchway) {
             if (sy < y) {
               // Embed warm glowing lantern sconces safely into the stone shaft walls every 5 blocks
               const isSconce = (sy - undergroundY) % 5 === 2 && ((dx === 12 && dz === 15) || (dx === 18 && dz === 15));
@@ -400,7 +403,7 @@ function placeDungeon(dim, x, y, z) {
   }
 
   // Spawn armored catacomb defenders across the 4 wings!
-  spawnSafe(dim, "minecraft:skeleton", { x: x + 12.5, y: undergroundY + 1.5, z: z + 15.5 }, (e) =>
+  spawnSafe(dim, "minecraft:skeleton", { x: x + 10.5, y: undergroundY + 1.5, z: z + 15.5 }, (e) =>
     equipCastleGarrisonMob(e, true)
   );
   spawnSafe(dim, "minecraft:zombie", { x: x + 15.5, y: undergroundY + 1.5, z: z + 7.5 }, (e) =>
