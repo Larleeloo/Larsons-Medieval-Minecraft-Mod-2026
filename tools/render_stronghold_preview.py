@@ -3,6 +3,7 @@
 
   python3 tools/render_stronghold_preview.py races/goblin_core [more ...]
   python3 tools/render_stronghold_preview.py --all
+  python3 tools/render_stronghold_preview.py --sheet docs/race_strongholds_preview.png
 
 Reads packs/BP/structures/larsons_medieval/<path>.mcstructure and writes
 tools/previews/strongholds/<name>.png (gitignored) showing the piece from the
@@ -11,6 +12,8 @@ averages; it is a silhouette and layout check, not a game render.
 """
 from __future__ import annotations
 
+import json
+import re
 import struct
 import sys
 from pathlib import Path
@@ -262,7 +265,66 @@ def _top(solid, cid, pal_rgb, S):
     return np.clip(img, 0, 255).astype(np.uint8)
 
 
+# race -> 1 to look at it from the north-west corner instead of the south-east
+SHEET = {
+    "goblin": 0, "dark_elf": 0, "high_elf": 0, "wood_elf": 0, "druid": 0, "vampire": 1, "centaur": 0, "minotaur": 0,
+    "gargoyle": 0, "giant_snake": 0, "harpy": 1, "treant": 0, "dartatzal": 0, "neanae": 0, "frost_wyrm": 1,
+    "void_drake": 1, "infernal_wyrm": 1,
+}
+BACK, INK = (30, 30, 36), (240, 226, 178)
+
+
+def stronghold_sheet(path: Path, sites=None):
+    """All race strongholds on one page, each on the top of its own hillside."""
+    from PIL import ImageDraw, ImageFont
+
+    sites = sites or SHEET
+    titles = dict(re.findall(r'(\w+): \{ title: "([^"]+)"', (ROOT / "packs/BP/scripts/race_sites.js").read_text()))
+    font = ImageFont.truetype("DejaVuSans-Bold.ttf", 22)
+    cols, cw = 3, 620
+    shots = []
+    for race, flip in sites.items():
+        idx, names, root = read_mcstructure(SDIR / "races" / f"{race}_core.mcstructure")
+        start = json.loads((ROOT / f"packs/BP/worldgen/structures/race_{race}.json").read_text())
+        start = start["minecraft:jigsaw"]["start_height"]["value"]["absolute"]
+        if start <= 0:  # overworld pieces start this far below the surface
+            ground = -start
+        else:
+            ground = int(next(e for e in root["structure"]["entities"] if e["CustomName"].startswith("lmsite"))["Pos"][1]) - 1
+        idx = idx[:, max(0, ground - 6):, :].copy()
+        for k, n in enumerate(names):
+            if n == "minecraft:lime_stained_glass":  # stands in for the terrain's own surface
+                idx[idx == k] = -1
+        cid = np.where(idx < 0, len(names), idx)
+        solid = np.array([not n.split(":", 1)[-1].startswith(SKIP) for n in names] + [False])[cid]
+        if flip:
+            solid, cid = solid[::-1, :, ::-1], cid[::-1, :, ::-1]
+        view = _iso(solid, cid, np.array([color_of(n) for n in names] + [(0, 0, 0)], dtype=np.float32), 2)
+        view[(view == 245).all(axis=2)] = BACK
+        img = Image.fromarray(view)
+        f = min((cw - 24) / img.width, 1.0)
+        shots.append((titles[race], img.resize((int(img.width * f), int(img.height * f)), Image.LANCZOS)))
+    lines = [shots[i:i + cols] for i in range(0, len(shots), cols)]
+    heights = [max(img.height for _, img in line) + 64 for line in lines]
+    sheet = Image.new("RGB", (cols * cw, sum(heights) + 12), BACK)
+    d = ImageDraw.Draw(sheet)
+    y = 0
+    for line, h in zip(lines, heights):
+        x = (cols - len(line)) * cw // 2
+        for title, img in line:
+            sheet.paste(img, (x + (cw - img.width) // 2, y + h - img.height))
+            d.text((x + 14, y + 12), title, fill=INK, font=font)
+            x += cw
+        y += h
+    path.parent.mkdir(parents=True, exist_ok=True)
+    sheet.quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(path)
+    print(f"Rendered {path}")
+
+
 def main(argv):
+    if argv and argv[0] == "--sheet":
+        stronghold_sheet(Path(argv[1]))
+        return
     OUT.mkdir(parents=True, exist_ok=True)
     if argv and argv[0] == "--all":
         paths = sorted((SDIR / "races").glob("*.mcstructure"))

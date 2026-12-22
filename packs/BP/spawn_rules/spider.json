@@ -32,6 +32,10 @@
               "value": "ice_caves"
             }
           ]
+        },
+        "minecraft:density_limit": {
+          "surface": 2,
+          "underground": 2
         }
       },
       {
@@ -66,6 +70,10 @@
               "value": "ice_caves"
             }
           ]
+        },
+        "minecraft:density_limit": {
+          "surface": 2,
+          "underground": 2
         }
       }
     ]

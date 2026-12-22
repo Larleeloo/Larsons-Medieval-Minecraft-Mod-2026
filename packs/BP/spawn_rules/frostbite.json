@@ -32,6 +32,10 @@
         "minecraft:herd": {
           "min_size": 2,
           "max_size": 4
+        },
+        "minecraft:density_limit": {
+          "surface": 2,
+          "underground": 2
         }
       },
       {
@@ -100,6 +104,9 @@
         "minecraft:herd": {
           "min_size": 2,
           "max_size": 4
+        },
+        "minecraft:density_limit": {
+          "surface": 2
         }
       },
       {
@@ -180,6 +187,9 @@
         "minecraft:herd": {
           "min_size": 2,
           "max_size": 4
+        },
+        "minecraft:density_limit": {
+          "surface": 2
         }
       }
     ]

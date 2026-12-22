@@ -119,10 +119,17 @@ def pool(entries, rolls=1, chance: float | None = None, player_only: bool = Fals
 def trade(wants, gives, max_uses: int = 8) -> dict:
     def stack(spec):
         name, qty = spec
+        if name == "enchanted_book":  # the librarian's recipe: a random enchantment sets the price
+            return {"item": "minecraft:book", "quantity": qty, "functions": [
+                {"function": "enchant_book_for_trading", "base_cost": 2, "base_random_cost": 5,
+                 "per_level_random_cost": 10, "per_level_cost": 3}]}
         return {"item": name if ":" in name else f"minecraft:{name}", "quantity": qty}
 
     return {"wants": [stack(w) for w in wants], "gives": [stack(g) for g in gives], "max_uses": max_uses}
 
+
+# Tag on a player whom a friendly people is angry at, + race id (set and cleared by packs/BP/scripts/races.js)
+WRONGED_TAG = "lm_wronged_"
 
 EMERALD = "emerald"
 GOLD = "gold_ingot"
@@ -183,7 +190,8 @@ RACES: dict[str, dict] = {
     },
     "vampire": {
         "name": "Vampire", "egg": ("#1c1418", "#9a1022"), "kind": "biped", "attitude": "hostile",
-        "hp": 36, "speed": 0.31, "damage": 7, "follow": 32, "kb": 0.2, "box": (0.6, 2.0), "xp": 18,
+        # The night's Strength (races.js) turns 5 into 7.5
+        "hp": 36, "speed": 0.31, "damage": 5, "follow": 32, "kb": 0.2, "box": (0.6, 2.0), "xp": 18,
         "families": ["vampire", "undead", "monster"],
         "hunts": HUNT_COMMON + ["realm_folk"],
         "loadouts": [("noble", "melee", 1)],
@@ -530,9 +538,11 @@ def trade_tables() -> dict[str, dict]:
                  trade([(GOLD, 3)], [(EMERALD, 1)], 12)]),
             (3, [trade([(EMERALD, 1)], [("lapis_lazuli", 6)], 12), trade([(EMERALD, 2)], [("experience_bottle", 3)], 8),
                  trade([(EMERALD, 2)], [("arrow", 24)], 8), trade([(EMERALD, 3)], [("glowstone_dust", 8)], 8)]),
+            (1, [trade([(EMERALD, 1), ("book", 1)], [("enchanted_book", 1)], 6)]),
             (2, [trade([(EMERALD, 5)], [("ender_pearl", 1)], 6),
                  trade([(EMERALD, 6), ("ender_pearl", 1)], [("ender_eye", 1)], 6),
-                 trade([(EMERALD, 9)], [("golden_apple", 1)], 4)]),
+                 trade([(EMERALD, 9)], [("golden_apple", 1)], 4),
+                 trade([(EMERALD, 32)], [(f"{NS}:citrine_staff", 1)], 1)]),
         ),
         "wood_elf": table(
             (2, [trade([("stick", 32)], [(EMERALD, 1)], 12), trade([("string", 12)], [(EMERALD, 1)], 12),
@@ -550,6 +560,8 @@ def trade_tables() -> dict[str, dict]:
                  trade([(EMERALD, 2)], [("moss_block", 8)], 8), trade([(EMERALD, 2)], [("slime_ball", 4)], 8),
                  trade([(EMERALD, 3)], [("spore_blossom", 1)], 4), trade([(EMERALD, 1)], [("cocoa_beans", 6)], 8),
                  trade([(EMERALD, 2)], [("honeycomb", 3)], 8), trade([(EMERALD, 4)], [("golden_carrot", 3)], 8)]),
+            (2, [trade([(EMERALD, 1)], [(f"{NS}:strawberry_seeds", 4)], 8), trade([(EMERALD, 1)], [(f"{NS}:corn_seeds", 4)], 8),
+                 trade([(EMERALD, 1)], [(f"{NS}:turnip_seeds", 4)], 8), trade([(EMERALD, 1)], [(f"{NS}:frostberry_seeds", 3)], 8)]),
         ),
         "centaur": table(
             (2, [trade([("wheat", 20)], [(EMERALD, 1)], 12), trade([("leather", 6)], [(EMERALD, 1)], 12),
@@ -558,6 +570,8 @@ def trade_tables() -> dict[str, dict]:
                  trade([(EMERALD, 4)], [("leather_horse_armor", 1)], 3), trade([(EMERALD, 2)], [("lead", 2)], 6),
                  trade([(EMERALD, 3)], [("golden_carrot", 4)], 8), trade([(EMERALD, 2)], [("hay_block", 3)], 8),
                  trade([(EMERALD, 8)], [("iron_horse_armor", 1)], 2)]),
+            (1, [trade([(EMERALD, 11)], [(f"{NS}:bronze_halberd", 1)], 2), trade([(EMERALD, 8)], [(f"{NS}:bronze_helmet", 1)], 2),
+                 trade([(EMERALD, 14)], [(f"{NS}:bronze_chestplate", 1)], 2)]),
         ),
         "neanae": table(
             (2, [trade([(GOLD, 2)], [("quartz", 12)], 12), trade([(GOLD, 2)], [("nether_wart", 8)], 12),
@@ -597,7 +611,8 @@ def spawn_rules() -> dict[str, tuple[str, list]]:
         {"minecraft:spawns_on_surface": {}, "minecraft:brightness_filter": dark(),
          "minecraft:difficulty_filter": {"min": "easy", "max": "hard"}, "minecraft:weight": {"default": 40},
          "minecraft:herd": {"min_size": 1, "max_size": 3}, "minecraft:density_limit": {"surface": 4},
-         "minecraft:biome_filter": biome_any("roofed", "taiga", "pale_garden", "forest", "dappled_forest")},
+         "minecraft:biome_filter": biome_any("roofed", "taiga", "pale_garden", "forest", "dappled_forest",
+                                             "ice_plains", "ice")},
         {"minecraft:spawns_underground": {}, "minecraft:brightness_filter": dark(),
          "minecraft:difficulty_filter": {"min": "easy", "max": "hard"}, "minecraft:weight": {"default": 28},
          "minecraft:herd": {"min_size": 1, "max_size": 2}, "minecraft:density_limit": {"underground": 4},
@@ -718,8 +733,10 @@ VANILLA_SCALE = {
     "slime": 0.5, "enderman": 0.15, "zombie_pigman": 0.2, "piglin": 0.35, "hoglin": 0.25, "ghast": 0.25,
     "magma_cube": 0.25,
 }
-# No race lives in the water, so weight alone would leave the drowned as common as ever.
-VANILLA_DENSITY = {"drowned": 2}
+# Most of each kind that may roam at once. Weight alone is not enough: where the races are at
+# their own limits (or, like the drowned's sea, have no race at all) vanilla mobs would fill the rest.
+VANILLA_DENSITY = {"drowned": 2, "zombie": 2, "skeleton": 2, "creeper": 2, "spider": 2, "husk": 2, "stray": 2,
+                   "bogged": 2, "parched": 2, "frostbite": 2, "camel_husk": 1}
 
 
 # ---------------------------------------------------------------------------
@@ -803,10 +820,19 @@ def hunt_behavior(r: dict) -> dict:
             "entity_types": [targets(r["hunts"], r["follow"] - 4)]}
 
 
-def guard_behavior(r: dict) -> dict:
-    g = r.get("guards")
-    entry = targets(g, 16) if isinstance(g, list) else targets(["monster"], 16, exclude=("creeper",))
-    return {"priority": 2, "reselect_targets": True, "must_see": True, "scan_interval": 10, "entity_types": [entry]}
+def protect_behavior(rid: str, r: dict) -> dict:
+    """What a friendly people fights: monsters, and any player who struck one of their own.
+
+    races.js marks that player with the people's WRONGED_TAG until half a minute after the last blow.
+    Without ``reevaluate_description`` a mob never lets go of a target that it can still see; with it,
+    the quarrel ends the moment the mark is gone."""
+    entries = [{"filters": {"all_of": [fam("player"), {"test": "has_tag", "subject": "other", "operator": "==",
+                                                       "value": WRONGED_TAG + rid}]},
+                "max_dist": r["follow"], "reevaluate_description": True}]
+    guards = r.get("guards")
+    if guards:
+        entries.append(targets(guards, 16) if isinstance(guards, list) else targets(["monster"], 16, exclude=("creeper",)))
+    return {"priority": 2, "reselect_targets": True, "must_see": True, "scan_interval": 10, "entity_types": entries}
 
 
 def build_entity(rid: str, r: dict, skins: list[str]) -> dict:
@@ -829,9 +855,11 @@ def build_entity(rid: str, r: dict, skins: list[str]) -> dict:
         "minecraft:pushable_by_block": {},
         "minecraft:conditional_bandwidth_optimization": {},
         "minecraft:behavior.float": {"priority": 0},
-        # A stray arrow from a comrade must not start a brawl inside the garrison
-        "minecraft:behavior.hurt_by_target": {
-            "priority": 1, "entity_types": [{"filters": fam(kin_family(r), operator="!="), "max_dist": 64}]},
+        # A stray arrow from a comrade must not start a brawl inside the garrison, and a quarrel
+        # between a friendly people and a player goes through protect_behavior() instead
+        "minecraft:behavior.hurt_by_target": {"priority": 1, "entity_types": [{
+            "filters": {"all_of": [fam(kin_family(r), operator="!="), fam("player", operator="!=")]} if friendly
+            else fam(kin_family(r), operator="!="), "max_dist": 64}]},
         "minecraft:behavior.look_at_player": {"priority": 8, "look_distance": 10},
         "minecraft:behavior.random_look_around": {"priority": 9},
     }
@@ -853,12 +881,7 @@ def build_entity(rid: str, r: dict, skins: list[str]) -> dict:
     comps["minecraft:damage_sensor"] = {"triggers": [no_friendly_fire]}
 
     sensor_triggers = []
-    if hostile:
-        comps["minecraft:behavior.nearest_attackable_target"] = hunt_behavior(r)
-    elif r.get("guards"):
-        comps["minecraft:behavior.nearest_attackable_target"] = guard_behavior(r)
-    if friendly:
-        comps["minecraft:on_target_acquired"] = {"event": ev("become_angry"), "target": "self"}
+    comps["minecraft:behavior.nearest_attackable_target"] = hunt_behavior(r) if hostile else protect_behavior(rid, r)
     if r.get("fireproof"):
         comps["minecraft:fire_immune"] = {}
     if r.get("frostproof"):
@@ -985,14 +1008,6 @@ def build_entity(rid: str, r: dict, skins: list[str]) -> dict:
         groups[ev("guardian")] = {"minecraft:boss": {"should_darken_sky": False, "hud_range": 55 if boss else 32,
                                                      "name": GUARDIANS[rid]}}
         events[ev("become_guardian")] = {"add": {"component_groups": [ev("guardian")]}}
-
-    if friendly:
-        groups[ev("angry")] = {
-            "minecraft:angry": {"duration": 30, "broadcast_anger": True, "broadcast_range": 24,
-                                "calm_event": {"event": ev("calm"), "target": "self"}},
-        }
-        events[ev("become_angry")] = {"add": {"component_groups": [ev("angry")]}}
-        events[ev("calm")] = {"remove": {"component_groups": [ev("angry")]}}
 
     desc = {"identifier": f"{NS}:{rid}", "is_spawnable": True, "is_summonable": True, "is_experimental": False}
     if kind == "gargoyle":
@@ -1389,10 +1404,12 @@ def build_vanilla_overrides() -> int:
             wt = cond.get("minecraft:weight")
             if isinstance(wt, dict) and isinstance(wt.get("default"), (int, float)):
                 wt["default"] = max(1, int(math.ceil(wt["default"] * factor)))
-            limit = cond.get("minecraft:density_limit")
-            if mob in VANILLA_DENSITY and isinstance(limit, dict):
-                for where, cap in limit.items():
-                    limit[where] = min(cap, VANILLA_DENSITY[mob])
+            cap = VANILLA_DENSITY.get(mob)
+            if cap and isinstance(wt, dict):
+                limit = cond.setdefault("minecraft:density_limit", {})
+                for where, spot in (("surface", "minecraft:spawns_on_surface"), ("underground", "minecraft:spawns_underground")):
+                    if spot in cond or where in limit:
+                        limit[where] = min(limit.get(where, cap), cap)
         write_json(BP / "spawn_rules" / f"{mob}.json", data)
         n += 1
     return n

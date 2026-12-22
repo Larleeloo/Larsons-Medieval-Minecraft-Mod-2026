@@ -28,6 +28,9 @@
           "test": "has_biome_tag",
           "operator": "==",
           "value": "desert"
+        },
+        "minecraft:density_limit": {
+          "surface": 2
         }
       }
     ]

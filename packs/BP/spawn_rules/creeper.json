@@ -22,7 +22,8 @@
           "default": 6
         },
         "minecraft:density_limit": {
-          "surface": 5
+          "surface": 2,
+          "underground": 2
         },
         "minecraft:herd": {
           "min_size": 2,
@@ -57,7 +58,8 @@
           "default": 12
         },
         "minecraft:density_limit": {
-          "surface": 5
+          "surface": 2,
+          "underground": 2
         },
         "minecraft:biome_filter": {
           "all_of": [

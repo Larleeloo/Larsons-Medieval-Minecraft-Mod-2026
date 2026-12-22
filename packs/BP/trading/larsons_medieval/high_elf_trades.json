@@ -118,6 +118,39 @@
           ]
         },
         {
+          "num_to_select": 1,
+          "trades": [
+            {
+              "wants": [
+                {
+                  "item": "minecraft:emerald",
+                  "quantity": 1
+                },
+                {
+                  "item": "minecraft:book",
+                  "quantity": 1
+                }
+              ],
+              "gives": [
+                {
+                  "item": "minecraft:book",
+                  "quantity": 1,
+                  "functions": [
+                    {
+                      "function": "enchant_book_for_trading",
+                      "base_cost": 2,
+                      "base_random_cost": 5,
+                      "per_level_random_cost": 10,
+                      "per_level_cost": 3
+                    }
+                  ]
+                }
+              ],
+              "max_uses": 6
+            }
+          ]
+        },
+        {
           "num_to_select": 2,
           "trades": [
             {
@@ -168,6 +201,21 @@
                 }
               ],
               "max_uses": 4
+            },
+            {
+              "wants": [
+                {
+                  "item": "minecraft:emerald",
+                  "quantity": 32
+                }
+              ],
+              "gives": [
+                {
+                  "item": "larsons_medieval:citrine_staff",
+                  "quantity": 1
+                }
+              ],
+              "max_uses": 1
             }
           ]
         }

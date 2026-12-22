@@ -6,6 +6,7 @@ pixel art and proportions can be checked without launching Minecraft:
 
     python3 tools/render_race_preview.py goblin dark_elf      # -> tools/previews/<race>.png
     python3 tools/render_race_preview.py --all
+    python3 tools/render_race_preview.py --sheet docs/races_preview.png   # every race on one page
 
 Rotation conventions follow Bedrock geometry: X and Z rotations turn the opposite way to a
 right-handed system, Y the same way, applied X then Y then Z; +X is the entity's left side.
@@ -203,9 +204,84 @@ def preview_sheet(name: str, geo_json: dict, textures: dict[str, Image.Image], s
     return path
 
 
+SHEET = [
+    ("goblin", "Goblins"), ("dark_elf", "Dark Elves"), ("high_elf", "High Elves"), ("wood_elf", "Wood Elves"),
+    ("druid", "Druids"), ("vampire", "Vampires"), ("neanae", "Neanae"), ("dartatzal", "Dartatzal"),
+    ("centaur", "Centaurs"), ("minotaur", "Minotaurs"), ("gargoyle", "Living Gargoyles"), ("harpy", "Harpies"),
+    ("giant_snake", "Giant Serpents"), ("treant", "Treants"),
+    ("frost_wyrm", "Frost Wyrm"), ("void_drake", "Void Drake"), ("infernal_wyrm", "Infernal Wyrm"),
+]
+BACK, INK = (30, 30, 36), (240, 226, 178)
+
+
+def trimmed(img: Image.Image) -> Image.Image:
+    """Cut the renderer's plain backdrop away and leave the model on the sheet's own."""
+    a = np.array(img)[..., :3]
+    empty = (a == (38, 40, 48)).all(axis=2)
+    a[empty] = BACK
+    ys, xs = np.nonzero(~empty)
+    return Image.fromarray(a[ys.min():ys.max() + 1, xs.min():xs.max() + 1])
+
+
+def race_sheet(path: Path) -> None:
+    """Every race on one page: three looks of each people, one large view of each dragon."""
+    import race_models
+    from PIL import ImageFont
+
+    font = ImageFont.truetype("DejaVuSans-Bold.ttf", 21)
+    cols, cw, ch = 4, 400, 330
+    dragons = [r for r in SHEET if r[0] in ("frost_wyrm", "void_drake", "infernal_wyrm")]
+    folk = [r for r in SHEET if r not in dragons]
+    rows = math.ceil(len(folk) / cols)
+    dw, dh = cols * cw // len(dragons), 400
+    sheet = Image.new("RGB", (cols * cw, rows * ch + dh), BACK)
+    d = ImageDraw.Draw(sheet)
+
+    def shots(race, count, box_w, box_h, stacked=False):
+        geo, variants = race_models.build_model(race)
+        gj, loadouts = geo.to_json(), list((getattr(geo, "loadouts", None) or {"default": []}).values())
+        views = [trimmed(render(gj, geo.paint(pal, seed=k), yaw=-32, pitch=14, scale=9.0, size=(1300, 1100),
+                                hidden=set(loadouts[k % len(loadouts)])))
+                 for k, pal in enumerate(list(variants.values())[:count])]
+        if stacked:
+            f = min(box_h / sum(v.height for v in views), box_w / max(v.width for v in views))
+        else:
+            f = min(box_h / max(v.height for v in views), box_w / sum(v.width for v in views))
+        return [v.resize((max(1, int(v.width * f)), max(1, int(v.height * f))), Image.LANCZOS) for v in views]
+
+    def place(race, title, x, y, w, h, count):
+        d.text((x + 12, y + 8), title, fill=INK, font=font)
+        if race == "giant_snake":  # long and low: one above the other
+            cy = y + 46
+            for v in shots(race, 4, w - 90, h - 74, stacked=True):
+                sheet.paste(v, (x + (w - v.width) // 2, cy))
+                cy += v.height + 6
+            return
+        views = shots(race, count, w - 24, h - 56)
+        gap = (w - sum(v.width for v in views)) // (len(views) + 1)
+        cx = x + gap
+        for v in views:
+            sheet.paste(v, (cx, y + h - 12 - v.height))
+            cx += v.width + gap
+
+    for i, (race, title) in enumerate(folk):
+        # the last row is short: centre it
+        left = len(folk) - i // cols * cols
+        off = (cols - min(cols, left)) * cw // 2
+        place(race, title, off + i % cols * cw, i // cols * ch, cw, ch, 2 if race in ("centaur", "harpy", "treant") else 3)
+    for i, (race, title) in enumerate(dragons):
+        place(race, title, i * dw, rows * ch, dw, dh, 1)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(path, optimize=True)
+    print(f"Rendered {path}")
+
+
 def main(argv: list[str]) -> None:
     import race_models
 
+    if argv and argv[0] == "--sheet":
+        race_sheet(Path(argv[1]))
+        return
     names = list(race_models.MODELS) if (not argv or argv == ["--all"]) else argv
     for n in names:
         geo, variants = race_models.build_model(n)

@@ -37,6 +37,9 @@
               "value": "mangrove_swamp"
             }
           ]
+        },
+        "minecraft:density_limit": {
+          "surface": 2
         }
       }
     ]

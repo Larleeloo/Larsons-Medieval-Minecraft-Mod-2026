@@ -191,6 +191,71 @@
               "max_uses": 8
             }
           ]
+        },
+        {
+          "num_to_select": 2,
+          "trades": [
+            {
+              "wants": [
+                {
+                  "item": "minecraft:emerald",
+                  "quantity": 1
+                }
+              ],
+              "gives": [
+                {
+                  "item": "larsons_medieval:strawberry_seeds",
+                  "quantity": 4
+                }
+              ],
+              "max_uses": 8
+            },
+            {
+              "wants": [
+                {
+                  "item": "minecraft:emerald",
+                  "quantity": 1
+                }
+              ],
+              "gives": [
+                {
+                  "item": "larsons_medieval:corn_seeds",
+                  "quantity": 4
+                }
+              ],
+              "max_uses": 8
+            },
+            {
+              "wants": [
+                {
+                  "item": "minecraft:emerald",
+                  "quantity": 1
+                }
+              ],
+              "gives": [
+                {
+                  "item": "larsons_medieval:turnip_seeds",
+                  "quantity": 4
+                }
+              ],
+              "max_uses": 8
+            },
+            {
+              "wants": [
+                {
+                  "item": "minecraft:emerald",
+                  "quantity": 1
+                }
+              ],
+              "gives": [
+                {
+                  "item": "larsons_medieval:frostberry_seeds",
+                  "quantity": 3
+                }
+              ],
+              "max_uses": 8
+            }
+          ]
         }
       ]
     }

@@ -113,7 +113,7 @@
         "priority": 9
       },
       "minecraft:attack": {
-        "damage": 7,
+        "damage": 5,
         "effect_name": "weakness",
         "effect_duration": 6,
         "effect_amplifier": 0

@@ -816,17 +816,20 @@ def check_recipes_and_loot(block_ids: set, item_ids: set):
 
 
 def check_vanilla_item_names(samples_dir: Path):
-    """Every minecraft:* item in loot, trades and recipes must exist in Bedrock (no Java-only items)."""
+    """Every item in loot, trades and recipes must exist: in Bedrock (no Java-only items) or in this mod."""
     meta = samples_dir / "metadata" / "vanilladata_modules"
     known = set()
     for fname in ("mojang-items.json", "mojang-blocks.json"):
         known |= {x["name"] for x in json.loads((meta / fname).read_text(encoding="utf-8"))["data_items"]}
     checked = set()
+    ours = {f"{NS}:{f.stem}" for kind in ("items", "blocks") for f in (BP / kind).rglob("*.json")}
 
     def walk(node, label: str):
         if isinstance(node, dict):
             for k, v in node.items():
-                if k in ("name", "item") and isinstance(v, str) and v.startswith("minecraft:"):
+                if k in ("name", "item") and isinstance(v, str) and v.startswith(f"{NS}:") and v not in ours:
+                    err(f"{label}: this mod has no item '{v}'")
+                elif k in ("name", "item") and isinstance(v, str) and v.startswith("minecraft:"):
                     base = ":".join(v.split(":")[:2])
                     checked.add(base)
                     if base not in known:

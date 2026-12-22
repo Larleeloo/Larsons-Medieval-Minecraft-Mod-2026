@@ -63,17 +63,6 @@
           "priority": 5,
           "speed_multiplier": 1.0
         }
-      },
-      "larsons_medieval:angry": {
-        "minecraft:angry": {
-          "duration": 30,
-          "broadcast_anger": true,
-          "broadcast_range": 24,
-          "calm_event": {
-            "event": "larsons_medieval:calm",
-            "target": "self"
-          }
-        }
       }
     },
     "components": {
@@ -122,10 +111,20 @@
         "entity_types": [
           {
             "filters": {
-              "test": "is_family",
-              "subject": "other",
-              "operator": "!=",
-              "value": "realm_folk"
+              "all_of": [
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "operator": "!=",
+                  "value": "realm_folk"
+                },
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "operator": "!=",
+                  "value": "player"
+                }
+              ]
             },
             "max_dist": 64
           }
@@ -181,9 +180,33 @@
           }
         ]
       },
-      "minecraft:on_target_acquired": {
-        "event": "larsons_medieval:become_angry",
-        "target": "self"
+      "minecraft:behavior.nearest_attackable_target": {
+        "priority": 2,
+        "reselect_targets": true,
+        "must_see": true,
+        "scan_interval": 10,
+        "entity_types": [
+          {
+            "filters": {
+              "all_of": [
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "operator": "==",
+                  "value": "player"
+                },
+                {
+                  "test": "has_tag",
+                  "subject": "other",
+                  "operator": "==",
+                  "value": "lm_wronged_druid"
+                }
+              ]
+            },
+            "max_dist": 24,
+            "reevaluate_description": true
+          }
+        ]
       },
       "minecraft:economy_trade_table": {
         "display_name": "entity.larsons_medieval:druid.name",
@@ -274,20 +297,6 @@
         "add": {
           "component_groups": [
             "larsons_medieval:garrison"
-          ]
-        }
-      },
-      "larsons_medieval:become_angry": {
-        "add": {
-          "component_groups": [
-            "larsons_medieval:angry"
-          ]
-        }
-      },
-      "larsons_medieval:calm": {
-        "remove": {
-          "component_groups": [
-            "larsons_medieval:angry"
           ]
         }
       }

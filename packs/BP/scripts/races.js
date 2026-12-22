@@ -22,6 +22,8 @@ const VISITED_PROP = `${NS}:race_visited_v1`;
 const BOSS_PROP = `${NS}:race_boss`;
 const SITE_KEY_PROP = `${NS}:race_site`;
 const GARRISON_TAG = "lm_race_garrison";
+const WRONGED_TAG = "lm_wronged_"; // + race, on players: that people attacks them (protect_behavior() in tools/gen_races.py)
+const ANGER_TICKS = 600; // after the last blow
 const BOSS_TAG = "lm_race_boss";
 const ENRAGED_TAG = "lm_race_enraged";
 
@@ -41,7 +43,7 @@ export const RACE_INFO = {
     name: "Goblins",
     color: "§2",
     attitude: "Hostile",
-    lands: "Forests, taigas, plains and birch woods",
+    lands: "Every land after dark and every cave. Warrens stand in forests, taigas, plains and birch woods",
     lore: "Cackling green raiders who hunt in packs of warriors and archers. Battleaxes bite deep into their orcish hides.",
     ability: "War Horn: a wounded goblin may blow its horn and whip the nearby pack into a frenzy (Speed and Strength).",
     drops: "String, gunpowder, bones, arrows, iron, copper and the odd emerald.",
@@ -51,7 +53,7 @@ export const RACE_INFO = {
     name: "Dark Elves",
     color: "§5",
     attitude: "Hostile",
-    lands: "Dark and pale forests, dappled woods and taigas",
+    lands: "Forests, taigas and frozen plains by night, and deep caves. Citadels stand in dark, pale and dappled woods and taigas",
     lore: "Violet-eyed assassins and sorceresses. Their blades and shadow bolts leave you blind and weak.",
     ability: "Shadow Step: assassins vanish and reappear right behind you, sorceresses slip away to cast again.",
     drops: "Ender Pearls, Shadow Essence, obsidian, amethyst and diamonds.",
@@ -62,7 +64,7 @@ export const RACE_INFO = {
     color: "§e",
     attitude: "Friendly, until wronged",
     lands: "Plains, meadows, cherry groves, birch and flower forests",
-    lore: "Noble archers and wardens in white and gold. They shoot monsters on sight and trade enchanted books, lapis and golden apples.",
+    lore: "Noble archers and wardens in white and gold. They shoot monsters on sight and trade enchanted books, lapis, golden apples and even a Citrine Sun Staff.",
     ability: "Elven Blessing: a calm High Elf heals a badly wounded adventurer with Regeneration.",
     drops: "Lapis, books and golden apples. The Spire's vaults hold Eyes of Ender and arcane staves.",
     arrival: "Silver horns announce your arrival.",
@@ -91,7 +93,7 @@ export const RACE_INFO = {
     name: "Vampires",
     color: "§4",
     attitude: "Hostile",
-    lands: "Dark forests, taigas, pale gardens and mountains, by night",
+    lands: "Every land but the deserts by night. Manors stand in dark forests, taigas, pale gardens and mountains",
     lore: "Pale nobles who burn in sunlight. Their touch brings Weakness.",
     ability: "Life Drain (every bite heals them), Night Hunger (stronger after dusk) and Mist Form (they vanish when badly hurt).",
     drops: "Ender Pearls, Shadow Essence, gold, ghast tears and rare Totems of Undying.",
@@ -111,7 +113,7 @@ export const RACE_INFO = {
     name: "Minotaurs",
     color: "§c",
     attitude: "Hostile",
-    lands: "Savannas, badlands, deserts and hills",
+    lands: "Savannas, badlands, plains and hills. Labyrinths also lie in deserts",
     lore: "Towering bull-headed berserkers. Asterion, Lord of the Labyrinth, waits at the heart of the maze.",
     ability: "Bull Charge: it lowers its horns and rams you across the room. Dodge, and it may stun itself on a wall!",
     drops: "Diamonds, gold, iron, beef and leather.",
@@ -121,7 +123,7 @@ export const RACE_INFO = {
     name: "Living Gargoyles",
     color: "§7",
     attitude: "Hostile",
-    lands: "Mountains, hills, stony peaks, badlands and meadows",
+    lands: "Mountains, hills, badlands and caves. Cathedrals also stand in meadows and dark forests",
     lore: "Statues by day, winged hunters by night. A petrified gargoyle shrugs off most blows.",
     ability: "Stone Skin and Dive: tough as rock while petrified, and at night it dives on prey from above.",
     drops: "Obsidian, flint, quartz, amethyst and diamonds. The cathedral hides Flint and Steel.",
@@ -131,7 +133,7 @@ export const RACE_INFO = {
     name: "Giant Serpents",
     color: "§a",
     attitude: "Hostile",
-    lands: "Jungles, swamps, mangroves and savannas",
+    lands: "Jungles, swamps, mangroves, savannas and deserts",
     lore: "Pythons, cobras, vipers and ancient serpents, each with its own venom or crushing bite.",
     ability: "Constrict: a serpent's bite can coil around you and hold you in place.",
     drops: "Leather, spider eyes, slime, string and emeralds.",
@@ -151,7 +153,7 @@ export const RACE_INFO = {
     name: "Treants",
     color: "§2",
     attitude: "Friendly, but protective",
-    lands: "Forests, dark forests, taigas and dappled woods",
+    lands: "Forests, dark forests, taigas, jungles and cherry groves",
     lore: "Walking trees that guard the old groves. Eldroot the Heartwood rules the Heartgrove.",
     ability: "Grove Wrath: fell trees near a treant and it warns you once... then it roots you and slams you away.",
     drops: "Logs, saplings, apples and golden apples.",
@@ -848,30 +850,35 @@ function wakeTick() {
 }
 
 // ---------------------------------------------------------------------------
-// Anger of the friendly peoples (mirrors their data-driven "angry" state so
-// abilities know whom they are angry at)
+// Quarrels with the friendly peoples. Strike one and every one of them in sight turns on
+// you, because their entity files hunt players who carry the people's WRONGED_TAG. Half a
+// minute after the last blow, or when you die, the tag comes off and all is forgiven.
 // ---------------------------------------------------------------------------
-const angry = new Map(); // entity.id -> { player: player.id, until: tick }
+const quarrels = new Map(); // `${player.id}|${typeId}` -> tick at which it ends
+
+const wrongedTag = (typeId) => WRONGED_TAG + typeId.slice(NS.length + 1);
 
 function markAngry(mob, player, now) {
-  angry.set(mob.id, { player: player.id, until: now + 600 });
-  try {
-    for (const kin of mob.dimension.getEntities({ type: mob.typeId, location: mob.location, maxDistance: 24 })) {
-      angry.set(kin.id, { player: player.id, until: now + 600 });
+  player.addTag(wrongedTag(mob.typeId));
+  quarrels.set(`${player.id}|${mob.typeId}`, now + ANGER_TICKS);
+}
+
+function angryAt(mob, player) {
+  return player.hasTag(wrongedTag(mob.typeId));
+}
+
+function calmTick() {
+  const now = system.currentTick;
+  for (const [key, end] of quarrels) if (end <= now) quarrels.delete(key);
+  for (const player of world.getAllPlayers()) {
+    for (const typeId of FRIENDLY_TYPES) {
+      if (!quarrels.has(`${player.id}|${typeId}`)) player.removeTag(wrongedTag(typeId));
     }
-  } catch {
-    // Ignore
   }
 }
 
-function angryAt(mob, player, now) {
-  const rec = angry.get(mob.id);
-  return Boolean(rec && rec.until > now && rec.player === player.id);
-}
-
-function isAngry(mob, now) {
-  const rec = angry.get(mob.id);
-  return Boolean(rec && rec.until > now);
+function onPlayerDeath(ev) {
+  for (const typeId of FRIENDLY_TYPES) quarrels.delete(`${ev.deadEntity.id}|${typeId}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -977,7 +984,7 @@ function druid(mob, player, now) {
       sfx(dim, "item.bone_meal.use", mob.location, 0.8, 0.9);
     }
   }
-  if (angryAt(mob, player, now) && hdist(mob.location, player.location) < 14 && ready(mob, "roots", now)) {
+  if (angryAt(mob, player) && hdist(mob.location, player.location) < 14 && ready(mob, "roots", now)) {
     cool(mob, "roots", now, 160);
     if (!canSee(mob, player)) return;
     effect(player, "slowness", 50, 3);
@@ -988,7 +995,7 @@ function druid(mob, player, now) {
 }
 
 function treant(mob, player, now) {
-  if (!angryAt(mob, player, now)) return;
+  if (!angryAt(mob, player)) return;
   const dim = mob.dimension;
   const d = hdist(mob.location, player.location);
   if (d < 4.5 && ready(mob, "slam", now)) {
@@ -1143,7 +1150,7 @@ function dartatzal(mob, player, now) {
 }
 
 function neanae(mob, player, now) {
-  if (isAngry(mob, now) || hdist(mob.location, player.location) > 8) return;
+  if (angryAt(mob, player) || hdist(mob.location, player.location) > 8) return;
   if (!playerReady(player, "ward", now)) return;
   let burning = false;
   try {
@@ -1165,7 +1172,7 @@ function neanae(mob, player, now) {
 }
 
 function highElf(mob, player, now) {
-  if (isAngry(mob, now) || hdist(mob.location, player.location) > 10) return;
+  if (angryAt(mob, player) || hdist(mob.location, player.location) > 10) return;
   if (!playerReady(player, "bless", now)) return;
   const hp = healthOf(player);
   if (!hp || hp.currentValue > hp.effectiveMax * 0.5) return;
@@ -1177,7 +1184,7 @@ function highElf(mob, player, now) {
 }
 
 function woodElf(mob, player, now) {
-  if (isAngry(mob, now) || hdist(mob.location, player.location) > 8) return;
+  if (angryAt(mob, player) || hdist(mob.location, player.location) > 8) return;
   if (!playerReady(player, "stride", now)) return;
   cool(player, "stride", now, 2400);
   effect(player, "speed", 600, 0);
@@ -1370,7 +1377,6 @@ function abilityTick() {
 function cleanupTick() {
   const now = system.currentTick;
   for (const [k, t] of cooldowns) if (t < now - 1200) cooldowns.delete(k);
-  for (const [k, rec] of angry) if (rec.until < now) angry.delete(k);
   if (seenBosses.size > 500) seenBosses.clear();
 }
 
@@ -1545,14 +1551,7 @@ function onBlockBreak(ev) {
     sfx(ev.block.dimension, "mob.creaking.ambient", treants[0].location, 1, 0.6);
     return;
   }
-  for (const t of treants) {
-    try {
-      t.applyDamage(1, { cause: EntityDamageCause.entityAttack, damagingEntity: player });
-      markAngry(t, player, now);
-    } catch {
-      // Ignore
-    }
-  }
+  markAngry(treants[0], player, now);
   actionBar(player, "§cThe treants rise in wrath!");
 }
 
@@ -1668,13 +1667,8 @@ export function initRaceSystems() {
   world.afterEvents.entityDie.subscribe(onBossDeath, {
     entityTypes: Object.keys(BOSSES).map(id),
   });
+  world.afterEvents.entityDie.subscribe(onPlayerDeath, { entityTypes: ["minecraft:player"] });
   world.afterEvents.playerBreakBlock.subscribe(onBlockBreak);
-  world.afterEvents.dataDrivenEntityTrigger.subscribe(
-    (ev) => {
-      angry.delete(ev.entity.id);
-    },
-    { entityTypes: Array.from(FRIENDLY_TYPES), eventTypes: [`${NS}:calm`] }
-  );
   world.afterEvents.playerLeave.subscribe((ev) => {
     visitedCache.delete(ev.playerId);
   });
@@ -1685,5 +1679,6 @@ export function initRaceSystems() {
   system.runInterval(abilityTick, 10);
   system.runInterval(chargeTick, 2);
   system.runInterval(projectileTick, 20);
+  system.runInterval(calmTick, 20);
   system.runInterval(cleanupTick, 600);
 }
