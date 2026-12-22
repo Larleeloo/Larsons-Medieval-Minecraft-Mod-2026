@@ -995,14 +995,19 @@ def check_worldgen(struct_names: set):
     for ident, (fname, body) in structures.items():
         if body.get("start_pool") not in pools:
             err(f"jigsaw structure {ident}: start_pool {body.get('start_pool')} does not exist")
+    placed: dict[str, list] = {}
     for ident, (fname, body) in sets.items():
         pl = body.get("placement", {})
         spacing, separation = pl.get("spacing", 0), pl.get("separation", 0)
         if not separation * 2 < spacing:
             err(f"structure set {ident}: separation {separation} must be under half of spacing {spacing}")
         for entry in body.get("structures", []):
+            placed.setdefault(entry.get("structure"), []).append(ident)
             if entry.get("structure") not in structures:
                 err(f"structure set {ident}: unknown structure {entry.get('structure')}")
+    for ident in structures:
+        if len(placed.get(ident, [])) != 1:
+            err(f"jigsaw structure {ident} is in {len(placed.get(ident, []))} structure sets, not 1 (see tools/realm_grid.py)")
 
     print(f"[8b/11] Cross-checked jigsaw worldgen: {len(pools)} template pools, {len(structures)} structures, "
           f"{len(sets)} structure sets, {len(JIGSAW_BLOCKS)} jigsaw blocks.")

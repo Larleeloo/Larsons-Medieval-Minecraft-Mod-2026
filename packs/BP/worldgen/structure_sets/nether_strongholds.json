@@ -2,7 +2,7 @@
   "format_version": "1.26.70",
   "minecraft:structure_set": {
     "description": {
-      "identifier": "larsons_medieval:race_nether_strongholds"
+      "identifier": "larsons_medieval:nether_strongholds"
     },
     "placement": {
       "type": "minecraft:random_spread",

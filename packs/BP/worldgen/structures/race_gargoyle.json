@@ -36,6 +36,14 @@
         {
           "test": "has_biome_tag",
           "value": "meadow"
+        },
+        {
+          "test": "has_biome_tag",
+          "value": "roofed"
+        },
+        {
+          "test": "has_biome_tag",
+          "value": "pale_garden"
         }
       ]
     },

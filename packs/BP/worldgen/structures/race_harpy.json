@@ -32,6 +32,10 @@
         {
           "test": "has_biome_tag",
           "value": "meadow"
+        },
+        {
+          "test": "has_biome_tag",
+          "value": "mesa"
         }
       ]
     },

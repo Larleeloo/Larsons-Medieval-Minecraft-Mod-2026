@@ -315,6 +315,12 @@ PROJECTILES = {
         "colors": ["#120a1a", "#5a2a7a", "#d050ff", "#ffd8ff"], "damage": (7, 10), "particle": "portal",
         "effects": [("levitation", 40)], "power": 1.4,
     },
+    # Dartatzal breath and the Infernal Wyrm's eruption (scripts/races.js); the
+    # vanilla small fireball cannot be summoned by scripts.
+    "ember_breath": {
+        "colors": ["#8a1e08", "#e05010", "#ffa030", "#fff0a0"], "damage": (4, 6), "particle": "flame",
+        "effects": [], "power": 1.3, "fire": 4,
+    },
 }
 
 # Trophy items dropped by the races, used to craft the road to the End.
@@ -896,6 +902,7 @@ def build_entity(rid: str, r: dict, skins: list[str]) -> dict:
 def build_projectile(pid: str, p: dict) -> dict:
     effects = [{"effect": name, "amplifier": p.get("amp", 0), "durationeasy": dur // 2, "durationnormal": dur,
                 "durationhard": dur + dur // 2} for name, dur in p["effects"]]
+    burn = {"catch_fire": True, "on_fire_time": p["fire"]} if p.get("fire") else {}
     return {
         "format_version": FMT,
         "minecraft:entity": {
@@ -908,7 +915,7 @@ def build_projectile(pid: str, p: dict) -> dict:
                 "minecraft:projectile": {
                     "on_hit": {
                         "impact_damage": {"damage": {"min": p["damage"][0], "max": p["damage"][1]}, "knockback": True},
-                        "mob_effect": {"effects": effects},
+                        **({"mob_effect": {"effects": effects}} if effects else {}),
                         "remove_on_hit": {},
                     },
                     "power": p["power"],
@@ -916,6 +923,7 @@ def build_projectile(pid: str, p: dict) -> dict:
                     "inertia": 1.0,
                     "anchor": "eye_height",
                     "offset": [0, -0.2, 0],
+                    **burn,
                     "reflect_on_hurt": True,
                     "isolated_physics": False,
                     "particle": p["particle"],

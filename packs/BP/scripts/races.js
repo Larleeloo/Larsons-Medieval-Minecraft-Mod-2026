@@ -266,7 +266,7 @@ const FRIENDLY_TYPES = new Set(
   ["high_elf", "wood_elf", "druid", "centaur", "treant", "neanae"].map(id)
 );
 const RACE_PROJECTILES = new Set(
-  ["shadow_bolt", "thorn_bolt", "frost_breath", "void_orb"].map(id)
+  ["shadow_bolt", "thorn_bolt", "frost_breath", "void_orb", "ember_breath"].map(id)
 );
 const LOG_RE = /(_log|_wood)$/;
 const PASSABLE_RE =
@@ -797,7 +797,7 @@ function isAngry(mob, now) {
 // ---------------------------------------------------------------------------
 // Race abilities (run every 10 ticks for race mobs within 24 blocks of a player)
 // ---------------------------------------------------------------------------
-const charges = new Map(); // minotaur id -> { mob, player, dir, step }
+const charges = new Map(); // minotaur id -> { mob, player, dir, step, last }
 const trackedProjectiles = new Map(); // id -> { entity, born }
 const seenBosses = new Set(); // `${player.id}|${boss.id}`
 
@@ -969,8 +969,9 @@ function chargeTick() {
         continue;
       }
       // After a few strides, a sudden stop against a wall leaves it dazed for a few seconds
-      const v = c.mob.getVelocity();
-      if (c.step > 9 && Math.hypot(v.x, v.z) < 0.05 && wallAhead(c.mob, c.dir)) {
+      const stride = c.last ? hdist(m, c.last) : 1;
+      c.last = { x: m.x, z: m.z };
+      if (c.step > 9 && stride < 0.15 && wallAhead(c.mob, c.dir)) {
         effect(c.mob, "slowness", 60, 6);
         effect(c.mob, "weakness", 60, 1);
         sfx(c.mob.dimension, "mob.ravager.stun", m, 1, 1);
@@ -1043,7 +1044,7 @@ function dartatzal(mob, player, now) {
   cool(mob, "breath", now, 140);
   if (!canSee(mob, player)) return;
   const t = player.location;
-  shootAt(mob, "minecraft:small_fireball", { x: t.x, y: t.y + 1.1, z: t.z }, 1.0, 0.14, 3);
+  shootAt(mob, id("ember_breath"), { x: t.x, y: t.y + 1.1, z: t.z }, 1.0, 0.14, 3);
   sfx(mob.dimension, "mob.blaze.shoot", mob.location, 1, 0.7);
   fx(mob.dimension, "minecraft:basic_flame_particle", mob.getHeadLocation());
 }
@@ -1121,26 +1122,34 @@ function voidDrake(mob, player, now) {
   actionBar(player, "§5The Void Drake tears you from the ground!");
 }
 
+function dropFireball(mob, dim, x, y, z) {
+  try {
+    let up = 2;
+    while (up < 12 && dim.getBlock({ x, y: y + up + 1, z })?.isAir) up++;
+    const ball = dim.spawnEntity(id("ember_breath"), { x, y: y + up, z });
+    trackedProjectiles.set(ball.id, { entity: ball, born: system.currentTick });
+    const proj = ball.getComponent("minecraft:projectile");
+    if (proj) {
+      if (mob.isValid) proj.owner = mob;
+      proj.shoot({ x: 0, y: -1.1, z: 0 });
+    }
+  } catch {
+    // Ignore
+  }
+}
+
 function infernalWyrm(mob, player, now) {
   if (dist3(mob.location, player.location) > 18 || !ready(mob, "erupt", now)) return;
   cool(mob, "erupt", now, 240);
   const dim = mob.dimension;
   const p = player.location;
-  for (let i = 0; i < 5; i++) {
-    const sx = p.x + (Math.random() - 0.5) * 7;
-    const sz = p.z + (Math.random() - 0.5) * 7;
-    try {
-      const fb = dim.spawnEntity("minecraft:small_fireball", { x: sx, y: p.y + 12, z: sz });
-      trackedProjectiles.set(fb.id, { entity: fb, born: system.currentTick });
-      const proj = fb.getComponent("minecraft:projectile");
-      if (proj) {
-        proj.owner = mob;
-        proj.shoot({ x: (p.x - sx) * 0.05, y: -1.2, z: (p.z - sz) * 0.05 });
-      }
-    } catch {
-      // Ignore
-    }
-  }
+  // Embers mark where each fireball will land, a second before it does
+  const spots = [{ x: p.x, z: p.z }];
+  while (spots.length < 6) spots.push({ x: p.x + (Math.random() - 0.5) * 9, z: p.z + (Math.random() - 0.5) * 9 });
+  for (const s of spots) fx(dim, "minecraft:lava_particle", { x: s.x, y: p.y + 0.3, z: s.z });
+  system.runTimeout(() => {
+    for (const s of spots) dropFireball(mob, dim, s.x, p.y, s.z);
+  }, 20);
   fx(dim, "minecraft:lava_particle", mob.location);
   sfx(dim, "mob.ghast.fireball", mob.location, 1.5, 0.6);
   for (const near of dim.getPlayers({ location: mob.location, maxDistance: 6 })) {

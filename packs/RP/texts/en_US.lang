@@ -179,6 +179,7 @@ entity.larsons_medieval:shadow_bolt.name=Shadow Bolt
 entity.larsons_medieval:thorn_bolt.name=Thorn Bolt
 entity.larsons_medieval:frost_breath.name=Frost Breath
 entity.larsons_medieval:void_orb.name=Void Orb
+entity.larsons_medieval:ember_breath.name=Ember Breath
 entity.larsons_medieval:race_marker.name=Stronghold Marker
 item.larsons_medieval:shadow_essence=Shadow Essence
 item.larsons_medieval:ember_scale=Ember Scale

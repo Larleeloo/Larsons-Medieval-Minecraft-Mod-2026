@@ -17,7 +17,8 @@ persistent garrison mobs when a player comes near.
 
 Writes:
   packs/BP/structures/larsons_medieval/races/*.mcstructure
-  packs/BP/worldgen/{structures,structure_sets,template_pools}/race_*.json
+  packs/BP/worldgen/{structures,template_pools,processors}/race_*.json
+  packs/BP/worldgen/structure_sets (placement grids shared with towns and forts, tools/realm_grid.py)
   packs/BP/loot_tables/larsons_medieval/strongholds/*.json
   packs/BP/scripts/race_sites.js (stronghold names + garrison tables)
 
@@ -36,6 +37,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from realm_grid import write_grids  # noqa: E402
 from stronghold_kit import (AIR, BP, COVER_MARK, DIRV, NS, OPP, VOID, Mix, Piece, blk, log, slab,  # noqa: E402
                             stair)
 
@@ -2687,70 +2689,53 @@ def biomes_all(*tests):
 
 
 HILL_DEFAULTS = dict(pad=7, depth=14, steep=1.0)
+GOBLIN_TRAIL = Mix(("grass_path", 4), ("coarse_dirt", 2), scale=0, seed=9)
 
+# race: title, core builder, hillside, biomes, and optionally wing builder and dimension.
+# tools/realm_grid.py decides how often each one appears.
 STRONGHOLDS = {
-    # race: dict(core builder, wing builder, hillside, biome filter, weight in its structure set, dim, title)
-    "goblin": dict(core=build_goblin, hill=dict(style="warren", path=Mix(("grass_path", 4), ("coarse_dirt", 2), scale=0, seed=9)),
-                   wings=build_goblin_wings, wing_empty=2,
-                   biomes=biomes_any("forest", "taiga", "plains", "birch"), weight=3,
-                   title="Goblin Warren"),
-    "dark_elf": dict(core=build_dark_elf, hill=dict(style="gloom", depth=18),
-                     biomes=biomes_any("roofed", "pale_garden", "taiga", "dappled_forest"),
-                     weight=2, title="Dark Elf Citadel"),
-    "high_elf": dict(core=build_high_elf, hill=dict(style="chalk", depth=18),
-                     biomes=biomes_any("plains", "meadow", "cherry_grove", "birch",
-                                                              "flower_forest"),
-                     weight=2, title="High Elf Spire"),
-    "wood_elf": dict(core=build_wood_elf, hill=dict(style="grove"),
-                     wings=build_wood_elf_wings, wing_empty=0,
-                     biomes=biomes_any("forest", "birch", "jungle", "taiga", "dappled_forest"),
-                     weight=2, title="Wood Elf Treehold"),
-    "vampire": dict(core=build_vampire, hill=dict(style="barrow", depth=22),
-                    biomes=biomes_any("roofed", "taiga", "pale_garden", "extreme_hills", "mountains"),
-                    weight=2, title="Vampire Manor"),
-    "centaur": dict(core=build_centaur, hill=dict(style="meadow"),
-                    biomes=biomes_any("plains", "savanna", "meadow"), weight=2,
-                    title="Centaur Encampment"),
-    "minotaur": dict(core=build_minotaur, hill=dict(style="dust", depth=18),
-                     biomes=biomes_any("savanna", "mesa", "desert", "extreme_hills"),
-                     weight=2, title="Minotaur Labyrinth"),
-    "gargoyle": dict(core=build_gargoyle, hill=dict(style="crag", depth=26, steep=1.3),
-                     biomes=biomes_any("mountains", "extreme_hills", "stony_peaks", "mesa",
-                                                              "meadow"),
-                     weight=2, title="Gargoyle Cathedral"),
-    "giant_snake": dict(core=build_giant_snake, hill=dict(style="grove"),
-                        biomes=biomes_any("jungle", "swamp", "mangrove_swamp", "savanna"),
-                        weight=2, title="Serpent Temple"),
-    "harpy": dict(core=build_harpy, hill=dict(style="crag", depth=28, steep=1.3),
-                  biomes=biomes_any("mountains", "extreme_hills", "stony_peaks", "meadow"),
-                  weight=2, title="Harpy Aerie"),
-    "treant": dict(core=build_treant, hill=dict(style="grove"),
-                   biomes=biomes_any("forest", "roofed", "taiga", "dappled_forest"),
-                   weight=2, title="Treant Heartgrove"),
-    "frost_wyrm": dict(core=build_frost_wyrm, hill=dict(style="glacier", depth=28, steep=1.3),
-                       biomes=biomes_any("frozen_peaks", "jagged_peaks", "snowy_slopes",
-                                                                  "ice_plains", "grove"),
-                       weight=1, title="Frost Wyrm Lair"),
-    "void_drake": dict(core=build_void_drake, hill=dict(style="scorched", depth=26, steep=1.3),
-                       biomes=biomes_any("stony_peaks", "extreme_hills", "mesa", "jagged_peaks", "desert",
-                                         "savanna", "ice_plains", "taiga"),
-                       weight=1, title="Void Drake Sanctum"),
-    "dartatzal": dict(core=build_dartatzal, hill=dict(style="slag", depth=16, lens=10),
-                      dim="nether", start_y=33,
-                      biomes=biomes_any("nether_wastes", "basalt_deltas", "soulsand_valley", "crimson_forest"),
-                      weight=2, title="Dartatzal Forge-Citadel"),
-    "neanae": dict(core=build_neanae, hill=dict(style="fungal", depth=16, lens=10),
-                   dim="nether", start_y=33,
-                   biomes=biomes_any("crimson_forest", "warped_forest", "nether_wastes"),
-                   weight=2, title="Neanae Horned Temple"),
-    "infernal_wyrm": dict(core=build_infernal_wyrm, hill=dict(style="slag", depth=16, lens=10),
-                          dim="nether", start_y=33,
-                          biomes=biomes_any("basalt_deltas", "soulsand_valley", "nether_wastes"),
-                          weight=1, title="Infernal Wyrm Caldera"),
-    "druid": dict(core=build_druid, hill=dict(style="grove"),
-                  biomes=biomes_any("forest", "flower_forest", "meadow", "taiga", "swamp",
-                                                        "dappled_forest"),
-                  weight=2, title="Druid Grove"),
+    "goblin": dict(title="Goblin Warren", core=build_goblin, wings=build_goblin_wings, wing_empty=2,
+                   hill=dict(style="warren", path=GOBLIN_TRAIL),
+                   biomes=biomes_any("forest", "taiga", "plains", "birch")),
+    "dark_elf": dict(title="Dark Elf Citadel", core=build_dark_elf, hill=dict(style="gloom", depth=18),
+                     biomes=biomes_any("roofed", "pale_garden", "taiga", "dappled_forest")),
+    "high_elf": dict(title="High Elf Spire", core=build_high_elf, hill=dict(style="chalk", depth=18),
+                     biomes=biomes_any("plains", "meadow", "cherry_grove", "birch", "flower_forest")),
+    "wood_elf": dict(title="Wood Elf Treehold", core=build_wood_elf, wings=build_wood_elf_wings, wing_empty=0,
+                     hill=dict(style="grove"),
+                     biomes=biomes_any("forest", "birch", "jungle", "taiga", "dappled_forest")),
+    "vampire": dict(title="Vampire Manor", core=build_vampire, hill=dict(style="barrow", depth=22),
+                    biomes=biomes_any("roofed", "taiga", "pale_garden", "extreme_hills", "mountains")),
+    "centaur": dict(title="Centaur Encampment", core=build_centaur, hill=dict(style="meadow"),
+                    biomes=biomes_any("plains", "savanna", "meadow")),
+    "minotaur": dict(title="Minotaur Labyrinth", core=build_minotaur, hill=dict(style="dust", depth=18),
+                     biomes=biomes_any("savanna", "mesa", "desert", "extreme_hills")),
+    "gargoyle": dict(title="Gargoyle Cathedral", core=build_gargoyle, hill=dict(style="crag", depth=26, steep=1.3),
+                     biomes=biomes_any("mountains", "extreme_hills", "stony_peaks", "mesa", "meadow", "roofed",
+                                       "pale_garden")),
+    "giant_snake": dict(title="Serpent Temple", core=build_giant_snake, hill=dict(style="grove"),
+                        biomes=biomes_any("jungle", "swamp", "mangrove_swamp", "savanna")),
+    "harpy": dict(title="Harpy Aerie", core=build_harpy, hill=dict(style="crag", depth=28, steep=1.3),
+                  biomes=biomes_any("mountains", "extreme_hills", "stony_peaks", "meadow", "mesa")),
+    "treant": dict(title="Treant Heartgrove", core=build_treant, hill=dict(style="grove"),
+                   biomes=biomes_any("forest", "roofed", "taiga", "dappled_forest")),
+    "frost_wyrm": dict(title="Frost Wyrm Lair", core=build_frost_wyrm, hill=dict(style="glacier", depth=28, steep=1.3),
+                       biomes=biomes_any("frozen_peaks", "jagged_peaks", "snowy_slopes", "ice_plains", "grove")),
+    "void_drake": dict(title="Void Drake Sanctum", core=build_void_drake,
+                       hill=dict(style="scorched", depth=26, steep=1.3),
+                       biomes=biomes_any("stony_peaks", "extreme_hills", "mesa", "jagged_peaks", "desert", "savanna",
+                                         "ice_plains", "taiga")),
+    "dartatzal": dict(title="Dartatzal Forge-Citadel", core=build_dartatzal, dim="nether", start_y=33,
+                      hill=dict(style="slag", depth=16, lens=10),
+                      biomes=biomes_any("nether_wastes", "basalt_deltas", "soulsand_valley", "crimson_forest")),
+    "neanae": dict(title="Neanae Horned Temple", core=build_neanae, dim="nether", start_y=33,
+                   hill=dict(style="fungal", depth=16, lens=10),
+                   biomes=biomes_any("crimson_forest", "warped_forest", "nether_wastes")),
+    "infernal_wyrm": dict(title="Infernal Wyrm Caldera", core=build_infernal_wyrm, dim="nether", start_y=33,
+                          hill=dict(style="slag", depth=16, lens=10),
+                          biomes=biomes_any("basalt_deltas", "soulsand_valley", "nether_wastes")),
+    "druid": dict(title="Druid Grove", core=build_druid, hill=dict(style="grove"),
+                  biomes=biomes_any("forest", "flower_forest", "meadow", "taiga", "swamp", "dappled_forest")),
 }
 
 
@@ -3052,33 +3037,11 @@ def build(race: str, spec: dict, salt: int):
     return core, wings
 
 
-# All overworld strongholds share one structure set and all Nether strongholds another:
-# a set places at most one structure per grid cell (the game picks one whose biome
-# fits), so strongholds never overlap each other the way separate sets would.
-STRONGHOLD_SETS = {
-    "race_strongholds": dict(dim="overworld", salt=7100, spacing=26, separation=9),
-    "race_nether_strongholds": dict(dim="nether", salt=7101, spacing=22, separation=7),
-}
-
-
-def write_structure_sets():
-    for old in (WORLDGEN / "structure_sets").glob("race_*.json"):
-        old.unlink()
-    for sid, cfg in STRONGHOLD_SETS.items():
-        members = [{"structure": f"{NS}:race_{race}", "weight": spec.get("weight", 2)}
-                   for race, spec in STRONGHOLDS.items() if spec.get("dim", "overworld") == cfg["dim"]]
-        write_json(WORLDGEN / "structure_sets" / f"{sid}.json", {"format_version": FORMAT, "minecraft:structure_set": {
-            "description": {"identifier": f"{NS}:{sid}"},
-            "placement": {"type": "minecraft:random_spread", "salt": cfg["salt"], "spacing": cfg["spacing"],
-                          "separation": cfg["separation"], "spread_type": "triangular"},
-            "structures": members}})
-
-
 def main(argv):
     only = set(argv)
     write_loot()
     write_sites_js()
-    write_structure_sets()
+    write_grids()
     write_cover_processors()
     for i, (race, spec) in enumerate(STRONGHOLDS.items()):
         if only and race not in only:
