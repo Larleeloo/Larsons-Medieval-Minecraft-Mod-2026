@@ -641,12 +641,11 @@ class Tree:
                 # gap below a flare or root? fill it down to the ground
                 if any(not self.empty(x, yy, z) for yy in range(0, ylow)):
                     continue
+            if b.endswith("_log"):  # upright bark, whichever way the lowest log lies
+                b, s = _bark_for(b), {"pillar_axis": "y"}
             for yy in range(-self.ground, ylow):
                 if self.empty(x, yy, z):
-                    if "mushroom" in b:
-                        self.put(x, yy, z, b, s, TRUNK)
-                    else:
-                        self.put(x, yy, z, _bark_for(b), {"pillar_axis": "y"}, TRUNK)
+                    self.put(x, yy, z, b, s, TRUNK)
 
     def tidy(self) -> None:
         """Bark-wrap log tops that would show end grain and drop unsupported decorations."""

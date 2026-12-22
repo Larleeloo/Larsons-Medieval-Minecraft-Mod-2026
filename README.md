@@ -31,12 +31,14 @@ Script-placed landmarks still appear across Overworld regions (with deep stone/c
 - **Sprawling Catacomb Dungeons** — Overgrown Gothic Mausoleum (`13×12×13`) connected via a **solid stone spiral staircase shaft** directly into a 4-wing subterranean catacomb (`31×13×31`: Royal Crypt, Flooded Cistern, Iron-Barred Vault, and Arcane Reliquary).
 - **Grand Dragon Lairs & Treasure Hoards** (`29×19×29`) — Scorched obsidian-ribbed ruined amphitheaters piled high with gold, emerald, ruby, sapphire, bronze, and crystal clusters plus 5 hoard chests guarded by an Overworld Dragon.
 
-### 2. Grand Open Forests: 111 Custom Tree Species Replace Every Vanilla Tree
-Vanilla trees no longer generate anywhere on the Overworld surface. In their place, **111 custom tree species** (`16` to `61` blocks tall, up to `31` blocks across) grow in **26 forest types covering all 66 Overworld surface biomes**, with **at least 6 species in every biome** and no experimental toggles. ([preview](./docs/forest_preview.png))
+### 2. Grand Open Forests: 114 Custom Tree Species Replace Every Vanilla Tree
+Vanilla trees no longer generate anywhere on the Overworld surface. In their place, **114 custom tree species** (`14` to `58` blocks from root to crown, up to `31` blocks across) grow in **26 forest types covering all 66 Overworld surface biomes**, with **at least 6 species in every biome** and no experimental toggles. ([generated worlds](./docs/forest_worldgen.png), [species up close](./docs/forest_preview.png))
 - **Grown, not stamped**: every tree is built by a voxel growth model (trunks that taper, flare and lean, Bezier limbs, cloud and pad canopies, buttress and prop roots, whorled conifer tiers, palm fronds, giant mushroom caps) and placed with a random rotation, so a forest never looks copy-pasted.
 - **Rooted in the ground**: trunks and roots sink 2 to 3 blocks into the soil, so trees sit firmly on slopes and never float.
 - **Grand open forests**: big trees stand apart with room to walk between them, from lone landmark oaks on the plains to dense redwood, rainforest and dark forest stands.
 - **Living details**: vines, cocoa pods on jungle trunks, bee nests, shelf mushrooms, glow lichen, moss, hanging pale moss with creaking hearts in Pale Gardens, lanterns hung from Lanternwood boughs, mangrove propagules and snow-laden branches in cold biomes.
+- **Built into the woods**: trees grow around towns, citadels and forts, never through a building. Keeps, wizard towers, dungeons and dragon lairs stand in clearings: only the trees that reach into the site are felled, crown, vines and roots, and the forest closes around them.
+- **Seasons in the woods**: winter snow settles on the treetops and on the forest floor below, and autumn leaves drift down from the tall crowns.
 - **2 new leaf blocks**: *Wisteria Blossom Leaves* and *Moonpetal Blossom Leaves* join the 5 custom biome leaves (*Golden Autumn, Frost Pine, Shadowwood, Elder Willow, Palm Frond*). Shears collect them.
 - Cherry petals, pale moss, eyeblossoms, lily pads, seagrass and leaf litter still carpet the forest floors where vanilla puts them. Saplings you plant still grow their vanilla trees.
 
@@ -68,6 +70,8 @@ Vanilla trees no longer generate anywhere on the Overworld surface. In their pla
 | Wooded Badlands | Badlands Ironwood, Old Juniper, Pinyon Pine, Red Rock Cypress, Mesquite, Canyon Snag, Ancient Bristlecone |
 | Cherry Grove | Imperial Sakura, Weeping Sakura, Pagoda Sakura, Twin Sakura, Plum Blossom, Moonlit Sakura, Wisteria Arbor |
 | Mushroom Fields | Ancient Fungal Spire, Crimson Cap Titan, Brown Shelf Giant, Glowcap, Twin Caps, Morel Tower, Shelfcap Spire |
+
+Three rare giants grow wherever a **lush cave** lies below, in any biome: **Lushheart Azalea**, **Glowberry Arbor** and **Rootbound Azalea**, hung with glow berries and spore blossoms. Dig beneath one to find the cave.
 
 ### 3. In-Depth Weapons System, Elemental Staves & Dynamic Target Scaling
 Craftable across **Iron, Bronze, Emerald, Diamond, Ruby, and Sapphire** tiers (plus legendary **Dragonbane Greatsword** and 3 elemental **Arcane Staves**):
