@@ -1,4 +1,4 @@
-import { world, system, StructureRotation, BlockPermutation } from "@minecraft/server";
+import { world, system, StructureRotation, BlockPermutation, BlockTypes, BlockVolume } from "@minecraft/server";
 import { NS, getPackSetting } from "./seasons.js";
 import { equipCastleGarrisonMob } from "./mobs.js";
 import { isNearRaceStronghold } from "./races.js";
@@ -8,6 +8,7 @@ import {
   isNearJigsawFortification,
   isNearJigsawLandmark,
 } from "./jigsaw_sites.js";
+import { CLEARING_REACH, clearBuildingSite, findGround, whileLoaded } from "./forests.js";
 
 const REGION_SIZE = 224; // 14x14 chunks per medieval landmark region
 const STRUCTURES_PROP = `${NS}:placed_structures_v2`;
@@ -145,95 +146,44 @@ export function getNearestStructures(location) {
   return all.sort((a, b) => a.dist - b.dist);
 }
 
-function isAreaLoaded(dim, x1, z1, x2, z2) {
-  const mx = Math.floor((x1 + x2) / 2);
-  const mz = Math.floor((z1 + z2) / 2);
-  const points = [
-    [x1, z1],
-    [x2, z1],
-    [x1, z2],
-    [x2, z2],
-    [mx, mz],
-    [mx, z1],
-    [mx, z2],
-    [x1, mz],
-    [x2, mz],
-  ];
-  for (const [px, pz] of points) {
-    try {
-      const b = dim.getBlock({ x: px, y: 64, z: pz });
-      if (!b) return false;
-    } catch {
-      return false;
-    }
-  }
-  return true;
-}
-
+/** Height of the ground at a column, below any tree standing there; null on water and in the peaks. */
 function findGroundY(dim, x, z) {
   try {
-    const top = dim.getTopmostBlock({ x, z });
-    if (!top) return null;
-    // Walk down past tall custom trees (up to 36 blocks), leaves, logs, mushrooms & foliage
-    let cur = top;
-    for (let i = 0; i < 38; i++) {
-      const id = cur.typeId;
-      if (
-        id.includes("leaves") ||
-        id.includes("log") ||
-        id.includes("wood") ||
-        id.includes("mushroom") ||
-        id.includes("shroomlight") ||
-        id.includes("hanging_moss") ||
-        (id.includes("grass") && id !== "minecraft:grass_block") ||
-        id.includes("flower") ||
-        id.includes("snow_layer") ||
-        id.includes("fern") ||
-        id.includes("vine") ||
-        id.includes("bush") ||
-        id.includes("lantern") ||
-        id.includes("leaf_litter") ||
-        id.includes("pink_petals")
-      ) {
-        const below = cur.offset({ x: 0, y: -1, z: 0 });
-        if (!below) break;
-        cur = below;
-      } else {
-        break;
-      }
-    }
-    if (
-      cur.isLiquid ||
-      cur.typeId === "minecraft:water" ||
-      cur.typeId === "minecraft:lava" ||
-      cur.typeId === "minecraft:ice"
-    ) {
-      return null;
-    }
-    if (cur.y < 58 || cur.y > 160) return null;
-    return cur.y;
+    const ground = findGround(dim, x, z);
+    if (!ground || ground.isLiquid || ground.typeId === "minecraft:ice") return null;
+    return ground.y < 58 || ground.y > 160 ? null : ground.y;
   } catch {
     return null;
   }
 }
 
-// Surface blocks that only appear where something was built (jigsaw towns, forts, ruins)
-const BUILT_RE = /planks|_stairs|_slab|bricks|cobblestone|_wool|glass|_fence|grass_path|dirt_path|farmland|hay_block|lantern|_door|bell|campfire/;
+// What each landmark covers around its centre. Trees that stand there or lean into it are felled.
+const LANDMARK_SITES = {
+  keep: { half: 12, height: 32 },
+  wizard_tower: { half: 9, height: 40 },
+  dungeon: { half: 6, height: 14 },
+  dragon_hoard: { half: 14, height: 40 },
+};
+const SITE_MARGIN = 3;
+const LANDMARK_REACH = 14 + SITE_MARGIN + CLEARING_REACH;
 
-/** Samples a 5x5 grid of surface blocks; true if several look man-made. */
+function clearLandmarkSite(dim, type, cx, y, cz) {
+  const { half, height } = LANDMARK_SITES[type];
+  const r = half + SITE_MARGIN;
+  return clearBuildingSite(dim, { x1: cx - r, z1: cz - r, x2: cx + r, z2: cz + r, y, height });
+}
+
+// Blocks that only stand on the surface where something was built (jigsaw towns, forts, ruins)
+const BUILT_RE = /planks|_stairs|_slab|bricks|_wool|glass|_fence|grass_path|farmland|hay_block|_door|bell|campfire/;
+let builtTypes;
+
+/** True if anything man-made stands on or beside a square of land, be it only the corner of a roof. */
 function looksBuiltUp(dim, cx, cz, half) {
-  let built = 0;
-  for (let i = -2; i <= 2; i++) {
-    for (let j = -2; j <= 2; j++) {
-      try {
-        const top = dim.getTopmostBlock({ x: cx + Math.round((i * half) / 2), z: cz + Math.round((j * half) / 2) });
-        if (top && BUILT_RE.test(top.typeId)) built++;
-      } catch {
-        // Unloaded column: ignore
-      }
-    }
-  }
-  return built >= 3;
+  const y = findGround(dim, cx, cz)?.y;
+  if (y === undefined) return false;
+  builtTypes ??= BlockTypes.getAll().map((type) => type.id).filter((id) => BUILT_RE.test(id));
+  const box = new BlockVolume({ x: cx - half, y: y - 10, z: cz - half }, { x: cx + half, y: y + 40, z: cz + half });
+  return dim.containsBlock(box, { includeTypes: builtTypes });
 }
 
 function isReplaceableTerrain(blk) {
@@ -291,9 +241,10 @@ function safePlace(structId, dim, pos, rotation = StructureRotation.None) {
   }
 }
 
+/** Garrisons are persistent: they hold their posts until a player comes, however far away that is. */
 function spawnSafe(dim, entityId, pos, onSpawn) {
   try {
-    const e = dim.spawnEntity(entityId, pos);
+    const e = dim.spawnEntity(entityId, pos, { initialPersistence: true });
     if (e && onSpawn) onSpawn(e);
     return e;
   } catch {
@@ -386,7 +337,10 @@ function placeDungeon(dim, x, y, z) {
           const b = dim.getBlock({ x: x + dx, y: sy, z: z + dz });
           if (!b) continue;
           const isWall = dx === 12 || dx === 18 || dz === 12 || dz === 18;
-          if (isWall) {
+          // At the foot of the stairs archways lead out into the rotunda (the first steps climb the fourth side)
+          const isArchway =
+            isWall && sy <= undergroundY + 3 && dz !== 12 && (Math.abs(dx - 15) <= 1 || Math.abs(dz - 15) <= 1);
+          if (isWall && !isArchway) {
             if (sy < y) {
               // Embed warm glowing lantern sconces safely into the stone shaft walls every 5 blocks
               const isSconce = (sy - undergroundY) % 5 === 2 && ((dx === 12 && dz === 15) || (dx === 18 && dz === 15));
@@ -427,7 +381,7 @@ function placeDungeon(dim, x, y, z) {
   }
 
   // Spawn armored catacomb defenders across the 4 wings!
-  spawnSafe(dim, "minecraft:skeleton", { x: x + 12.5, y: undergroundY + 1.5, z: z + 15.5 }, (e) =>
+  spawnSafe(dim, "minecraft:skeleton", { x: x + 10.5, y: undergroundY + 1.5, z: z + 15.5 }, (e) =>
     equipCastleGarrisonMob(e, true)
   );
   spawnSafe(dim, "minecraft:zombie", { x: x + 15.5, y: undergroundY + 1.5, z: z + 7.5 }, (e) =>
@@ -485,26 +439,40 @@ export function registerWildDragonHoardIfNeeded(dragon) {
   const dim = dragon.dimension;
   const hx = Math.floor(loc.x) - 14;
   const hz = Math.floor(loc.z) - 14;
-  if (!isAreaLoaded(dim, hx, hz, hx + 29, hz + 29)) return;
-  const hy = findGroundY(dim, hx + 14, hz + 14);
-  if (hy === null) return;
-
-  if (placeDragonHoard(dim, hx, hy, hz, dragon)) {
-    const key = `wild_hoard_${hx}_${hz}`;
-    placedMap.set(key, { key, type: "dragon_hoard", x: hx + 14, y: hy, z: hz + 14, skipped: false });
-    savePersistedState();
-  }
+  const key = `wild_hoard_${hx}_${hz}`;
+  whileLoaded(dim, key, hx + 14, hz + 14, LANDMARK_REACH, async () => {
+    const hy = findGroundY(dim, hx + 14, hz + 14);
+    if (hy === null || looksBuiltUp(dim, hx + 14, hz + 14, 14 + SITE_MARGIN)) return;
+    await clearLandmarkSite(dim, "dragon_hoard", hx + 14, hy, hz + 14);
+    if (dragon.isValid && placeDragonHoard(dim, hx, hy, hz, dragon)) {
+      placedMap.set(key, { key, type: "dragon_hoard", x: hx + 14, y: hy, z: hz + 14, skipped: false });
+      savePersistedState();
+    }
+  }).catch(() => {
+    // The land around its roost could not be loaded: this dragon goes without a hoard
+  });
 }
 
-function tryGenerateRegion(dim, rx, rz) {
+// Landmarks are built this far ahead of the players, before the site comes into view
+const BUILD_DISTANCE = 176;
+const underConstruction = new Set();
+
+function tryGenerateRegion(dim, rx, rz, viewer) {
   const plan = getRegionPlan(rx, rz);
   if (!plan) return;
-  if (placedMap.has(plan.key)) return;
+  if (placedMap.has(plan.key) || underConstruction.has(plan.key)) return;
+  if (Math.hypot(plan.x - viewer.x, plan.z - viewer.z) > BUILD_DISTANCE) return;
 
+  underConstruction.add(plan.key);
+  whileLoaded(dim, `landmark_${plan.key}`, plan.x, plan.z, LANDMARK_REACH, () => raiseLandmark(dim, plan))
+    .catch(() => {
+      // The land around it could not be loaded: the next pass tries again
+    })
+    .finally(() => underConstruction.delete(plan.key));
+}
+
+async function raiseLandmark(dim, plan) {
   const halfPad = 16;
-  if (!isAreaLoaded(dim, plan.x - halfPad, plan.z - halfPad, plan.x + halfPad, plan.z + halfPad)) {
-    return;
-  }
 
   // Never stamp a landmark over a race stronghold, jigsaw town, citadel or other generated structure
   const groundY = findGroundY(dim, plan.x, plan.z);
@@ -518,6 +486,8 @@ function tryGenerateRegion(dim, rx, rz) {
     savePersistedState();
     return;
   }
+
+  await clearLandmarkSite(dim, plan.type, plan.x, groundY, plan.z);
 
   let ok = false;
   if (plan.type === "keep") {
@@ -557,7 +527,7 @@ export function initStructureSystems() {
       const rz = Math.floor(player.location.z / REGION_SIZE);
       for (let dx = -1; dx <= 1; dx++) {
         for (let dz = -1; dz <= 1; dz++) {
-          tryGenerateRegion(overworld, rx + dx, rz + dz);
+          tryGenerateRegion(overworld, rx + dx, rz + dz, player.location);
         }
       }
     }

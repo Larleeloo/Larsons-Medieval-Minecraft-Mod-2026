@@ -1,0 +1,42 @@
+{
+  "format_version": "1.13.0",
+  "minecraft:weighted_random_feature": {
+    "description": {
+      "identifier": "larsons_medieval:forest_old_growth_taiga_feature"
+    },
+    "features": [
+      [
+        "larsons_medieval:tree_titan_redwood_feature",
+        300
+      ],
+      [
+        "larsons_medieval:tree_giant_sequoia_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_coast_redwood_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_mossy_elder_pine_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_broken_crown_giant_feature",
+        100
+      ],
+      [
+        "larsons_medieval:tree_grand_fir_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_douglas_fir_feature",
+        200
+      ],
+      [
+        "larsons_medieval:no_tree_feature",
+        1633
+      ]
+    ]
+  }
+}

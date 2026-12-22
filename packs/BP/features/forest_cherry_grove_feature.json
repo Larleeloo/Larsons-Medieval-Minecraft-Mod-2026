@@ -1,0 +1,70 @@
+{
+  "format_version": "1.13.0",
+  "minecraft:weighted_random_feature": {
+    "description": {
+      "identifier": "larsons_medieval:forest_cherry_grove_feature"
+    },
+    "features": [
+      [
+        "larsons_medieval:tree_imperial_cherry_feature",
+        264
+      ],
+      [
+        "larsons_medieval:tree_imperial_cherry_bees_feature",
+        36
+      ],
+      [
+        "larsons_medieval:tree_weeping_sakura_feature",
+        176
+      ],
+      [
+        "larsons_medieval:tree_weeping_sakura_bees_feature",
+        24
+      ],
+      [
+        "larsons_medieval:tree_pagoda_sakura_feature",
+        176
+      ],
+      [
+        "larsons_medieval:tree_pagoda_sakura_bees_feature",
+        24
+      ],
+      [
+        "larsons_medieval:tree_twin_sakura_feature",
+        176
+      ],
+      [
+        "larsons_medieval:tree_twin_sakura_bees_feature",
+        24
+      ],
+      [
+        "larsons_medieval:tree_plum_blossom_feature",
+        88
+      ],
+      [
+        "larsons_medieval:tree_plum_blossom_bees_feature",
+        12
+      ],
+      [
+        "larsons_medieval:tree_moonlit_sakura_feature",
+        88
+      ],
+      [
+        "larsons_medieval:tree_moonlit_sakura_bees_feature",
+        12
+      ],
+      [
+        "larsons_medieval:tree_wisteria_arbor_feature",
+        88
+      ],
+      [
+        "larsons_medieval:tree_wisteria_arbor_bees_feature",
+        12
+      ],
+      [
+        "larsons_medieval:no_tree_feature",
+        1400
+      ]
+    ]
+  }
+}

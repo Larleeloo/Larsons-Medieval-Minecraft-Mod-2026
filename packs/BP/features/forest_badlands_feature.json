@@ -1,0 +1,42 @@
+{
+  "format_version": "1.13.0",
+  "minecraft:weighted_random_feature": {
+    "description": {
+      "identifier": "larsons_medieval:forest_badlands_feature"
+    },
+    "features": [
+      [
+        "larsons_medieval:tree_badlands_ironwood_feature",
+        300
+      ],
+      [
+        "larsons_medieval:tree_old_juniper_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_pinyon_pine_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_red_rock_cypress_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_mesquite_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_mesa_snag_feature",
+        100
+      ],
+      [
+        "larsons_medieval:tree_desert_ironwood_feature",
+        100
+      ],
+      [
+        "larsons_medieval:no_tree_feature",
+        15600
+      ]
+    ]
+  }
+}

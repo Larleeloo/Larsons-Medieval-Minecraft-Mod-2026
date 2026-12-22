@@ -1,0 +1,50 @@
+{
+  "format_version": "1.13.0",
+  "minecraft:weighted_random_feature": {
+    "description": {
+      "identifier": "larsons_medieval:forest_dark_forest_feature"
+    },
+    "features": [
+      [
+        "larsons_medieval:tree_shadowwood_feature",
+        300
+      ],
+      [
+        "larsons_medieval:tree_gloomcap_oak_feature",
+        300
+      ],
+      [
+        "larsons_medieval:tree_hollow_elder_feature",
+        100
+      ],
+      [
+        "larsons_medieval:tree_twisted_darkwood_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_lanternwood_feature",
+        100
+      ],
+      [
+        "larsons_medieval:tree_ravens_roost_feature",
+        100
+      ],
+      [
+        "larsons_medieval:tree_mossbeard_oak_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_crimson_cap_titan_feature",
+        100
+      ],
+      [
+        "larsons_medieval:tree_brown_shelf_giant_feature",
+        100
+      ],
+      [
+        "larsons_medieval:no_tree_feature",
+        1066
+      ]
+    ]
+  }
+}

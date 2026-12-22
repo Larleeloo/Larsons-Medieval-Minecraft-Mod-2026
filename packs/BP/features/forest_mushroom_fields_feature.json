@@ -1,0 +1,42 @@
+{
+  "format_version": "1.13.0",
+  "minecraft:weighted_random_feature": {
+    "description": {
+      "identifier": "larsons_medieval:forest_mushroom_fields_feature"
+    },
+    "features": [
+      [
+        "larsons_medieval:tree_giant_mycelium_feature",
+        300
+      ],
+      [
+        "larsons_medieval:tree_crimson_cap_titan_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_brown_shelf_giant_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_glowcap_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_twin_caps_feature",
+        100
+      ],
+      [
+        "larsons_medieval:tree_morel_tower_feature",
+        100
+      ],
+      [
+        "larsons_medieval:tree_shelfcap_spire_feature",
+        100
+      ],
+      [
+        "larsons_medieval:no_tree_feature",
+        2267
+      ]
+    ]
+  }
+}

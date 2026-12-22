@@ -128,7 +128,9 @@ async function openCodexMenu(player) {
           `§a• Common Emeralds:§r Generates across ALL Overworld biomes (Y -48 to 96) for Emerald gear!\n` +
           `§6• Bronze Alloy:§r Craft 2 Copper + 1 Iron -> Raw Bronze Blend -> smelt into Bronze Ingots (Diamond-grade armor!).\n` +
           `§f• Quartz & §eCitrine Geodes:§r Underground crystal chambers with regenerating Budding blocks.\n` +
-          `§2• 16 Tall Custom Biome Trees:§r Towering 21-31 block custom trees now grow across EVERY Overworld biome — including Sovereign Oaks, Shadowwoods, Autumn Poplars, Frostspire Pines, Elder Willows, Oasis Palms, Titan Redwoods, Imperial Cherry & more!`
+          `§2• Grand Open Forests:§r Every vanilla tree is gone. 114 custom tree species, up to 58 blocks tall, grow in open forests across all 66 Overworld surface biomes, with at least 6 kinds in each: Giant Sequoias & Coast Redwoods, Kapok Emergents & Banyan Halls, Wisteria Arbors, Moonlit Sakuras, Ghostwillows, Crimson Cap Titans & more!\n` +
+          `§a• Azalea Giants:§r A flowering azalea hung with glow berries marks a Lush Cave. Dig beneath it!\n` +
+          `§d• Blossom Leaves:§r Gather Wisteria Blossom & Moonpetal Blossom leaves with shears.`
       )
       .button("Close");
     await infoForm.show(player);

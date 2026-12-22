@@ -1,0 +1,38 @@
+{
+  "format_version": "1.13.0",
+  "minecraft:weighted_random_feature": {
+    "description": {
+      "identifier": "larsons_medieval:forest_mangrove_swamp_feature"
+    },
+    "features": [
+      [
+        "larsons_medieval:tree_elder_willow_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_mangrove_titan_feature",
+        300
+      ],
+      [
+        "larsons_medieval:tree_red_mangrove_arch_feature",
+        300
+      ],
+      [
+        "larsons_medieval:tree_bald_cypress_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_tupelo_feature",
+        100
+      ],
+      [
+        "larsons_medieval:tree_mossbeard_oak_feature",
+        100
+      ],
+      [
+        "larsons_medieval:no_tree_feature",
+        1075
+      ]
+    ]
+  }
+}

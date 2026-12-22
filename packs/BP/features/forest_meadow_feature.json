@@ -1,0 +1,62 @@
+{
+  "format_version": "1.13.0",
+  "minecraft:weighted_random_feature": {
+    "description": {
+      "identifier": "larsons_medieval:forest_meadow_feature"
+    },
+    "features": [
+      [
+        "larsons_medieval:tree_silver_birch_feature",
+        80
+      ],
+      [
+        "larsons_medieval:tree_silver_birch_bees_feature",
+        120
+      ],
+      [
+        "larsons_medieval:tree_wayfarers_linden_feature",
+        80
+      ],
+      [
+        "larsons_medieval:tree_wayfarers_linden_bees_feature",
+        120
+      ],
+      [
+        "larsons_medieval:tree_golden_larch_feature",
+        80
+      ],
+      [
+        "larsons_medieval:tree_golden_larch_bees_feature",
+        120
+      ],
+      [
+        "larsons_medieval:tree_rowan_feature",
+        80
+      ],
+      [
+        "larsons_medieval:tree_rowan_bees_feature",
+        120
+      ],
+      [
+        "larsons_medieval:tree_kingsward_elm_feature",
+        40
+      ],
+      [
+        "larsons_medieval:tree_kingsward_elm_bees_feature",
+        60
+      ],
+      [
+        "larsons_medieval:tree_sovereign_oak_feature",
+        40
+      ],
+      [
+        "larsons_medieval:tree_sovereign_oak_bees_feature",
+        60
+      ],
+      [
+        "larsons_medieval:no_tree_feature",
+        8286
+      ]
+    ]
+  }
+}

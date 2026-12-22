@@ -1,0 +1,38 @@
+{
+  "format_version": "1.13.0",
+  "minecraft:weighted_random_feature": {
+    "description": {
+      "identifier": "larsons_medieval:forest_pale_garden_feature"
+    },
+    "features": [
+      [
+        "larsons_medieval:tree_elder_pale_feature",
+        300
+      ],
+      [
+        "larsons_medieval:tree_ghostwillow_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_wraith_spire_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_ashen_twin_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_bonewhite_snag_feature",
+        100
+      ],
+      [
+        "larsons_medieval:tree_pale_weeper_feature",
+        200
+      ],
+      [
+        "larsons_medieval:no_tree_feature",
+        1200
+      ]
+    ]
+  }
+}

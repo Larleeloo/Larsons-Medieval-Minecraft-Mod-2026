@@ -150,6 +150,12 @@
     },
     "larsons_medieval:palm_frond_leaves": {
       "textures": "textures/larsons_medieval/blocks/palm_frond_leaves"
+    },
+    "larsons_medieval:wisteria_blossom_leaves": {
+      "textures": "textures/larsons_medieval/blocks/wisteria_blossom_leaves"
+    },
+    "larsons_medieval:moonpetal_blossom_leaves": {
+      "textures": "textures/larsons_medieval/blocks/moonpetal_blossom_leaves"
     }
   }
 }

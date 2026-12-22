@@ -31,14 +31,47 @@ Script-placed landmarks still appear across Overworld regions (with deep stone/c
 - **Sprawling Catacomb Dungeons** — Overgrown Gothic Mausoleum (`13×12×13`) connected via a **solid stone spiral staircase shaft** directly into a 4-wing subterranean catacomb (`31×13×31`: Royal Crypt, Flooded Cistern, Iron-Barred Vault, and Arcane Reliquary).
 - **Grand Dragon Lairs & Treasure Hoards** (`29×19×29`) — Scorched obsidian-ribbed ruined amphitheaters piled high with gold, emerald, ruby, sapphire, bronze, and crystal clusters plus 5 hoard chests guarded by an Overworld Dragon.
 
-### 2. Tall Custom Biome Trees (All 66 Overworld Surface Biomes!)
-16 bespoke towering custom tree species (`21–31` blocks tall) generate natively across **every single Overworld surface biome** (zero experimental toggles), accented by **5 custom pixel-art biome leaf blocks** (*Golden Autumn Leaves, Frost Pine Leaves, Shadowwood Leaves, Elder Willow Leaves, Palm Frond Leaves*):
-- **Plains & Meadows**: Sovereign Oak | **Forests & Flower Forests**: Cathedral Oak | **Birch Forests**: Silver Birch Spire
-- **Dark Forests**: Shadowwood Titan (with bough lanterns) | **Dappled Forests**: Golden Autumn Poplar | **Pale Gardens**: Elder Pale Oak
-- **Taigas & Mega Taigas**: 30-block Titan Redwood | **Cold Taigas, Groves, Snowy Slopes & Ice Plains**: Snow-Dusted Frostspire Pine
-- **Jungles & Bamboo Jungles**: 31-block Rainforest Titan | **Swamps & Mangrove Swamps**: Weeping Elder Willow
-- **Savannas**: Colossal Umbrella Acacia | **Deserts & Beaches**: Curved Oasis Palm | **Badlands / Mesas**: Gnarled Badlands Ironwood
-- **Cherry Groves**: Imperial Sakura Titan | **Extreme Hills & Stony Peaks**: Windswept Highland Pine | **Mushroom Islands**: Giant Mycelium Spire
+### 2. Grand Open Forests: 114 Custom Tree Species Replace Every Vanilla Tree
+Vanilla trees no longer generate anywhere on the Overworld surface. In their place, **114 custom tree species** (`14` to `58` blocks from root to crown, up to `31` blocks across) grow in **26 forest types covering all 66 Overworld surface biomes**, with **at least 6 species in every biome** and no experimental toggles. ([generated worlds](./docs/forest_worldgen.png), [species up close](./docs/forest_preview.png))
+- **Grown, not stamped**: every tree is built by a voxel growth model (trunks that taper, flare and lean, Bezier limbs, cloud and pad canopies, buttress and prop roots, whorled conifer tiers, palm fronds, giant mushroom caps) and placed with a random rotation, so a forest never looks copy-pasted.
+- **Rooted in the ground**: trunks and roots sink 2 to 3 blocks into the soil, so trees sit firmly on slopes and never float.
+- **Grand open forests**: big trees stand apart with room to walk between them, from lone landmark oaks on the plains to dense redwood, rainforest and dark forest stands.
+- **Living details**: vines, cocoa pods on jungle trunks, bee nests, shelf mushrooms, glow lichen, moss, hanging pale moss with creaking hearts in Pale Gardens, lanterns hung from Lanternwood boughs, mangrove propagules and snow-laden branches in cold biomes.
+- **Built into the woods**: trees grow around towns, citadels and forts, never through a building. Keeps, wizard towers, dungeons, dragon lairs and seized outposts stand in clearings: only the trees that reach into the site are felled, crown, vines and roots, and the forest closes around them.
+- **Seasons in the woods**: winter snow settles on the treetops and on the forest floor below, and autumn leaves drift down from the tall crowns.
+- **2 new leaf blocks**: *Wisteria Blossom Leaves* and *Moonpetal Blossom Leaves* join the 5 custom biome leaves (*Golden Autumn, Frost Pine, Shadowwood, Elder Willow, Palm Frond*). Shears collect them.
+- Cherry petals, pale moss, eyeblossoms, lily pads, seagrass and leaf litter still carpet the forest floors where vanilla puts them. Saplings you plant still grow their vanilla trees.
+
+| Forest | Species |
+| --- | --- |
+| Plains & Sunflower Plains | Sovereign Oak, Kingsward Elm, Wayfarer's Linden, Hedgeknight Hawthorn, Twinned Crown Oak, Crimson Maple, Shepherd's Ash |
+| Meadow | Silver Birch Spire, Wayfarer's Linden, Golden Larch, Rowan of the Fells, Kingsward Elm, Sovereign Oak |
+| Forest & Wooded Hills | Cathedral Oak, Grand Beech, Elderheart Oak, Twinned Crown Oak, Chestnut Tower, Hornbeam Column, Kingsward Elm |
+| Flower Forest | Cathedral Oak, Blossom Apple, Hedgeknight Hawthorn, Wisteria Arbor, Moonpetal Magnolia, Wayfarer's Linden, Silver Birch Spire |
+| Birch Forests | Silver Birch Spire, Paperbark Twin, Weeping Birch, Old-Growth Birch, Golden Birch, Quaking Aspen |
+| Dark Forest | Shadowwood Titan, Gloomcap Oak, Hollow Elder, Twisted Darkwood, Lanternwood, Raven's Roost, Mossbeard Oak, Crimson Cap Titan, Brown Shelf Giant |
+| Pale Garden | Elder Pale Oak, Ghostwillow, Wraith Spire, Ashen Twin, Bonewhite Snag, Pale Weeper |
+| Dappled Forest | Autumn Poplar Spire, Crimson Maple, Amber Poplar Spire, Ember Poplar, Russet Beech, Harvest Oak, Golden Birch |
+| Taiga | Titan Redwood, Norway Spruce, Silver Fir, Douglas Fir, Golden Larch, Twin Spruce, Scots Pine, Highland Pine |
+| Old Growth Taiga | Titan Redwood, Giant Sequoia, Coast Redwood, Mossy Elder Pine, Broken-Crown Giant, Grand Fir, Douglas Fir |
+| Snowy Taiga & Grove | Frostspire Pine, Snowcap Fir, Ice-Crown Spruce, Hoarfrost Birch, Golden Larch, Silver Fir, Twin Spruce |
+| Snowy Plains, Ice Spikes & Cold Shores | Frostspire Pine, Snowcap Fir, Ice-Crown Spruce, Hoarfrost Birch, Frozen Snag, Wind-Bent Spruce |
+| Snowy Slopes & Frozen Peaks | Frostspire Pine, Snowcap Fir, Ice-Crown Spruce, Hoarfrost Birch, Frozen Snag, Wind-Bent Spruce |
+| Windswept Forest | Highland Pine, Crag Cedar, Scots Pine, Mountain Hemlock, Ancient Bristlecone, Old Juniper, Wind-Bent Spruce |
+| Windswept Hills, Stony Peaks & Stony Shores | Highland Pine, Crag Cedar, Ancient Bristlecone, Scots Pine, Mountain Hemlock, Old Juniper, Wind-Bent Spruce |
+| Jungle | Rainforest Titan, Kapok Emergent, Strangler Fig, Banyan Hall, Cacao Emergent, Mahogany Spire, Liana Palm |
+| Sparse Jungle & Bamboo Jungle | Rainforest Titan, Kapok Emergent, Strangler Fig, Banyan Hall, Cacao Emergent, Mahogany Spire, Liana Palm |
+| Swamp | Elder Willow, Bald Cypress, Water Tupelo, Mossbeard Oak, Black Willow, Hollow Swamp Snag |
+| Mangrove Swamp | Elder Willow, Mangrove Titan, Red Mangrove Arch, Bald Cypress, Water Tupelo, Mossbeard Oak |
+| Savanna | Umbrella Acacia, Great Baobab, Marula, Twin Parasol Acacia, Umbrella Thorn, Fever Tree, Dragon's Blood Tree |
+| Desert | Oasis Palm, Date Palm Cluster, Joshua Yucca, Dragon's Blood Tree, Desert Ironwood, Sunbleached Acacia, Twin Palms |
+| Beach | Oasis Palm, Leaning Coconut Palm, Twin Palms, Sea Grape, Royal Palm, Date Palm Cluster |
+| Badlands | Badlands Ironwood, Old Juniper, Pinyon Pine, Red Rock Cypress, Mesquite, Canyon Snag, Desert Ironwood |
+| Wooded Badlands | Badlands Ironwood, Old Juniper, Pinyon Pine, Red Rock Cypress, Mesquite, Canyon Snag, Ancient Bristlecone |
+| Cherry Grove | Imperial Sakura, Weeping Sakura, Pagoda Sakura, Twin Sakura, Plum Blossom, Moonlit Sakura, Wisteria Arbor |
+| Mushroom Fields | Ancient Fungal Spire, Crimson Cap Titan, Brown Shelf Giant, Glowcap, Twin Caps, Morel Tower, Shelfcap Spire |
+
+Three rare giants grow wherever a **lush cave** lies below, in any biome: **Lushheart Azalea**, **Glowberry Arbor** and **Rootbound Azalea**, hung with glow berries and spore blossoms. Dig beneath one to find the cave.
 
 ### 3. In-Depth Weapons System, Elemental Staves & Dynamic Target Scaling
 Craftable across **Iron, Bronze, Emerald, Diamond, Ruby, and Sapphire** tiers (plus legendary **Dragonbane Greatsword** and 3 elemental **Arcane Staves**):
@@ -131,6 +164,14 @@ python3 tools/gen_staff_models.py
 
 # Render docs/staff_models_preview.png (close-ups, third & first person) from the pack files
 python3 tools/preview_staves.py docs/staff_models_preview.png
+
+# Regenerate the 114 tree species, the forests they grow in & the rules that switch vanilla trees off
+# (species recipes: tools/tree_species.py, growth models: tools/tree_architects.py)
+python3 tools/gen_trees.py -v
+
+# Render docs/forest_preview.png, or one species sheet per forest into a folder
+python3 tools/preview_trees.py
+python3 tools/preview_trees.py --sheets /tmp/forest_sheets
 
 # Regenerate the jigsaw towns, citadels, forts & wild landmarks (templates, pools, structures, sets, loot).
 # With a bedrock-samples checkout it also rewrites the 10 village biomes without minecraft:village_type,

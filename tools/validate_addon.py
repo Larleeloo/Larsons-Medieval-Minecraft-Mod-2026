@@ -728,15 +728,19 @@ def check_entities():
 # ---------------------------------------------------------------------------
 def check_features(block_ids: set, vanilla_blocks: dict | None = None):
     struct_ids = {f"{NS}:{p.stem}" for p in (BP / "structures" / NS).glob("*.mcstructure")}
-    feature_ids = set()
+    loaded = []
     for fpath in sorted((BP / "features").glob("*.json")):
         f = load_json(fpath)
-        if not f:
-            continue
+        if f:
+            loaded.append((fpath, f))
+    feature_ids = set()
+    for fpath, f in loaded:
+        ftype = [k for k in f if k != "format_version"][0]
+        feature_ids.add(f[ftype].get("description", {}).get("identifier", ""))
+    for fpath, f in loaded:
         ftype = [k for k in f if k != "format_version"][0]
         body = f[ftype]
         ident = body.get("description", {}).get("identifier", "")
-        feature_ids.add(ident)
         suffix = ident.split(":", 1)[1] if ":" in ident else ident
         if fpath.stem != suffix:
             err(f"Feature filename '{fpath.name}' must match identifier suffix '{suffix}.json'")
@@ -755,8 +759,9 @@ def check_features(block_ids: set, vanilla_blocks: dict | None = None):
             for match in re.findall(rf"{NS}:[a-z0-9_]+", raw):
                 if match == ident:
                     continue
-                if match not in block_ids:
-                    err(f"Feature {fpath.name} references unknown block '{match}'")
+                # aggregate / weighted / search features may name other features of the pack
+                if match not in block_ids and match not in feature_ids:
+                    err(f"Feature {fpath.name} references unknown block or feature '{match}'")
 
     rule_count = 0
     for rpath in sorted((BP / "feature_rules").glob("*.json")):

@@ -1,0 +1,46 @@
+{
+  "format_version": "1.13.0",
+  "minecraft:weighted_random_feature": {
+    "description": {
+      "identifier": "larsons_medieval:forest_taiga_feature"
+    },
+    "features": [
+      [
+        "larsons_medieval:tree_titan_redwood_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_norway_spruce_feature",
+        300
+      ],
+      [
+        "larsons_medieval:tree_silver_fir_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_douglas_fir_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_golden_larch_feature",
+        100
+      ],
+      [
+        "larsons_medieval:tree_twin_spruce_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_scots_pine_feature",
+        200
+      ],
+      [
+        "larsons_medieval:tree_highland_pine_feature",
+        100
+      ],
+      [
+        "larsons_medieval:no_tree_feature",
+        1100
+      ]
+    ]
+  }
+}

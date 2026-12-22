@@ -1,0 +1,70 @@
+{
+  "format_version": "1.13.0",
+  "minecraft:weighted_random_feature": {
+    "description": {
+      "identifier": "larsons_medieval:forest_flower_forest_feature"
+    },
+    "features": [
+      [
+        "larsons_medieval:tree_cathedral_oak_feature",
+        176
+      ],
+      [
+        "larsons_medieval:tree_cathedral_oak_bees_feature",
+        24
+      ],
+      [
+        "larsons_medieval:tree_blossom_apple_feature",
+        264
+      ],
+      [
+        "larsons_medieval:tree_blossom_apple_bees_feature",
+        36
+      ],
+      [
+        "larsons_medieval:tree_hedgeknight_hawthorn_feature",
+        176
+      ],
+      [
+        "larsons_medieval:tree_hedgeknight_hawthorn_bees_feature",
+        24
+      ],
+      [
+        "larsons_medieval:tree_wisteria_arbor_feature",
+        176
+      ],
+      [
+        "larsons_medieval:tree_wisteria_arbor_bees_feature",
+        24
+      ],
+      [
+        "larsons_medieval:tree_magnolia_feature",
+        176
+      ],
+      [
+        "larsons_medieval:tree_magnolia_bees_feature",
+        24
+      ],
+      [
+        "larsons_medieval:tree_wayfarers_linden_feature",
+        88
+      ],
+      [
+        "larsons_medieval:tree_wayfarers_linden_bees_feature",
+        12
+      ],
+      [
+        "larsons_medieval:tree_silver_birch_feature",
+        88
+      ],
+      [
+        "larsons_medieval:tree_silver_birch_bees_feature",
+        12
+      ],
+      [
+        "larsons_medieval:no_tree_feature",
+        1869
+      ]
+    ]
+  }
+}
